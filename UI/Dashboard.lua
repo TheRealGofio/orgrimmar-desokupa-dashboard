@@ -24,59 +24,73 @@ local TAB_DEFS = {
 local THEME_PALETTES = {
     classic = {
         name = "Orco Clásico",
-        tabActive = { 0.52, 0.12, 0.12, 0.95 },   -- Rojo Horda
-        tabBtnTint = { 0.92, 0.25, 0.25 },
+        tabActive = { 0.56, 0.12, 0.12, 0.96 },   -- Rojo Horda
+        btnNormal = { 0.42, 0.10, 0.10, 0.94 },
+        btnInactive = { 0.15, 0.08, 0.08, 0.90 },
+        btnBorder = { 0.85, 0.58, 0.16, 0.95 },   -- Bisel oro Orgrimmar
         tabBorder = { 0.40, 0.10, 0.10, 0.70 },
         accentHex = "FFFFD100",                   -- Oro Orgrimmar
         highlight = { 1.0, 0.82, 0.0 },
     },
     molten = {
         name = "Hierro y Magma",
-        tabActive = { 0.75, 0.22, 0.05, 0.95 },   -- Naranja Magma Ardiente
-        tabBtnTint = { 1.00, 0.45, 0.12 },
+        tabActive = { 0.72, 0.24, 0.05, 0.96 },   -- Naranja Magma Ardiente
+        btnNormal = { 0.54, 0.18, 0.05, 0.94 },
+        btnInactive = { 0.18, 0.09, 0.05, 0.90 },
+        btnBorder = { 1.00, 0.48, 0.12, 0.95 },
         tabBorder = { 0.80, 0.30, 0.05, 0.75 },
         accentHex = "FFFF4500",                   -- Naranja Fuego
-        highlight = { 1.0, 0.35, 0.0 },
+        highlight = { 1.0, 0.45, 0.08 },
     },
     fel = {
         name = "Añublo Vil",
-        tabActive = { 0.12, 0.48, 0.14, 0.95 },   -- Verde Vil Tóxico
-        tabBtnTint = { 0.25, 0.95, 0.35 },
+        tabActive = { 0.12, 0.50, 0.15, 0.96 },   -- Verde Vil Tóxico
+        btnNormal = { 0.10, 0.38, 0.12, 0.94 },
+        btnInactive = { 0.07, 0.15, 0.08, 0.90 },
+        btnBorder = { 0.22, 0.85, 0.32, 0.95 },
         tabBorder = { 0.20, 0.65, 0.20, 0.75 },
         accentHex = "FF00FF66",                   -- Verde Vil brillante
-        highlight = { 0.1, 1.0, 0.3 },
+        highlight = { 0.15, 1.0, 0.35 },
     },
     frost = {
         name = "Hielo Rasganorte",
-        tabActive = { 0.08, 0.32, 0.58, 0.95 },   -- Azul Gélido Cobalto
-        tabBtnTint = { 0.25, 0.72, 1.00 },
+        tabActive = { 0.10, 0.36, 0.65, 0.96 },   -- Azul Gélido Cobalto
+        btnNormal = { 0.08, 0.28, 0.50, 0.94 },
+        btnInactive = { 0.06, 0.12, 0.20, 0.90 },
+        btnBorder = { 0.28, 0.78, 1.00, 0.95 },
         tabBorder = { 0.15, 0.45, 0.75, 0.75 },
         accentHex = "FF00CCFF",                   -- Cian Escarcha
-        highlight = { 0.2, 0.8, 1.0 },
+        highlight = { 0.25, 0.85, 1.0 },
     },
     troll = {
         name = "Vudú Trol",
-        tabActive = { 0.45, 0.10, 0.55, 0.95 },   -- Púrpura Mojo Vudú
-        tabBtnTint = { 0.80, 0.30, 0.98 },
+        tabActive = { 0.46, 0.12, 0.58, 0.96 },   -- Púrpura Mojo Vudú
+        btnNormal = { 0.36, 0.10, 0.46, 0.94 },
+        btnInactive = { 0.14, 0.07, 0.18, 0.90 },
+        btnBorder = { 0.78, 0.32, 0.96, 0.95 },
         tabBorder = { 0.60, 0.15, 0.75, 0.75 },
         accentHex = "FFBA55D3",                   -- Orquídea / Púrpura Vudú
-        highlight = { 0.8, 0.3, 0.9 },
+        highlight = { 0.85, 0.35, 1.0 },
     },
     druid = {
         name = "Espíritu Druida",
-        tabActive = { 0.45, 0.25, 0.08, 0.95 },   -- Ámbar / Cuero Druida
-        tabBtnTint = { 1.00, 0.58, 0.18 },
+        tabActive = { 0.52, 0.28, 0.06, 0.96 },   -- Ámbar / Cuero Druida
+        btnNormal = { 0.40, 0.22, 0.05, 0.94 },
+        btnInactive = { 0.16, 0.11, 0.06, 0.90 },
+        btnBorder = { 0.95, 0.55, 0.12, 0.95 },
         tabBorder = { 0.65, 0.40, 0.12, 0.80 },
         accentHex = "FFFF7D0A",                   -- Naranja Druida clásico de WoW
-        highlight = { 1.0, 0.49, 0.04 },
+        highlight = { 1.0, 0.55, 0.08 },
     },
     paladin = {
         name = "Luz Sagrada (Paladín)",
-        tabActive = { 0.55, 0.42, 0.10, 0.95 },   -- Oro Luz Sagrada radiante
-        tabBtnTint = { 1.00, 0.85, 0.28 },
-        tabBorder = { 0.85, 0.70, 0.18, 0.85 },   -- Borde dorado resplandeciente
+        tabActive = { 0.50, 0.38, 0.08, 0.96 },   -- Oro Luz Sagrada radiante
+        btnNormal = { 0.38, 0.28, 0.06, 0.94 },
+        btnInactive = { 0.16, 0.13, 0.06, 0.90 },
+        btnBorder = { 1.00, 0.85, 0.25, 0.95 },   -- Borde dorado resplandeciente
+        tabBorder = { 0.85, 0.70, 0.18, 0.85 },
         accentHex = "FFFFE040",                   -- Amarillo brillante de la Luz Sagrada
-        highlight = { 1.0, 0.88, 0.25 },          -- Destello de la Luz
+        highlight = { 1.0, 0.90, 0.30 },          -- Destello dorado de la Luz
     },
 }
 

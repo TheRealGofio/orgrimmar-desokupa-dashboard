@@ -213,10 +213,10 @@ function SettingsTab:Create(parent)
     local function UpdateHUDButtonDisplay()
         local isEnabled = ODD.Database:GetSetting("showHUD") == true
         if isEnabled then
-            ODD.UI.Components:TintNativeButton(hudToggleBtn, 0.22, 0.85, 0.28, true)
+            ODD.UI.Components:TintNativeButton(hudToggleBtn, { 0.10, 0.42, 0.12, 0.95 }, { 0.22, 0.88, 0.28, 0.95 }, { 0.20, 1.0, 0.30 })
             hudToggleBtn:SetText("HUD: |cFF00FF00ACTIVADO|r")
         else
-            ODD.UI.Components:TintNativeButton(hudToggleBtn, 0.85, 0.25, 0.25, true)
+            ODD.UI.Components:TintNativeButton(hudToggleBtn, { 0.46, 0.10, 0.10, 0.95 }, { 0.88, 0.24, 0.24, 0.95 }, { 1.0, 0.35, 0.28 })
             hudToggleBtn:SetText("HUD: |cFFFF4444DESACTIVADO|r")
         end
     end

@@ -142,21 +142,82 @@ function Components:CreateStatusLabel(parent, text, yOffset, colorHex)
     return fs
 end
 
--- Crea un botón nativo biselado de WoW adaptado al tema activo con feedback al pasar y pulsar
+-- Crea un botón biselado 3D adaptado 100% al tema activo, con brillo hover y hundimiento al pulsar
 function Components:CreateNativeButton(parent, text, width, height, globalName, opts)
     opts = opts or {}
-    local btn = CreateFrame("Button", globalName, parent, "UIPanelButtonTemplate")
-    btn:SetSize(width or 96, height or 22)
-    if btn.SetNormalFontObject then
-        btn:SetNormalFontObject("GameFontNormalSmall")
+    local w = width or 96
+    local h = height or 22
+
+    local btn = CreateFrame("Button", globalName, parent, "BackdropTemplate")
+    btn:SetSize(w, h)
+    btn:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 10,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+
+    -- Relieve 3D superior e inferior usando blanco/negro puros (nunca ensucian el color del tema)
+    local topGloss = btn:CreateTexture(nil, "BORDER")
+    topGloss:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
+    topGloss:SetPoint("BOTTOMRIGHT", btn, "RIGHT", -2, 0)
+    topGloss:SetColorTexture(1, 1, 1, 0.16)
+    btn.topGloss = topGloss
+
+    local bottomShade = btn:CreateTexture(nil, "BORDER")
+    bottomShade:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 2, 2)
+    bottomShade:SetPoint("TOPRIGHT", btn, "BOTTOMRIGHT", -2, 6)
+    bottomShade:SetColorTexture(0, 0, 0, 0.28)
+    btn.bottomShade = bottomShade
+
+    -- Destello nativo de hover (capa HIGHLIGHT del motor: funciona aunque haya tooltip OnEnter)
+    local hlFill = btn:CreateTexture(nil, "HIGHLIGHT")
+    hlFill:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
+    hlFill:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 2)
+    hlFill:SetColorTexture(1, 0.82, 0, 0.26)
+    if hlFill.SetBlendMode then
+        hlFill:SetBlendMode("ADD")
     end
-    if btn.SetHighlightFontObject then
-        btn:SetHighlightFontObject("GameFontHighlightSmall")
+    btn:SetHighlightTexture(hlFill)
+    btn.hlFill = hlFill
+
+    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
+    fs:SetText(text or "")
+    btn.fs = fs
+
+    function btn:SetText(newText)
+        if self.fs then
+            self.fs:SetText(newText or "")
+        end
     end
-    if btn.SetDisabledFontObject then
-        btn:SetDisabledFontObject("GameFontDisableSmall")
+    function btn:GetText()
+        return (self.fs and self.fs:GetText()) or ""
     end
-    btn:SetText(text or "")
+
+    local function resetPressVisual(self)
+        if self.fs then
+            self.fs:ClearAllPoints()
+            self.fs:SetPoint("CENTER", self, "CENTER", 0, 0)
+        end
+        if self.topGloss then
+            self.topGloss:SetColorTexture(1, 1, 1, 0.16)
+        end
+    end
+
+    btn:SetScript("OnMouseDown", function(self)
+        if self.fs then
+            self.fs:ClearAllPoints()
+            self.fs:SetPoint("CENTER", self, "CENTER", 1, -1)
+        end
+        if self.topGloss then
+            self.topGloss:SetColorTexture(0, 0, 0, 0.18)
+        end
+    end)
+    btn:SetScript("OnMouseUp", resetPressVisual)
+    btn:SetScript("OnHide", resetPressVisual)
 
     btn.skipThemeTint = opts.skipThemeTint and true or false
     btn.isToggleButton = opts.isToggle and true or false
@@ -169,66 +230,43 @@ function Components:CreateNativeButton(parent, text, width, height, globalName, 
     return btn
 end
 
--- Tinta las texturas nativas del botón conservando su biselado 3D y el brillo de hover
-function Components:TintNativeButton(btn, r, g, b, desaturate, highlightRGB)
+-- Pinta fondo, borde y brillo hover de un botón (usado por temas y por el botón fijo del HUD)
+function Components:TintNativeButton(btn, fillRGBA, borderRGBA, highlightRGB)
     if not btn then return end
-    local hlTex = btn.GetHighlightTexture and btn:GetHighlightTexture()
-
-    local function tintRegion(region)
-        if not region or not region.IsObjectType or not region:IsObjectType("Texture") then
-            return
-        end
-        if region == hlTex then
-            if highlightRGB and region.SetVertexColor then
-                region:SetVertexColor(highlightRGB[1], highlightRGB[2], highlightRGB[3], 0.90)
-            end
-            return
-        end
-        if region.SetDesaturated then
-            region:SetDesaturated(desaturate == true)
-        end
-        if region.SetVertexColor then
-            region:SetVertexColor(r or 1, g or 1, b or 1, 1)
-        end
+    if fillRGBA and btn.SetBackdropColor then
+        btn:SetBackdropColor(fillRGBA[1], fillRGBA[2], fillRGBA[3], fillRGBA[4] or 0.94)
     end
-
-    for _, reg in ipairs({ btn:GetRegions() }) do
-        tintRegion(reg)
+    if borderRGBA and btn.SetBackdropBorderColor then
+        btn:SetBackdropBorderColor(borderRGBA[1], borderRGBA[2], borderRGBA[3], borderRGBA[4] or 0.90)
     end
-    if btn.NineSlice and btn.NineSlice.GetRegions then
-        for _, reg in ipairs({ btn.NineSlice:GetRegions() }) do
-            tintRegion(reg)
-        end
-    end
-    for _, tex in ipairs({
-        btn.GetNormalTexture and btn:GetNormalTexture(),
-        btn.GetPushedTexture and btn:GetPushedTexture(),
-        btn.GetDisabledTexture and btn:GetDisabledTexture(),
-        btn.Left, btn.Middle, btn.Right,
-    }) do
-        tintRegion(tex)
+    if highlightRGB and btn.hlFill then
+        btn.hlFill:SetColorTexture(highlightRGB[1], highlightRGB[2], highlightRGB[3], highlightRGB[4] or 0.26)
     end
 end
 
--- Aplica los colores del tema activo al botón nativo (activo, inactivo de filtro/tab, o botón normal)
+-- Aplica los colores del tema activo al botón (activo, inactivo de filtro/tab, o botón normal)
 function Components:ApplyThemeToNativeButton(btn, palette)
     if not btn or btn.skipThemeTint then return end
     palette = palette or (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette())
-    local tint = (palette and palette.tabBtnTint) or { 0.92, 0.25, 0.25 }
+
+    local activeFill = (palette and palette.tabActive) or { 0.56, 0.12, 0.12, 0.96 }
+    local normalFill = (palette and palette.btnNormal) or activeFill
+    local inactiveFill = (palette and palette.btnInactive) or { 0.15, 0.08, 0.08, 0.90 }
+    local border = (palette and (palette.btnBorder or palette.tabBorder)) or { 0.85, 0.58, 0.16, 0.95 }
     local hl = (palette and palette.highlight) or { 1.0, 0.82, 0.0 }
 
     if btn.isToggleButton then
         if btn.isThemedActive then
-            Components:TintNativeButton(btn, tint[1], tint[2], tint[3], true, hl)
+            Components:TintNativeButton(btn, activeFill, { border[1], border[2], border[3], 1.0 }, hl)
         else
-            Components:TintNativeButton(btn, 0.24 + tint[1] * 0.18, 0.24 + tint[2] * 0.18, 0.26 + tint[3] * 0.18, true, hl)
+            Components:TintNativeButton(btn, inactiveFill, { border[1] * 0.72, border[2] * 0.72, border[3] * 0.72, 0.78 }, hl)
         end
     else
-        Components:TintNativeButton(btn, tint[1] * 0.82, tint[2] * 0.82, tint[3] * 0.82, true, hl)
+        Components:TintNativeButton(btn, normalFill, { border[1], border[2], border[3], 0.92 }, hl)
     end
 end
 
--- Resalta visualmente un botón nativo cuando representa la pestaña o filtro activo
+-- Resalta visualmente un botón cuando representa la pestaña o filtro activo
 function Components:SetNativeButtonActive(btn, isActive, label, activeHex)
     if not btn then return end
     btn.isToggleButton = true
@@ -246,6 +284,6 @@ function Components:SetNativeButtonActive(btn, isActive, label, activeHex)
         btn:SetAlpha(1.0)
     else
         if btn.UnlockHighlight then btn:UnlockHighlight() end
-        btn:SetAlpha(0.90)
+        btn:SetAlpha(0.92)
     end
 end
