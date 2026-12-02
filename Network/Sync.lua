@@ -10,6 +10,8 @@ local presenceList = {} -- miembros con ODD detectados online
 local versionWarned = false -- flag para alertar de versión desactualizada solo una vez por sesión
 local lastGossipTime = 0 -- control de frecuencia de réplica de caché global
 local lastNemGossipTime = 0 -- control de frecuencia de réplica de némesis y misiones de hermandad
+local lastQuestReqTime = -999 -- control de frecuencia de solicitud de misiones propias al conectar
+local lastQuestReqReply = {} -- control de tormentas al responder QREQ por solicitante
 
 local function SplitCaretPayload(payload)
     local parts = {}
@@ -373,6 +375,44 @@ function Sync:BroadcastGuildQuestsCache(targetRequester)
     end
 end
 
+-- Solicita al resto de la hermandad el estado actual de las misiones creadas por este jugador (al conectar)
+function Sync:RequestMyQuestsSync(delaySeconds)
+    if not ODD.API.Forever:IsInGuild() then return end
+    local now = GetTime()
+    if (now - lastQuestReqTime) < 60 then return end
+    lastQuestReqTime = now
+
+    local delay = tonumber(delaySeconds) or (math.random(35, 55) / 10)
+    C_Timer.After(delay, function()
+        if not ODD.API.Forever:IsInGuild() then return end
+
+        if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.NotifyPendingCreatorQuests then
+            ODD.Guild.NemesisQuests:NotifyPendingCreatorQuests()
+        end
+
+        local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or ""
+        local payload = CleanNemField(myName)
+        local msgId = ODD.Network.Protocol:GenerateMsgId()
+        local line = ODD.Network.Protocol:FormatLine("QREQ", msgId, "*", "RAW", payload)
+        if #line <= ODD.Network.Protocol.MAX_WIRE_BYTES then
+            ODD.Network.Queue:Enqueue(line, "GUILD")
+            ODD:Debug("Emitido QREQ para comprobar misiones propias (%s)", payload)
+        end
+    end)
+end
+
+-- Responde únicamente con las misiones (activas o completadas, sin límite 24h) cuyo creador sea requesterName
+function Sync:BroadcastQuestsForCreator(creatorName, targetRequester)
+    if not ODD.API.Forever:IsInGuild() then return end
+    if not creatorName or creatorName == "" then return end
+    if not ODD.Guild or not ODD.Guild.NemesisQuests or not ODD.Guild.NemesisQuests.GetQuestsForCreator then return end
+
+    local list = ODD.Guild.NemesisQuests:GetQuestsForCreator(creatorName, 6)
+    for i = 1, #list do
+        self:BroadcastGuildQuest(list[i], true, targetRequester or "*")
+    end
+end
+
 -- Emite anuncio de baja mortal a través del canal de addon silencioso
 function Sync:BroadcastKill(killRecord, totalKills)
     if not ODD.API.Forever:IsInGuild() then return end
@@ -677,6 +717,23 @@ function Sync:OnMessageReceived(text, channel, sender)
                 Sync:BroadcastGuildNemesisCache(senderName)
                 Sync:BroadcastGuildQuestsCache(senderName)
             end)
+        end
+
+    elseif parsed.type == "QREQ" then
+        -- Un compañero acaba de conectar y consulta si alguna misión creada por él fue completada
+        local requester = (parsed.payload and parsed.payload ~= "" and parsed.payload) or senderName
+        if requester and requester ~= "" and ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.GetQuestsForCreator then
+            local matches = ODD.Guild.NemesisQuests:GetQuestsForCreator(requester, 6)
+            if #matches > 0 then
+                local now = GetTime()
+                local reqKey = string.lower(requester)
+                if (now - (lastQuestReqReply[reqKey] or -999)) > 15 then
+                    lastQuestReqReply[reqKey] = now
+                    C_Timer.After(math.random(5, 22) / 10, function()
+                        Sync:BroadcastQuestsForCreator(requester, senderName)
+                    end)
+                end
+            end
         end
 
     elseif parsed.type == "GOSSIP" then

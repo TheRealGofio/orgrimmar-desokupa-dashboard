@@ -46,6 +46,9 @@ function ODD.Guild:OnPlayerLogin()
             local okNet, errNet = pcall(function()
                 ODD.Network.Sync:Initialize()
                 ODD.Network.Sync:BroadcastHello()
+                if ODD.Network.Sync.RequestMyQuestsSync then
+                    ODD.Network.Sync:RequestMyQuestsSync(4)
+                end
             end)
             if not okNet then
                 ODD:Log("Error en Network Sync Init: %s", tostring(errNet))

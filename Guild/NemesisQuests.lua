@@ -135,6 +135,12 @@ local function BuildQuestChatLink(questId, label)
     return string.format("|cFF00FFCC|Hitem:ODDQSTVIEW:%s|h[%s]|h|r", safeId, label or "Ver Misión")
 end
 
+local function IsLocalCreator(q)
+    if not q or not q.createdBy then return false end
+    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
+    return IsSamePerson(myName, q.createdBy)
+end
+
 local function NotifyQuestCompleted(q, executorName)
     local cCol = CLASS_COLORS[q.enemyClass] or "FFFF4444"
     local enemyColored = string.format("|c%s%s|r", cCol, q.enemyName or "Némesis")
@@ -148,6 +154,14 @@ local function NotifyQuestCompleted(q, executorName)
     local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
     local isCompleter = IsSamePerson(myName, who)
     local isCreator = IsSamePerson(myName, q.createdBy)
+
+    if isCreator and not q.creatorNotifiedAt then
+        q.creatorNotifiedAt = time()
+        local globalDB = ODD.Database and ODD.Database:GetGlobal()
+        if globalDB then
+            _G["ODDDB"] = globalDB
+        end
+    end
 
     if isCompleter or isCreator then
         if ODD.Audio and ODD.Audio.PlayQuestCompleteSound then
@@ -380,7 +394,8 @@ function NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
     if existing then
         local mergedKills = math.max(existing.currentKills or 0, inKills)
         local mergedStatus = (existing.status == "COMPLETED" or inStatus == "COMPLETED" or mergedKills >= targetKills) and "COMPLETED" or "ACTIVE"
-        if mergedKills == (existing.currentKills or 0) and mergedStatus == existing.status and incomingUpdated <= (existing.updatedAt or 0) then
+        local pendingCreatorAlert = (mergedStatus == "COMPLETED") and IsLocalCreator(existing) and (not existing.creatorNotifiedAt)
+        if mergedKills == (existing.currentKills or 0) and mergedStatus == existing.status and incomingUpdated <= (existing.updatedAt or 0) and not pendingCreatorAlert then
             return
         end
 
@@ -396,7 +411,9 @@ function NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
         _G["ODDDB"] = globalDB
         RefreshUI()
 
-        if justCompleted and not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
+        if mergedStatus == "COMPLETED" and pendingCreatorAlert then
+            NotifyQuestCompleted(existing, existing.completedBy)
+        elseif justCompleted and not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
             NotifyQuestCompleted(existing, existing.completedBy)
         end
     else
@@ -425,7 +442,10 @@ function NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
         _G["ODDDB"] = globalDB
         RefreshUI()
 
-        if not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
+        local pendingCreatorAlert = (newQuest.status == "COMPLETED") and IsLocalCreator(newQuest) and (not newQuest.creatorNotifiedAt)
+        if pendingCreatorAlert then
+            NotifyQuestCompleted(newQuest, newQuest.completedBy)
+        elseif not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
             if newQuest.status == "COMPLETED" then
                 NotifyQuestCompleted(newQuest, newQuest.completedBy)
             else
@@ -585,4 +605,58 @@ function NemesisQuests:ClearAllQuests()
         ODD:Log("Se han limpiado %d misiones de hermandad.", count)
         RefreshUI()
     end
+end
+
+-- Indica si el jugador actual tiene misiones activas creadas por él (o completadas pendientes de avisarle)
+function NemesisQuests:HasPendingCreatedQuests()
+    local globalDB = ODD.Database:GetGlobal()
+    local qTable = (globalDB and globalDB.guildQuests) or {}
+    for _, q in pairs(qTable) do
+        if IsLocalCreator(q) and (q.status == "ACTIVE" or (q.status == "COMPLETED" and not q.creatorNotifiedAt)) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Dispara avisos locales pendientes si alguna misión propia llegó como completada sin notificar al creador
+function NemesisQuests:NotifyPendingCreatorQuests()
+    local globalDB = ODD.Database:GetGlobal()
+    local qTable = (globalDB and globalDB.guildQuests) or {}
+    for _, q in pairs(qTable) do
+        if q.status == "COMPLETED" and IsLocalCreator(q) and not q.creatorNotifiedAt then
+            NotifyQuestCompleted(q, q.completedBy)
+        end
+    end
+end
+
+-- Devuelve misiones creadas por un compañero concreto (priorizando COMPLETED sin límite de 24h)
+function NemesisQuests:GetQuestsForCreator(creatorName, maxCount)
+    if not creatorName or creatorName == "" then return {} end
+    local globalDB = ODD.Database:GetGlobal()
+    local qTable = (globalDB and globalDB.guildQuests) or {}
+    local matches = {}
+
+    for _, q in pairs(qTable) do
+        if q.createdBy and IsSamePerson(q.createdBy, creatorName) and (q.status == "COMPLETED" or q.status == "ACTIVE") then
+            table.insert(matches, q)
+        end
+    end
+
+    table.sort(matches, function(a, b)
+        if a.status ~= b.status then
+            return a.status == "COMPLETED"
+        end
+        return (a.updatedAt or 0) > (b.updatedAt or 0)
+    end)
+
+    local cap = tonumber(maxCount) or 6
+    if #matches > cap then
+        local sliced = {}
+        for i = 1, cap do
+            sliced[i] = matches[i]
+        end
+        return sliced
+    end
+    return matches
 end
