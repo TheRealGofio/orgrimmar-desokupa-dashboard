@@ -95,19 +95,15 @@ function PvPTab:Refresh()
         countLabel:SetText(string.format("Míos: |cFFFFD100%d|r • Guild: |cFF00FFCC%d|r • Misiones: |cFFFF8000%d|r", #allPersonal, #allGuild, #activeQuests))
     end
 
+    local btnHelper = ODD.UI.Components
     if modeButtons.personal then
-        local active = (currentNemesisMode == "personal")
-        modeButtons.personal:SetText(active and "|cFFFFD100[Mis Némesis]|r" or "|cFF888888Mis Némesis|r")
+        btnHelper:SetNativeButtonActive(modeButtons.personal, currentNemesisMode == "personal", "Mis Némesis", "FFFFD100")
     end
     if modeButtons.guild then
-        local active = (currentNemesisMode == "guild")
-        local gLabel = string.format("Hermandad (%d)", #wantedGuild)
-        modeButtons.guild:SetText(active and string.format("|cFF00FFCC[%s]|r", gLabel) or string.format("|cFF888888%s|r", gLabel))
+        btnHelper:SetNativeButtonActive(modeButtons.guild, currentNemesisMode == "guild", string.format("Hermandad (%d)", #wantedGuild), "FF00FFCC")
     end
     if modeButtons.quests then
-        local active = (currentNemesisMode == "quests")
-        local qLabel = string.format("Misiones (%d)", #activeQuests)
-        modeButtons.quests:SetText(active and string.format("|cFFFF8000[%s]|r", qLabel) or string.format("|cFF888888%s|r", qLabel))
+        btnHelper:SetNativeButtonActive(modeButtons.quests, currentNemesisMode == "quests", string.format("Misiones (%d)", #activeQuests), "FFFF8000")
     end
 
     if colLabels.score then
@@ -130,15 +126,11 @@ function PvPTab:Refresh()
             elseif key == "avenged" then label = "Hechas"
             end
         end
-        if key == currentNemesisFilter then
-            btn:SetText(string.format("|cFFFFD100[%s]|r", label))
-        else
-            btn:SetText(string.format("|cFF888888%s|r", label))
-        end
+        btnHelper:SetNativeButtonActive(btn, key == currentNemesisFilter, label, "FFFFD100")
     end
 
     if clearDoneBtn then
-        clearDoneBtn:SetText(currentNemesisMode == "quests" and "|cFF888888[Limpiar Hechas]|r" or "|cFF888888[Limpiar Vengados]|r")
+        clearDoneBtn:SetText(currentNemesisMode == "quests" and "Limpiar Hechas" or "Limpiar Veng.")
     end
 
     -- 4. Tabla de Némesis o Misiones de Caza
@@ -187,17 +179,14 @@ function PvPTab:Refresh()
 
                 local rZone = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
                 rZone:SetPoint("LEFT", row, "LEFT", 432, 0)
-                rZone:SetPoint("RIGHT", row, "RIGHT", -92, 0)
+                rZone:SetPoint("RIGHT", row, "RIGHT", -100, 0)
                 rZone:SetJustifyH("LEFT")
                 rZone:SetWordWrap(false)
                 row.zone = rZone
 
-                -- Botón acción contextual ([Guild] en personal, [+Misión] en hermandad)
-                local shareBtn = CreateFrame("Button", nil, row)
-                shareBtn:SetSize(56, 18)
+                -- Botón acción contextual (Guild en personal, +Misión en hermandad)
+                local shareBtn = ODD.UI.Components:CreateNativeButton(row, "|cFF00FFCCGuild|r", 62, 20)
                 shareBtn:SetPoint("RIGHT", row, "RIGHT", -32, 0)
-                shareBtn:SetNormalFontObject("GameFontHighlightSmall")
-                shareBtn:SetText("|cFF00FFCC[Guild]|r")
                 shareBtn:SetScript("OnEnter", function(self)
                     local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -213,12 +202,9 @@ function PvPTab:Refresh()
                 shareBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 row.shareBtn = shareBtn
 
-                -- Botón descartar / eliminar
-                local delBtn = CreateFrame("Button", nil, row)
-                delBtn:SetSize(22, 18)
-                delBtn:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-                delBtn:SetNormalFontObject("GameFontDisableSmall")
-                delBtn:SetText("|cFFFF4444[X]|r")
+                -- Botón descartar / confirmar pago / eliminar
+                local delBtn = ODD.UI.Components:CreateNativeButton(row, "|cFFFF4444X|r", 24, 20)
+                delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
                 delBtn:SetScript("OnEnter", function(self)
                     local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -337,6 +323,15 @@ function PvPTab:Refresh()
                 row.zone:SetText(string.format("|cFF00FFCC%s|r", TruncatePreview(item.reward or "Gloria", 28)))
                 row.shareBtn:Hide()
 
+                local canClosePaid = ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:CanLocalPlayerClosePaid(item)
+                if canClosePaid then
+                    row.delBtn:SetWidth(78)
+                    row.delBtn:SetText("|cFF00FF00Confirmar|r")
+                else
+                    row.delBtn:SetWidth(24)
+                    row.delBtn:SetText("|cFFFF4444X|r")
+                end
+
                 local qId = item.id
                 row.delBtn:SetScript("OnClick", function()
                     if qId and ODD.Guild and ODD.Guild.NemesisQuests then
@@ -351,16 +346,19 @@ function PvPTab:Refresh()
                 local raceStr = (item.race and item.race ~= "UNKNOWN") and string.format(" (%s)", item.race) or ""
                 row.name:SetText(string.format("|c%s%s|r%s", cColor, item.name or "Desconocido", raceStr))
 
+                row.delBtn:SetWidth(24)
+                row.delBtn:SetText("|cFFFF4444X|r")
+
                 if currentNemesisMode == "guild" then
                     local rep = item.reportedBy or "Compañero"
                     row.score:SetText(string.format("|cFFFFD100%s|r", rep))
-                    row.shareBtn:SetText("|cFFFFD100[+Misión]|r")
+                    row.shareBtn:SetText("|cFFFFD100+Misión|r")
                     row.shareBtn:Show()
                 else
                     local deaths = item.deathsTo or 0
                     local kills = item.killsOn or 0
                     row.score:SetText(string.format("Muertes: |cFFFF2020%d|r • Veng.: |cFF00FF00%d|r", deaths, kills))
-                    row.shareBtn:SetText("|cFF00FFCC[Guild]|r")
+                    row.shareBtn:SetText("|cFF00FFCCGuild|r")
                     row.shareBtn:Show()
                 end
 
@@ -428,12 +426,13 @@ function PvPTab:Create(parent)
     bgSummaryLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -88)
     bgSummaryLabel:SetText("Campos de Batalla: 0 Victorias - 0 Derrotas")
 
-    -- Botón rápido para añadir al enemigo actualmente seleccionado como Némesis
-    local addTargetBtn = CreateFrame("Button", nil, frame)
-    addTargetBtn:SetSize(128, 18)
-    addTargetBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -275, -87)
-    addTargetBtn:SetNormalFontObject("GameFontHighlightSmall")
-    addTargetBtn:SetText("|cFF00FFCC[+ Añadir Objetivo]|r")
+    countLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    countLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -88)
+    countLabel:SetText("")
+
+    -- Botón rápido nativo para añadir al enemigo actualmente seleccionado como Némesis
+    local addTargetBtn = ODD.UI.Components:CreateNativeButton(frame, "+ Añadir Objetivo", 132, 22)
+    addTargetBtn:SetPoint("RIGHT", countLabel, "LEFT", -10, 0)
     addTargetBtn:SetScript("OnClick", function()
         if UnitExists("target") and UnitIsPlayer("target") and UnitIsEnemy("player", "target") then
             local guid = ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
@@ -450,79 +449,62 @@ function PvPTab:Create(parent)
         end
     end)
 
-    countLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    countLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -88)
-    countLabel:SetText("")
-
     -- ========================================================
     -- SELECTOR DE LISTA (MIS NÉMESIS vs HERMANDAD vs MISIONES) Y FILTROS
     -- ========================================================
-    local modePersonalBtn = CreateFrame("Button", nil, frame)
-    modePersonalBtn:SetSize(88, 20)
-    modePersonalBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -116)
-    modePersonalBtn:SetNormalFontObject("GameFontHighlightSmall")
-    modePersonalBtn:SetText("|cFFFFD100[Mis Némesis]|r")
+    local modePersonalBtn = ODD.UI.Components:CreateNativeButton(frame, "Mis Némesis", 94, 22)
+    modePersonalBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -114)
     modePersonalBtn:SetScript("OnClick", function()
         currentNemesisMode = "personal"
         PvPTab:Refresh()
     end)
     modeButtons.personal = modePersonalBtn
 
-    local modeGuildBtn = CreateFrame("Button", nil, frame)
-    modeGuildBtn:SetSize(108, 20)
+    local modeGuildBtn = ODD.UI.Components:CreateNativeButton(frame, "Hermandad (0)", 110, 22)
     modeGuildBtn:SetPoint("LEFT", modePersonalBtn, "RIGHT", 4, 0)
-    modeGuildBtn:SetNormalFontObject("GameFontHighlightSmall")
-    modeGuildBtn:SetText("|cFF888888Hermandad (0)|r")
     modeGuildBtn:SetScript("OnClick", function()
         currentNemesisMode = "guild"
         PvPTab:Refresh()
     end)
     modeButtons.guild = modeGuildBtn
 
-    local modeQuestsBtn = CreateFrame("Button", nil, frame)
-    modeQuestsBtn:SetSize(98, 20)
+    local modeQuestsBtn = ODD.UI.Components:CreateNativeButton(frame, "Misiones (0)", 102, 22)
     modeQuestsBtn:SetPoint("LEFT", modeGuildBtn, "RIGHT", 4, 0)
-    modeQuestsBtn:SetNormalFontObject("GameFontHighlightSmall")
-    modeQuestsBtn:SetText("|cFF888888Misiones (0)|r")
     modeQuestsBtn:SetScript("OnClick", function()
         currentNemesisMode = "quests"
         PvPTab:Refresh()
     end)
     modeButtons.quests = modeQuestsBtn
 
-    -- Botones de Filtrado y Limpieza
+    -- Botones nativos de Filtrado y Limpieza
     local filterBox = CreateFrame("Frame", nil, frame)
-    filterBox:SetSize(415, 20)
-    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -116)
+    filterBox:SetSize(423, 22)
+    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -114)
 
     local fLbl = filterBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     fLbl:SetPoint("LEFT", filterBox, "LEFT", 0, 0)
     fLbl:SetText("Ver:")
 
-    local function MakeFilterBtn(key, labelText, xOffset, width)
-        local btn = CreateFrame("Button", nil, filterBox)
-        btn:SetSize(width, 18)
-        btn:SetPoint("LEFT", fLbl, "RIGHT", xOffset, 0)
-        btn:SetNormalFontObject("GameFontHighlightSmall")
+    local prevFilterControl = fLbl
+    local function MakeFilterBtn(key, labelText, gap, width)
+        local btn = ODD.UI.Components:CreateNativeButton(filterBox, labelText, width, 20)
+        btn:SetPoint("LEFT", prevFilterControl, "RIGHT", gap, 0)
         btn.rawText = labelText
-        btn:SetText(string.format("|cFF888888%s|r", labelText))
         btn:SetScript("OnClick", function()
             currentNemesisFilter = key
             PvPTab:Refresh()
         end)
         filterButtons[key] = btn
+        prevFilterControl = btn
         return btn
     end
 
-    MakeFilterBtn("wanted", "Buscados", 4, 62)
-    MakeFilterBtn("avenged", "Vengados", 68, 62)
-    MakeFilterBtn("all", "Todos", 132, 44)
+    MakeFilterBtn("wanted", "Buscados", 4, 70)
+    MakeFilterBtn("avenged", "Vengados", 3, 70)
+    MakeFilterBtn("all", "Todos", 3, 50)
 
-    clearDoneBtn = CreateFrame("Button", nil, filterBox)
-    clearDoneBtn:SetSize(102, 18)
-    clearDoneBtn:SetPoint("LEFT", fLbl, "RIGHT", 178, 0)
-    clearDoneBtn:SetNormalFontObject("GameFontDisableSmall")
-    clearDoneBtn:SetText("|cFF888888[Limpiar Vengados]|r")
+    clearDoneBtn = ODD.UI.Components:CreateNativeButton(filterBox, "Limpiar Veng.", 100, 20)
+    clearDoneBtn:SetPoint("LEFT", prevFilterControl, "RIGHT", 6, 0)
     clearDoneBtn:SetScript("OnClick", function()
         if currentNemesisMode == "quests" then
             if ODD.Guild and ODD.Guild.NemesisQuests then
@@ -537,11 +519,8 @@ function PvPTab:Create(parent)
         end
     end)
 
-    local clearAllBtn = CreateFrame("Button", nil, filterBox)
-    clearAllBtn:SetSize(84, 18)
-    clearAllBtn:SetPoint("LEFT", clearDoneBtn, "RIGHT", 4, 0)
-    clearAllBtn:SetNormalFontObject("GameFontDisableSmall")
-    clearAllBtn:SetText("|cFFFF4444[Limpiar Todo]|r")
+    local clearAllBtn = ODD.UI.Components:CreateNativeButton(filterBox, "|cFFFF4444Limpiar Todo|r", 92, 20)
+    clearAllBtn:SetPoint("LEFT", clearDoneBtn, "RIGHT", 3, 0)
     clearAllBtn:SetScript("OnClick", function()
         if currentNemesisMode == "quests" then
             if ODD.Guild and ODD.Guild.NemesisQuests then
@@ -557,8 +536,8 @@ function PvPTab:Create(parent)
     end)
 
     -- Marco contenedor con borde para toda la lista de Némesis
-    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 760, 274, true, 0.40)
-    nemContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -4)
+    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 760, 272, true, 0.40)
+    nemContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -5)
 
     local headerFrame = CreateFrame("Frame", nil, nemContainer)
     headerFrame:SetSize(740, 18)

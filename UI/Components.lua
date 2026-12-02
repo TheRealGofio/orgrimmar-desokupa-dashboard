@@ -134,3 +134,36 @@ function Components:CreateStatusLabel(parent, text, yOffset, colorHex)
     end
     return fs
 end
+
+-- Crea un botón nativo biselado de WoW con feedback visual al pasar el ratón y al pulsar
+function Components:CreateNativeButton(parent, text, width, height)
+    local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    btn:SetSize(width or 96, height or 22)
+    if btn.SetNormalFontObject then
+        btn:SetNormalFontObject("GameFontNormalSmall")
+    end
+    if btn.SetHighlightFontObject then
+        btn:SetHighlightFontObject("GameFontHighlightSmall")
+    end
+    if btn.SetDisabledFontObject then
+        btn:SetDisabledFontObject("GameFontDisableSmall")
+    end
+    btn:SetText(text or "")
+    return btn
+end
+
+-- Resalta visualmente un botón nativo cuando representa la pestaña o filtro activo
+function Components:SetNativeButtonActive(btn, isActive, label, activeHex)
+    if not btn then return end
+    if label ~= nil then
+        local colorHex = isActive and (activeHex or "FFFFD100") or "FFC0C0C0"
+        btn:SetText(string.format("|c%s%s|r", colorHex, label))
+    end
+    if isActive then
+        if btn.LockHighlight then btn:LockHighlight() end
+        btn:SetAlpha(1.0)
+    else
+        if btn.UnlockHighlight then btn:UnlockHighlight() end
+        btn:SetAlpha(0.88)
+    end
+end

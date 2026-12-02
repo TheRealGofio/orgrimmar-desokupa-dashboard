@@ -218,13 +218,9 @@ function HistoryTab:Refresh()
         end
     end
 
-    -- 2. Actualizar estilos de los botones de filtro
+    -- 2. Actualizar estilos de los botones nativos de filtro
     for key, btn in pairs(filterButtons) do
-        if key == currentFilter then
-            btn:SetText(string.format("|cFFFFD100[%s]|r", btn.rawText))
-        else
-            btn:SetText(string.format("|cFF888888%s|r", btn.rawText))
-        end
+        ODD.UI.Components:SetNativeButtonActive(btn, key == currentFilter, btn.rawText, "FFFFD100")
     end
 
     -- 3. Filtrar y renderizar lista de desahucios (limitado a los 50 más recientes para máxima claridad)
@@ -400,33 +396,32 @@ function HistoryTab:Create(parent)
     -- ========================================================
     local histHeader = ODD.UI.Components:CreateSectionHeader(frame, "Historial de Desahucios Ejecutados:", -138)
 
-    -- Botones de filtrado
+    -- Botones nativos de filtrado
     local filterBox = CreateFrame("Frame", nil, frame)
-    filterBox:SetSize(280, 20)
-    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -26, -138)
+    filterBox:SetSize(280, 22)
+    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -20, -137)
 
     local fLbl = filterBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     fLbl:SetPoint("LEFT", filterBox, "LEFT", 0, 0)
     fLbl:SetText("Filtrar:")
 
-    local function MakeFilterBtn(key, labelText, xOffset, width)
-        local btn = CreateFrame("Button", nil, filterBox)
-        btn:SetSize(width, 18)
-        btn:SetPoint("LEFT", fLbl, "RIGHT", xOffset, 0)
-        btn:SetNormalFontObject("GameFontHighlightSmall")
+    local prevFilter = fLbl
+    local function MakeFilterBtn(key, labelText, gap, width)
+        local btn = ODD.UI.Components:CreateNativeButton(filterBox, labelText, width, 20)
+        btn:SetPoint("LEFT", prevFilter, "RIGHT", gap, 0)
         btn.rawText = labelText
-        btn:SetText(string.format("|cFF888888%s|r", labelText))
         btn:SetScript("OnClick", function()
             currentFilter = key
             HistoryTab:Refresh()
         end)
         filterButtons[key] = btn
+        prevFilter = btn
         return btn
     end
 
-    MakeFilterBtn("all", "Todos", 6, 55)
-    MakeFilterBtn("self", "Mis Bajas", 65, 65)
-    MakeFilterBtn("guild", "Hermandad", 134, 75)
+    MakeFilterBtn("all", "Todos", 6, 56)
+    MakeFilterBtn("self", "Mis Bajas", 4, 72)
+    MakeFilterBtn("guild", "Hermandad", 4, 86)
 
     -- Marco contenedor con borde para toda la tabla de historial (con holgura de separación)
     local histContainer = ODD.UI.Components:CreateSectionBox(frame, 760, 240, true, 0.40)
