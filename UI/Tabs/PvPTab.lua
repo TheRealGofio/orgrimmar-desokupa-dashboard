@@ -223,7 +223,10 @@ function PvPTab:Refresh()
                     local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     if p and p.nemMode == "quests" and p.nemData and ODD.Guild and ODD.Guild.NemesisQuests then
-                        if ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(p.nemData) then
+                        if ODD.Guild.NemesisQuests:CanLocalPlayerClosePaid(p.nemData) then
+                            GameTooltip:SetText("Confirmar Pago y Cerrar (Toda la Guild)", 0.2, 1, 0.2)
+                            GameTooltip:AddLine("Has completado esta misión: al recibir el pago y cerrarla se eliminará para toda la hermandad.", 1, 1, 1, true)
+                        elseif ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(p.nemData) then
                             GameTooltip:SetText("Cancelar Misión (Toda la Guild)", 1, 0.25, 0.25)
                             GameTooltip:AddLine("Eres el creador: al eliminarla se cancelará para toda la hermandad.", 1, 1, 1, true)
                         else

@@ -6,7 +6,9 @@ ODD.UI = ODD.UI or {}
 ODD.UI.QuestModal = QuestModal
 
 local modalFrame = nil
+local noticeFrame = nil
 local currentState = nil
+local noticeQuest = nil
 
 local CLASS_COLORS = {
     ["WARRIOR"]     = "FFC79C6E",
@@ -228,6 +230,18 @@ local function EnsureModalFrame()
         modalFrame:Hide()
     end)
 
+    local paidCloseBtn = CreateModalButton(modalFrame, "Pago Recibido / Cerrar", 180, 0.12, 0.45, 0.14)
+    paidCloseBtn:SetPoint("BOTTOMLEFT", modalFrame, "BOTTOMLEFT", 18, 16)
+    paidCloseBtn:Hide()
+    modalFrame.paidCloseBtn = paidCloseBtn
+
+    paidCloseBtn:SetScript("OnClick", function()
+        if currentState and currentState.quest and ODD.Guild and ODD.Guild.NemesisQuests then
+            ODD.Guild.NemesisQuests:ClosePaidQuest(currentState.quest.id)
+        end
+        modalFrame:Hide()
+    end)
+
     local closeBtn = CreateModalButton(modalFrame, "Cerrar", 96, 0.15, 0.15, 0.18)
     closeBtn:SetPoint("BOTTOMRIGHT", modalFrame, "BOTTOMRIGHT", -18, 16)
     closeBtn:SetScript("OnClick", function()
@@ -286,6 +300,7 @@ function QuestModal:ShowCreate(nemesisRecord)
     f.rewardEdit:SetText("50 Oros")
     f.publishBtn:Show()
     f.cancelQuestBtn:Hide()
+    f.paidCloseBtn:Hide()
 
     currentState = {
         mode = "create",
@@ -318,10 +333,14 @@ function QuestModal:ShowView(questIdOrRecord)
     f.createContainer:Hide()
     f.viewContainer:Show()
     f.publishBtn:Hide()
-    if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(q) then
-        f.cancelQuestBtn:Show()
-    else
-        f.cancelQuestBtn:Hide()
+    f.cancelQuestBtn:Hide()
+    f.paidCloseBtn:Hide()
+    if ODD.Guild and ODD.Guild.NemesisQuests then
+        if ODD.Guild.NemesisQuests:CanLocalPlayerClosePaid(q) then
+            f.paidCloseBtn:Show()
+        elseif ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(q) then
+            f.cancelQuestBtn:Show()
+        end
     end
 
     local goal = q.targetKills or 1
@@ -349,5 +368,156 @@ function QuestModal:ShowView(questIdOrRecord)
         mode = "view",
         quest = q,
     }
+    f:Show()
+end
+
+-- Modal emergente dedicado para notificar la finalización de misión y el pago de recompensa
+local function EnsureCompletionNoticeFrame()
+    if noticeFrame then return noticeFrame end
+
+    noticeFrame = CreateFrame("Frame", "ODD_QuestCompleteNoticeFrame", UIParent, "BackdropTemplate")
+    noticeFrame:SetSize(450, 215)
+    noticeFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 110)
+    noticeFrame:SetFrameStrata("DIALOG")
+    noticeFrame:SetToplevel(true)
+    noticeFrame:SetClampedToScreen(true)
+    noticeFrame:SetMovable(true)
+    noticeFrame:EnableMouse(true)
+    noticeFrame:RegisterForDrag("LeftButton")
+    noticeFrame:SetScript("OnDragStart", noticeFrame.StartMoving)
+    noticeFrame:SetScript("OnDragStop", noticeFrame.StopMovingOrSizing)
+    table.insert(UISpecialFrames, "ODD_QuestCompleteNoticeFrame")
+
+    local bg = noticeFrame:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(noticeFrame)
+    bg:SetColorTexture(0.08, 0.04, 0.04, 0.97)
+
+    noticeFrame:SetBackdrop({
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        edgeSize = 16,
+    })
+    noticeFrame:SetBackdropBorderColor(1.0, 0.82, 0.10, 0.98)
+
+    local icon = noticeFrame:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(38, 38)
+    icon:SetPoint("TOPLEFT", noticeFrame, "TOPLEFT", 18, -16)
+    icon:SetTexture("Interface\\Icons\\INV_BannerPVP_01")
+    noticeFrame.icon = icon
+
+    local titleFs = noticeFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    titleFs:SetPoint("LEFT", icon, "RIGHT", 12, 0)
+    titleFs:SetPoint("RIGHT", noticeFrame, "RIGHT", -32, 0)
+    titleFs:SetJustifyH("LEFT")
+    noticeFrame.titleFs = titleFs
+
+    local bodyFs = noticeFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    bodyFs:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -14)
+    bodyFs:SetPoint("RIGHT", noticeFrame, "RIGHT", -18, 0)
+    bodyFs:SetJustifyH("LEFT")
+    bodyFs:SetSpacing(3)
+    noticeFrame.bodyFs = bodyFs
+
+    local rewardBox = CreateFrame("Frame", nil, noticeFrame, "BackdropTemplate")
+    rewardBox:SetSize(414, 46)
+    rewardBox:SetPoint("TOPLEFT", bodyFs, "BOTTOMLEFT", 0, -10)
+    rewardBox:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 10,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    rewardBox:SetBackdropColor(0.03, 0.05, 0.03, 0.90)
+    rewardBox:SetBackdropBorderColor(0.85, 0.68, 0.15, 0.75)
+
+    local rewardFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    rewardFs:SetPoint("TOPLEFT", rewardBox, "TOPLEFT", 10, -8)
+    rewardFs:SetPoint("RIGHT", rewardBox, "RIGHT", -10, 0)
+    rewardFs:SetJustifyH("LEFT")
+    noticeFrame.rewardFs = rewardFs
+
+    local payerFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    payerFs:SetPoint("TOPLEFT", rewardFs, "BOTTOMLEFT", 0, -4)
+    payerFs:SetPoint("RIGHT", rewardBox, "RIGHT", -10, 0)
+    payerFs:SetJustifyH("LEFT")
+    noticeFrame.payerFs = payerFs
+
+    local hintFs = noticeFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hintFs:SetPoint("TOPLEFT", rewardBox, "BOTTOMLEFT", 0, -10)
+    hintFs:SetPoint("RIGHT", noticeFrame, "RIGHT", -18, 0)
+    hintFs:SetJustifyH("LEFT")
+    noticeFrame.hintFs = hintFs
+
+    local confirmPaidBtn = CreateModalButton(noticeFrame, "Pago Recibido / Cerrar", 184, 0.12, 0.45, 0.14)
+    confirmPaidBtn:SetPoint("BOTTOMLEFT", noticeFrame, "BOTTOMLEFT", 18, 14)
+    noticeFrame.confirmPaidBtn = confirmPaidBtn
+
+    local laterBtn = CreateModalButton(noticeFrame, "Dejar Pendiente", 124, 0.18, 0.18, 0.22)
+    laterBtn:SetPoint("BOTTOMRIGHT", noticeFrame, "BOTTOMRIGHT", -18, 14)
+    noticeFrame.laterBtn = laterBtn
+
+    confirmPaidBtn:SetScript("OnClick", function()
+        if noticeQuest and ODD.Guild and ODD.Guild.NemesisQuests then
+            ODD.Guild.NemesisQuests:ClosePaidQuest(noticeQuest.id)
+        end
+        noticeFrame:Hide()
+    end)
+
+    laterBtn:SetScript("OnClick", function()
+        noticeFrame:Hide()
+    end)
+
+    local closeX = CreateFrame("Button", nil, noticeFrame)
+    closeX:SetSize(18, 18)
+    closeX:SetPoint("TOPRIGHT", noticeFrame, "TOPRIGHT", -8, -8)
+    local closeXFs = closeX:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    closeXFs:SetPoint("CENTER", closeX, "CENTER", 0, 0)
+    closeXFs:SetText("|cFF888888X|r")
+    closeX:SetScript("OnEnter", function() closeXFs:SetText("|cFFFF2020X|r") end)
+    closeX:SetScript("OnLeave", function() closeXFs:SetText("|cFF888888X|r") end)
+    closeX:SetScript("OnClick", function()
+        noticeFrame:Hide()
+    end)
+
+    noticeFrame:Hide()
+    return noticeFrame
+end
+
+-- Muestra el aviso al completador (para reclamar pago y cerrar) o al creador conectado (para que pague)
+function QuestModal:ShowCompletionNotice(quest, role)
+    if not quest then return end
+    local f = EnsureCompletionNoticeFrame()
+    noticeQuest = quest
+
+    local cColor = CLASS_COLORS[quest.enemyClass] or "FFFF4444"
+    local enemyColored = string.format("|c%s%s|r", cColor, quest.enemyName or "Némesis")
+    local killsGoal = quest.targetKills or 1
+    local rewardStr = quest.reward or "Gloria de la Horda"
+    local creator = quest.createdBy or "Creador"
+    local completer = quest.completedBy or "Compañero"
+
+    if role == "creator" then
+        f:SetBackdropBorderColor(1.0, 0.72, 0.15, 0.98)
+        f.titleFs:SetText("|cFFFFD100¡TU MISIÓN HA SIDO COMPLETADA!|r")
+        f.bodyFs:SetText(string.format("|cFFFFD100%s|r ha completado tu misión: Matar %d veces a %s (%d/%d).",
+            completer, killsGoal, enemyColored, killsGoal, killsGoal))
+        f.rewardFs:SetText(string.format("Recompensa prometida: |cFF00FFCC%s|r", rewardStr))
+        f.payerFs:SetText(string.format("Debes pagarle a: |cFFFFD100%s|r", completer))
+        f.hintFs:SetText(string.format("Cuando le entregues el pago, %s podrá cerrar la misión para toda la guild.", completer))
+        f.confirmPaidBtn:Hide()
+        f.laterBtn.fs:SetText("Entendido")
+    else
+        f:SetBackdropBorderColor(0.20, 0.90, 0.25, 0.98)
+        f.titleFs:SetText("|cFF00FF00¡HAS COMPLETADO LA MISIÓN!|r")
+        f.bodyFs:SetText(string.format("Has completado la misión: Matar %d veces a %s (%d/%d).",
+            killsGoal, enemyColored, killsGoal, killsGoal))
+        f.rewardFs:SetText(string.format("Recompensa obtenida: |cFF00FFCC%s|r", rewardStr))
+        f.payerFs:SetText(string.format("Te la va a pagar: |cFFFFD100%s|r", creator))
+        f.hintFs:SetText("Cuando recibas el pago, pulsa el botón para cerrarla y eliminarla para todos.")
+        f.confirmPaidBtn:Show()
+        f.laterBtn.fs:SetText("Dejar Pendiente")
+    end
+
     f:Show()
 end

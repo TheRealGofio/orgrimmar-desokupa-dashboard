@@ -34,12 +34,14 @@ local GNOME_FEMALE_VOICES = {
 -- 8458: PVP_THROUGH_QUEUE (trompeta de batalla PvP)
 -- 888:  UI_EPICLOOT_TOAST (fanfarria de botín/logro)
 -- 8959: RAID_WARNING (alerta genérica de aviso de banda para Némesis)
+-- 878:  IG_QUEST_LIST_COMPLETE (sonido nativo de completar misión)
 local SOUNDKIT_IDS = {
     GNOME_MALE_CHARGE   = 2828,
     GNOME_FEMALE_CHARGE = 2840,
     PVP_KILL            = (SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE) or (SOUNDKIT and SOUNDKIT.IG_PVP_UPDATE) or 8458,
     ACHIEVEMENT         = (SOUNDKIT and SOUNDKIT.UI_EPICLOOT_TOAST) or (SOUNDKIT and SOUNDKIT.ACHIEVEMENT_UNLOCKED) or 888,
     NEMESIS_ALERT       = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959,
+    QUEST_COMPLETE      = (SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE) or 878,
 }
 
 -- Reproduce un sonido de archivo o sonido nativo
@@ -136,4 +138,9 @@ end
 -- Sonido genérico de alerta al detectar un Némesis (de hermandad o no-gnomo) en el Radar
 function Audio:PlayNemesisAlertSound()
     return self:Play({ SOUND_NEMESIS_OGG, SOUND_NEMESIS_MP3 }, SOUNDKIT_IDS.NEMESIS_ALERT)
+end
+
+-- Sonido nativo de WoW al completar una misión de caza
+function Audio:PlayQuestCompleteSound()
+    return self:Play("Sound\\Interface\\iQuestComplete.ogg", SOUNDKIT_IDS.QUEST_COMPLETE)
 end

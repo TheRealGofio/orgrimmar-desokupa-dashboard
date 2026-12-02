@@ -148,7 +148,8 @@ SlashCmdList["ODD"] = function(msg)
                     end
                     if targetQ then
                         targetQ.lastKillAt = 0 -- bypass dedupe para prueba manual
-                        ODD.Guild.NemesisQuests:OnNemesisKilled(targetQ.enemyGuid, targetQ.enemyName, UnitName("player"))
+                        local killerName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
+                        ODD.Guild.NemesisQuests:OnNemesisKilled(targetQ.enemyGuid, targetQ.enemyName, killerName)
                     else
                         ODD:Log("No hay misiones activas. Crea una primero desde PvP -> Hermandad -> [+Misión].")
                     end
@@ -163,6 +164,9 @@ SlashCmdList["ODD"] = function(msg)
             elseif arg == "achieve" or arg == "logro" then
                 ODD:Log("Reproduciendo sonido de Logro...")
                 if ODD.Audio and ODD.Audio.PlayAchievementSound then ODD.Audio:PlayAchievementSound() end
+            elseif arg == "quest" or arg == "mision" then
+                ODD:Log("Reproduciendo sonido nativo de Misión Completada...")
+                if ODD.Audio and ODD.Audio.PlayQuestCompleteSound then ODD.Audio:PlayQuestCompleteSound() end
             elseif arg == "nemesis" then
                 ODD:Log("Reproduciendo sonido genérico de Némesis (Radar)...")
                 if ODD.Audio and ODD.Audio.PlayNemesisAlertSound then ODD.Audio:PlayNemesisAlertSound() end
