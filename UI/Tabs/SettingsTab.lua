@@ -6,9 +6,6 @@ local SettingsTab = {}
 ODD.UI.SettingsTab = SettingsTab
 
 local checkboxes = {}
-local mainEditBox = nil
-local roleDropdown = nil
-local roleOptions = {"DPS", "Tanque", "Sanador", "Desokupador", "Artesano"}
 
 function SettingsTab:Create(parent)
     local frame = CreateFrame("Frame", nil, parent)
@@ -17,43 +14,13 @@ function SettingsTab:Create(parent)
     ODD.UI.Components:CreateSectionHeader(frame, L["TAB_SETTINGS"] .. " - Configuracion y Perfil", -12)
 
     -- ========================================================
-    -- BLOQUE 1: ROL PREFERIDO Y TEMA DEL MARCO
+    -- BLOQUE 1: TEMA VISUAL Y ESCALA DEL DASHBOARD
     -- ========================================================
-    local profileHeader = ODD.UI.Components:CreateSectionHeader(frame, "Personalización y Rol:", -38)
-
-    local roleLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    roleLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -66)
-    roleLabel:SetText("Rol preferido:")
-
-    local currentRoleIndex = 1
-    local roleBtn = CreateFrame("Button", "ODD_RoleSelectorBtn", frame)
-    roleBtn:SetSize(140, 22)
-    roleBtn:SetPoint("LEFT", roleLabel, "RIGHT", 12, 0)
-    roleBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
-    local rBg = roleBtn:CreateTexture(nil, "BACKGROUND")
-    rBg:SetAllPoints(roleBtn)
-    rBg:SetColorTexture(0.2, 0.2, 0.25, 0.9)
-    local rFs = roleBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    rFs:SetPoint("CENTER", roleBtn, "CENTER", 0, 0)
-    roleBtn.fs = rFs
-
-    local function UpdateRoleDisplay()
-        local profile = ODD.Guild.Profiles:GetLocalProfile()
-        local r = profile.customRole or "DPS"
-        rFs:SetText(string.format("|cFFFFD100%s|r (clic cambia)", r))
-    end
-
-    roleBtn:SetScript("OnClick", function()
-        currentRoleIndex = (currentRoleIndex % #roleOptions) + 1
-        local newRole = roleOptions[currentRoleIndex]
-        ODD.Guild.Profiles:SetCustomRole(newRole)
-        UpdateRoleDisplay()
-        ODD:Log("Rol declarado actualizado a: %s", newRole)
-    end)
+    local profileHeader = ODD.UI.Components:CreateSectionHeader(frame, "Personalización y Aspecto:", -38)
 
     -- Selector de Tema Visual del Marco (Menú desplegable / Dropdown)
     local themeLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    themeLabel:SetPoint("LEFT", roleBtn, "RIGHT", 28, 0)
+    themeLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -66)
     themeLabel:SetText("Tema del Marco:")
 
     local themeOptions = {
@@ -113,41 +80,25 @@ function SettingsTab:Create(parent)
         UIDropDownMenu_SetText(themeDropdown, string.format("|c%s%s|r", found.color, found.name))
     end
 
-    -- Selector de Zoom / Escala con Botones [-] [+] estables y limpios
+    -- Selector de Zoom / Escala con Botones nativos [-] [+]
     local scaleLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     scaleLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -96)
     scaleLabel:SetText("Tamaño / Zoom:")
 
-    -- Botón de reducir [-]
-    local minusBtn = CreateFrame("Button", "ODD_ScaleMinusBtn", frame)
-    minusBtn:SetSize(24, 22)
+    -- Botón nativo de reducir [-]
+    local minusBtn = ODD.UI.Components:CreateNativeButton(frame, "-", 28, 22, "ODD_ScaleMinusBtn")
     minusBtn:SetPoint("LEFT", scaleLabel, "RIGHT", 14, 0)
     minusBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
-    local mBg = minusBtn:CreateTexture(nil, "BACKGROUND")
-    mBg:SetAllPoints(minusBtn)
-    mBg:SetColorTexture(0.25, 0.1, 0.1, 0.9)
-    local mFs = minusBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    mFs:SetPoint("CENTER", minusBtn, "CENTER", 0, 0)
-    mFs:SetText("|cFFFFFFFF-|r")
-    minusBtn.fs = mFs
 
     -- Indicador numérico central
     local scaleValFs = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    scaleValFs:SetPoint("LEFT", minusBtn, "RIGHT", 12, 0)
+    scaleValFs:SetPoint("LEFT", minusBtn, "RIGHT", 10, 0)
     scaleValFs:SetText("100%")
 
-    -- Botón de aumentar [+]
-    local plusBtn = CreateFrame("Button", "ODD_ScalePlusBtn", frame)
-    plusBtn:SetSize(24, 22)
-    plusBtn:SetPoint("LEFT", scaleValFs, "RIGHT", 12, 0)
+    -- Botón nativo de aumentar [+]
+    local plusBtn = ODD.UI.Components:CreateNativeButton(frame, "+", 28, 22, "ODD_ScalePlusBtn")
+    plusBtn:SetPoint("LEFT", scaleValFs, "RIGHT", 10, 0)
     plusBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
-    local pBg = plusBtn:CreateTexture(nil, "BACKGROUND")
-    pBg:SetAllPoints(plusBtn)
-    pBg:SetColorTexture(0.1, 0.25, 0.1, 0.9)
-    local pFs = plusBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    pFs:SetPoint("CENTER", plusBtn, "CENTER", 0, 0)
-    pFs:SetText("|cFFFFFFFF+|r")
-    plusBtn.fs = pFs
 
     local function UpdateScaleDisplay()
         local curScale = (ODD.Database and ODD.Database:GetSetting("uiScale")) or 1.0
@@ -177,18 +128,10 @@ function SettingsTab:Create(parent)
         UpdateScaleDisplay()
     end)
 
-    -- Botón de Reset 100%
-    local resetScaleBtn = CreateFrame("Button", "ODD_ScaleResetBtn", frame)
-    resetScaleBtn:SetSize(70, 22)
-    resetScaleBtn:SetPoint("LEFT", plusBtn, "RIGHT", 14, 0)
+    -- Botón nativo de Reset 100%
+    local resetScaleBtn = ODD.UI.Components:CreateNativeButton(frame, "100%", 68, 22, "ODD_ScaleResetBtn")
+    resetScaleBtn:SetPoint("LEFT", plusBtn, "RIGHT", 12, 0)
     resetScaleBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
-    local rBg = resetScaleBtn:CreateTexture(nil, "BACKGROUND")
-    rBg:SetAllPoints(resetScaleBtn)
-    rBg:SetColorTexture(0.18, 0.18, 0.22, 0.9)
-    local rFs = resetScaleBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    rFs:SetPoint("CENTER", resetScaleBtn, "CENTER", 0, 0)
-    rFs:SetText("100%")
-    resetScaleBtn.fs = rFs
 
     resetScaleBtn:SetScript("OnClick", function()
         if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.ApplyScale then
@@ -199,18 +142,11 @@ function SettingsTab:Create(parent)
         UpdateScaleDisplay()
     end)
 
-    -- Botón de auto-ajuste según resolución
-    local autoScaleBtn = CreateFrame("Button", "ODD_AutoScaleBtn", frame)
-    autoScaleBtn:SetSize(110, 22)
-    autoScaleBtn:SetPoint("LEFT", resetScaleBtn, "RIGHT", 10, 0)
+    -- Botón nativo de auto-ajuste según resolución
+    local autoScaleBtn = ODD.UI.Components:CreateNativeButton(frame, "|cFF00FF00Auto-Ajustar|r", 116, 22, "ODD_AutoScaleBtn")
+    autoScaleBtn:SetPoint("LEFT", resetScaleBtn, "RIGHT", 8, 0)
     autoScaleBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
-    local asBg = autoScaleBtn:CreateTexture(nil, "BACKGROUND")
-    asBg:SetAllPoints(autoScaleBtn)
-    asBg:SetColorTexture(0.14, 0.22, 0.14, 0.9)
-    local asFs = autoScaleBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    asFs:SetPoint("CENTER", autoScaleBtn, "CENTER", 0, 0)
-    asFs:SetText("|cFF00FF00Auto-Ajustar|r")
-    autoScaleBtn.fs = asFs
+    ODD.UI.Components:TintNativeButton(autoScaleBtn, 0.25, 0.85, 0.30, true)
 
     autoScaleBtn:SetScript("OnClick", function()
         if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.ApplyScale then
@@ -258,7 +194,7 @@ function SettingsTab:Create(parent)
     end
 
     CreateCheck("Compartir presencia y versión de ODD", "sharePresence", -150)
-    CreateCheck("Compartir rol en la hermandad", "shareProfile", -174)
+    CreateCheck("Compartir perfil de hermandad (nivel, clase y título)", "shareProfile", -174)
     CreateCheck("Compartir estadísticas de combate declaradas", "shareStats", -198)
     CreateCheck("Silenciar anuncios de hermandad (NO enviar bajas por /g)", "muteGuildAnnouncements", -222)
     CreateCheck("Silenciar efectos de sonido (kill de gnomo y logros)", "muteSounds", -246)
@@ -271,26 +207,18 @@ function SettingsTab:Create(parent)
     -- ========================================================
     local hudHeader = ODD.UI.Components:CreateSectionHeader(frame, "HUD Flotante (Rastreador en Pantalla):", -346)
 
-    local hudToggleBtn = CreateFrame("Button", "ODD_HUDToggleSettingsBtn", frame)
-    hudToggleBtn:SetSize(160, 24)
+    local hudToggleBtn = ODD.UI.Components:CreateNativeButton(frame, "HUD: DESACTIVADO", 172, 24, "ODD_HUDToggleSettingsBtn")
     hudToggleBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -370)
-    local hBg = hudToggleBtn:CreateTexture(nil, "BACKGROUND")
-    hBg:SetAllPoints()
-    hBg:SetColorTexture(0.25, 0.1, 0.1, 0.9)
-    hudToggleBtn.bg = hBg
-
-    local hFs = hudToggleBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hFs:SetPoint("CENTER", hudToggleBtn, "CENTER", 0, 0)
-    hudToggleBtn.fs = hFs
+    hudToggleBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
 
     local function UpdateHUDButtonDisplay()
         local isEnabled = ODD.Database:GetSetting("showHUD") == true
         if isEnabled then
-            hudToggleBtn.bg:SetColorTexture(0.1, 0.35, 0.1, 0.9)
-            hudToggleBtn.fs:SetText("HUD: |cFF00FF00ACTIVADO|r")
+            ODD.UI.Components:TintNativeButton(hudToggleBtn, 0.22, 0.85, 0.28, true)
+            hudToggleBtn:SetText("HUD: |cFF00FF00ACTIVADO|r")
         else
-            hudToggleBtn.bg:SetColorTexture(0.3, 0.1, 0.1, 0.9)
-            hudToggleBtn.fs:SetText("HUD: |cFFFF0000DESACTIVADO|r")
+            ODD.UI.Components:TintNativeButton(hudToggleBtn, 0.85, 0.25, 0.25, true)
+            hudToggleBtn:SetText("HUD: |cFFFF4444DESACTIVADO|r")
         end
     end
 
@@ -306,7 +234,6 @@ function SettingsTab:Create(parent)
     hudDesc:SetText("Muestra una tarjeta compacta y arrastrable con las bajas de hoy, semana y hermandad.")
 
     local function RefreshSettings()
-        UpdateRoleDisplay()
         UpdateThemeDisplay()
         UpdateScaleDisplay()
 

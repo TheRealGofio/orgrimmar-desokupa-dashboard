@@ -136,8 +136,8 @@ function Components:CreateStatusLabel(parent, text, yOffset, colorHex)
 end
 
 -- Crea un botón nativo biselado de WoW con feedback visual al pasar el ratón y al pulsar
-function Components:CreateNativeButton(parent, text, width, height)
-    local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+function Components:CreateNativeButton(parent, text, width, height, globalName)
+    local btn = CreateFrame("Button", globalName, parent, "UIPanelButtonTemplate")
     btn:SetSize(width or 96, height or 22)
     if btn.SetNormalFontObject then
         btn:SetNormalFontObject("GameFontNormalSmall")
@@ -150,6 +150,47 @@ function Components:CreateNativeButton(parent, text, width, height)
     end
     btn:SetText(text or "")
     return btn
+end
+
+-- Tinta las texturas nativas del botón conservando su biselado 3D y el brillo de hover
+function Components:TintNativeButton(btn, r, g, b, desaturate, highlightRGB)
+    if not btn then return end
+    local hlTex = btn.GetHighlightTexture and btn:GetHighlightTexture()
+
+    local function tintRegion(region)
+        if not region or not region.IsObjectType or not region:IsObjectType("Texture") then
+            return
+        end
+        if region == hlTex then
+            if highlightRGB and region.SetVertexColor then
+                region:SetVertexColor(highlightRGB[1], highlightRGB[2], highlightRGB[3], 0.90)
+            end
+            return
+        end
+        if region.SetDesaturated then
+            region:SetDesaturated(desaturate == true)
+        end
+        if region.SetVertexColor then
+            region:SetVertexColor(r or 1, g or 1, b or 1, 1)
+        end
+    end
+
+    for _, reg in ipairs({ btn:GetRegions() }) do
+        tintRegion(reg)
+    end
+    if btn.NineSlice and btn.NineSlice.GetRegions then
+        for _, reg in ipairs({ btn.NineSlice:GetRegions() }) do
+            tintRegion(reg)
+        end
+    end
+    for _, tex in ipairs({
+        btn.GetNormalTexture and btn:GetNormalTexture(),
+        btn.GetPushedTexture and btn:GetPushedTexture(),
+        btn.GetDisabledTexture and btn:GetDisabledTexture(),
+        btn.Left, btn.Middle, btn.Right,
+    }) do
+        tintRegion(tex)
+    end
 end
 
 -- Resalta visualmente un botón nativo cuando representa la pestaña o filtro activo

@@ -116,11 +116,9 @@ function SoundboardModal:Create()
         modalFrame:Hide()
     end)
 
-    -- Botón de Mute rápido en cabecera
-    muteBtn = CreateFrame("Button", nil, modalFrame)
-    muteBtn:SetSize(72, 18)
+    -- Botón nativo de Mute rápido en cabecera
+    muteBtn = ODD.UI.Components:CreateNativeButton(modalFrame, "Audio ON", 78, 20)
     muteBtn:SetPoint("RIGHT", closeBtn, "LEFT", -4, 0)
-    muteBtn:SetNormalFontObject("GameFontHighlightSmall")
     muteBtn:SetScript("OnClick", function()
         local isMuted = ODD.Database:GetSetting("muteSoundboard") or false
         ODD.Database:SetSetting("muteSoundboard", not isMuted)
@@ -156,28 +154,22 @@ function SoundboardModal:Create()
         self:ClearFocus()
     end)
 
-    filterAllBtn = CreateFrame("Button", nil, topBar)
-    filterAllBtn:SetSize(54, 18)
+    filterAllBtn = ODD.UI.Components:CreateNativeButton(topBar, "Todos", 56, 20)
     filterAllBtn:SetPoint("LEFT", searchBox, "RIGHT", 8, 0)
-    filterAllBtn:SetNormalFontObject("GameFontHighlightSmall")
     filterAllBtn:SetScript("OnClick", function()
         filterTab = "ALL"
         SoundboardModal:RefreshList()
     end)
 
-    filterFavBtn = CreateFrame("Button", nil, topBar)
-    filterFavBtn:SetSize(66, 18)
+    filterFavBtn = ODD.UI.Components:CreateNativeButton(topBar, "Favs", 56, 20)
     filterFavBtn:SetPoint("LEFT", filterAllBtn, "RIGHT", 4, 0)
-    filterFavBtn:SetNormalFontObject("GameFontHighlightSmall")
     filterFavBtn:SetScript("OnClick", function()
         filterTab = "FAV"
         SoundboardModal:RefreshList()
     end)
 
-    scopeBtn = CreateFrame("Button", nil, topBar)
-    scopeBtn:SetSize(90, 18)
+    scopeBtn = ODD.UI.Components:CreateNativeButton(topBar, "|cFF00CCFFGrupo/Raid|r", 92, 20)
     scopeBtn:SetPoint("RIGHT", topBar, "RIGHT", -4, 0)
-    scopeBtn:SetNormalFontObject("GameFontHighlightSmall")
     scopeBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Canal de Transmisión", 1, 0.82, 0)
@@ -250,17 +242,23 @@ function SoundboardModal:RefreshControls()
     if not modalFrame then return end
 
     if filterAllBtn and filterFavBtn then
-        filterAllBtn:SetText(filterTab == "ALL" and "|cFFFFD100[Todos]|r" or "|cFF888888[Todos]|r")
-        filterFavBtn:SetText(filterTab == "FAV" and "|cFFFFD100[Favs]|r" or "|cFF888888[Favs]|r")
+        ODD.UI.Components:SetNativeButtonActive(filterAllBtn, filterTab == "ALL", "Todos", "FFFFD100")
+        ODD.UI.Components:SetNativeButtonActive(filterFavBtn, filterTab == "FAV", "Favs", "FFFFD100")
     end
 
     if scopeBtn then
-        scopeBtn:SetText("|cFF00CCFF[Grupo/Raid]|r")
+        scopeBtn:SetText("|cFF00CCFFGrupo/Raid|r")
     end
 
     if muteBtn then
         local isMuted = (ODD.Soundboard and ODD.Soundboard:IsMuted()) or false
-        muteBtn:SetText(isMuted and "|cFFFF2020[Muted]|r" or "|cFF00FF00[Audio ON]|r")
+        if isMuted then
+            ODD.UI.Components:TintNativeButton(muteBtn, 0.85, 0.25, 0.25, true)
+            muteBtn:SetText("|cFFFF4444Muted|r")
+        else
+            ODD.UI.Components:TintNativeButton(muteBtn, 0.22, 0.85, 0.28, true)
+            muteBtn:SetText("|cFF00FF00Audio ON|r")
+        end
     end
 end
 

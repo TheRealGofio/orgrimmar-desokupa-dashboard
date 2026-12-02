@@ -255,21 +255,9 @@ function RosterTab:Refresh()
 end
 
 local function CreateActionButton(parent, label, x, y, width, onClick)
-    local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(width, 22)
+    local btn = ODD.UI.Components:CreateNativeButton(parent, label, width, 22)
     btn:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     btn:SetFrameLevel(parent:GetFrameLevel() + 3)
-
-    local bg = btn:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(btn)
-    bg:SetColorTexture(0.35, 0.12, 0.12, 0.9)
-    btn.bg = bg
-
-    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
-    fs:SetText(label)
-    btn.fs = fs
-
     btn:SetScript("OnClick", onClick)
     return btn
 end

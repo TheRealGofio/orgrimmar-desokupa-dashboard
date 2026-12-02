@@ -25,6 +25,7 @@ local THEME_PALETTES = {
     classic = {
         name = "Orco Clásico",
         tabActive = { 0.52, 0.12, 0.12, 0.95 },   -- Rojo Horda
+        tabBtnTint = { 0.92, 0.25, 0.25 },
         tabBorder = { 0.40, 0.10, 0.10, 0.70 },
         accentHex = "FFFFD100",                   -- Oro Orgrimmar
         highlight = { 1.0, 0.82, 0.0 },
@@ -32,6 +33,7 @@ local THEME_PALETTES = {
     molten = {
         name = "Hierro y Magma",
         tabActive = { 0.75, 0.22, 0.05, 0.95 },   -- Naranja Magma Ardiente
+        tabBtnTint = { 1.00, 0.45, 0.12 },
         tabBorder = { 0.80, 0.30, 0.05, 0.75 },
         accentHex = "FFFF4500",                   -- Naranja Fuego
         highlight = { 1.0, 0.35, 0.0 },
@@ -39,6 +41,7 @@ local THEME_PALETTES = {
     fel = {
         name = "Añublo Vil",
         tabActive = { 0.12, 0.48, 0.14, 0.95 },   -- Verde Vil Tóxico
+        tabBtnTint = { 0.25, 0.95, 0.35 },
         tabBorder = { 0.20, 0.65, 0.20, 0.75 },
         accentHex = "FF00FF66",                   -- Verde Vil brillante
         highlight = { 0.1, 1.0, 0.3 },
@@ -46,6 +49,7 @@ local THEME_PALETTES = {
     frost = {
         name = "Hielo Rasganorte",
         tabActive = { 0.08, 0.32, 0.58, 0.95 },   -- Azul Gélido Cobalto
+        tabBtnTint = { 0.25, 0.72, 1.00 },
         tabBorder = { 0.15, 0.45, 0.75, 0.75 },
         accentHex = "FF00CCFF",                   -- Cian Escarcha
         highlight = { 0.2, 0.8, 1.0 },
@@ -53,6 +57,7 @@ local THEME_PALETTES = {
     troll = {
         name = "Vudú Trol",
         tabActive = { 0.45, 0.10, 0.55, 0.95 },   -- Púrpura Mojo Vudú
+        tabBtnTint = { 0.80, 0.30, 0.98 },
         tabBorder = { 0.60, 0.15, 0.75, 0.75 },
         accentHex = "FFBA55D3",                   -- Orquídea / Púrpura Vudú
         highlight = { 0.8, 0.3, 0.9 },
@@ -60,6 +65,7 @@ local THEME_PALETTES = {
     druid = {
         name = "Espíritu Druida",
         tabActive = { 0.45, 0.25, 0.08, 0.95 },   -- Ámbar / Cuero Druida
+        tabBtnTint = { 1.00, 0.58, 0.18 },
         tabBorder = { 0.65, 0.40, 0.12, 0.80 },
         accentHex = "FFFF7D0A",                   -- Naranja Druida clásico de WoW
         highlight = { 1.0, 0.49, 0.04 },
@@ -67,6 +73,7 @@ local THEME_PALETTES = {
     paladin = {
         name = "Luz Sagrada (Paladín)",
         tabActive = { 0.55, 0.42, 0.10, 0.95 },   -- Oro Luz Sagrada radiante
+        tabBtnTint = { 1.00, 0.85, 0.28 },
         tabBorder = { 0.85, 0.70, 0.18, 0.85 },   -- Borde dorado resplandeciente
         accentHex = "FFFFE040",                   -- Amarillo brillante de la Luz Sagrada
         highlight = { 1.0, 0.88, 0.25 },          -- Destello de la Luz
@@ -81,6 +88,7 @@ end
 local function SwitchTab(tabIndex)
     activeTab = tabIndex
     local palette = Dashboard:GetActivePalette()
+    local activeTint = palette.tabBtnTint or { 0.92, 0.25, 0.25 }
 
     for i, f in ipairs(tabFrames) do
         if i == tabIndex then
@@ -90,18 +98,15 @@ local function SwitchTab(tabIndex)
         end
     end
     for i, btn in ipairs(tabButtons) do
-        if i == tabIndex then
-            if btn.SetBackdropColor then
-                btn:SetBackdropColor(palette.tabActive[1], palette.tabActive[2], palette.tabActive[3], palette.tabActive[4])
-                btn:SetBackdropBorderColor(palette.tabBorder[1], palette.tabBorder[2], palette.tabBorder[3], 0.95)
+        local isAct = (i == tabIndex)
+        if ODD.UI.Components and ODD.UI.Components.TintNativeButton then
+            if isAct then
+                ODD.UI.Components:TintNativeButton(btn, activeTint[1], activeTint[2], activeTint[3], true, palette.highlight)
+                ODD.UI.Components:SetNativeButtonActive(btn, true, btn.rawLabel, "FFFFFFFF")
+            else
+                ODD.UI.Components:TintNativeButton(btn, 0.36, 0.36, 0.40, true, palette.highlight)
+                ODD.UI.Components:SetNativeButtonActive(btn, false, btn.rawLabel, "FFC0C0C0")
             end
-            btn.fs:SetTextColor(1, 1, 1, 1)
-        else
-            if btn.SetBackdropColor then
-                btn:SetBackdropColor(0.10, 0.10, 0.12, 0.85) -- Inactivo negro carbón
-                btn:SetBackdropBorderColor(0.25, 0.25, 0.28, 0.50)
-            end
-            btn.fs:SetTextColor(0.80, 0.80, 0.80, 1)
         end
     end
 end
@@ -203,41 +208,19 @@ function Dashboard:Create()
     contentFrame:SetFrameLevel(mainFrame:GetFrameLevel() + 2)
     Dashboard:EnableFrameDrag(contentFrame)
 
-    -- Generar botones de pestañas con textura y borde nativo biselado estilo WoW (BackdropTemplate)
+    -- Generar botones nativos de pestañas (UIPanelButtonTemplate tintados con el tema activo)
     local prevBtn = nil
     for i, def in ipairs(TAB_DEFS) do
-        local btn = CreateFrame("Button", "ODD_TabBtn_" .. i, mainFrame, "BackdropTemplate")
+        local label = L[def.labelKey] or def.name
+        local btn = ODD.UI.Components:CreateNativeButton(mainFrame, label, 91, 26, "ODD_TabBtn_" .. i)
         btn:SetID(i)
-        btn:SetSize(90, 26)
         btn:SetFrameLevel(mainFrame:GetFrameLevel() + 10)
-        
-        btn:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true,
-            tileSize = 8,
-            edgeSize = 10,
-            insets = { left = 2, right = 2, top = 2, bottom = 2 },
-        })
-        btn:SetBackdropColor(0.10, 0.10, 0.12, 0.85)
-        btn:SetBackdropBorderColor(0.25, 0.25, 0.28, 0.50)
-
-        -- Resaltado hover nativo suave
-        local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
-        highlight:SetAllPoints(btn)
-        highlight:SetColorTexture(1.0, 1.0, 1.0, 0.12)
-        btn:SetHighlightTexture(highlight)
-
-        -- Texto de la pestaña
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
-        fs:SetText(L[def.labelKey] or def.name)
-        btn.fs = fs
+        btn.rawLabel = label
 
         if i == 1 then
             btn:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 50, 70)
         else
-            btn:SetPoint("LEFT", prevBtn, "RIGHT", 3, 0)
+            btn:SetPoint("LEFT", prevBtn, "RIGHT", 2, 0)
         end
 
         btn:SetScript("OnClick", function(self)

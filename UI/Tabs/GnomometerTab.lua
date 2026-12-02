@@ -70,15 +70,10 @@ function GnomometerTab:Refresh()
         local board = ODD.Achievements.Rankings:GetGnomeLeaderboard(currentSort)
         local rowHeight = 22
 
-        -- Actualizar estilos de los botones de ordenación
+        -- Actualizar estilos de los botones nativos de ordenación
         if btnSortKills and btnSortPoints then
-            if currentSort == "kills" then
-                btnSortKills:SetText("|cFFFFD100[Más Bajas]|r")
-                btnSortPoints:SetText("|cFF888888Más Puntos|r")
-            else
-                btnSortKills:SetText("|cFF888888Más Bajas|r")
-                btnSortPoints:SetText("|cFF00FFCC[Más Puntos]|r")
-            end
+            ODD.UI.Components:SetNativeButtonActive(btnSortKills, currentSort == "kills", "Más Bajas", "FFFFD100")
+            ODD.UI.Components:SetNativeButtonActive(btnSortPoints, currentSort == "points", "Más Puntos", "FF00FFCC")
         end
 
         for _, r in ipairs(rowFrames) do r:Hide() end
@@ -162,30 +157,24 @@ function GnomometerTab:Create(parent)
     -- ========================================================
     local lbHeader = ODD.UI.Components:CreateSectionHeader(frame, "Clasificación de Hermandad (Top 5 Destacado + General):", -90)
 
-    -- Botones de ordenación
+    -- Botones nativos de ordenación
     local sortBox = CreateFrame("Frame", nil, frame)
-    sortBox:SetSize(220, 20)
-    sortBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -26, -90)
+    sortBox:SetSize(240, 22)
+    sortBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -20, -89)
 
     local sortLbl = sortBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     sortLbl:SetPoint("LEFT", sortBox, "LEFT", 0, 0)
     sortLbl:SetText("Ordenar:")
 
-    btnSortKills = CreateFrame("Button", nil, sortBox)
-    btnSortKills:SetSize(75, 18)
+    btnSortKills = ODD.UI.Components:CreateNativeButton(sortBox, "Más Bajas", 84, 20)
     btnSortKills:SetPoint("LEFT", sortLbl, "RIGHT", 6, 0)
-    btnSortKills:SetNormalFontObject("GameFontHighlightSmall")
-    btnSortKills:SetText("|cFFFFD100[Más Bajas]|r")
     btnSortKills:SetScript("OnClick", function()
         currentSort = "kills"
         GnomometerTab:Refresh()
     end)
 
-    btnSortPoints = CreateFrame("Button", nil, sortBox)
-    btnSortPoints:SetSize(80, 18)
+    btnSortPoints = ODD.UI.Components:CreateNativeButton(sortBox, "Más Puntos", 88, 20)
     btnSortPoints:SetPoint("LEFT", btnSortKills, "RIGHT", 4, 0)
-    btnSortPoints:SetNormalFontObject("GameFontHighlightSmall")
-    btnSortPoints:SetText("|cFF888888Más Puntos|r")
     btnSortPoints:SetScript("OnClick", function()
         currentSort = "points"
         GnomometerTab:Refresh()

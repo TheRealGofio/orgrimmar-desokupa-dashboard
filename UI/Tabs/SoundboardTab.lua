@@ -213,39 +213,31 @@ function SoundboardTab:Create(parent)
         self:ClearFocus()
     end)
 
-    -- Pestañas internas: [Todos] [Favoritos] [Eventos/Ajustes]
-    filterAllBtn = CreateFrame("Button", nil, controlBar)
-    filterAllBtn:SetSize(60, 20)
+    -- Pestañas internas nativas: Todos / Favoritos / Eventos
+    filterAllBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Todos", 62, 20)
     filterAllBtn:SetPoint("LEFT", sBox, "RIGHT", 10, 0)
-    filterAllBtn:SetNormalFontObject("GameFontHighlightSmall")
     filterAllBtn:SetScript("OnClick", function()
         filterTab = "ALL"
         SoundboardTab:Refresh()
     end)
 
-    filterFavBtn = CreateFrame("Button", nil, controlBar)
-    filterFavBtn:SetSize(78, 20)
+    filterFavBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Favoritos", 78, 20)
     filterFavBtn:SetPoint("LEFT", filterAllBtn, "RIGHT", 4, 0)
-    filterFavBtn:SetNormalFontObject("GameFontHighlightSmall")
     filterFavBtn:SetScript("OnClick", function()
         filterTab = "FAV"
         SoundboardTab:Refresh()
     end)
 
-    filterTrigBtn = CreateFrame("Button", nil, controlBar)
-    filterTrigBtn:SetSize(72, 20)
+    filterTrigBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Eventos", 74, 20)
     filterTrigBtn:SetPoint("LEFT", filterFavBtn, "RIGHT", 4, 0)
-    filterTrigBtn:SetNormalFontObject("GameFontHighlightSmall")
     filterTrigBtn:SetScript("OnClick", function()
         filterTab = "TRIGGERS"
         SoundboardTab:Refresh()
     end)
 
-    -- Indicador de ámbito: Solo Grupo / Banda (Hermandad desactivada)
-    scopeBtn = CreateFrame("Button", nil, controlBar)
-    scopeBtn:SetSize(130, 20)
+    -- Indicador nativo de ámbito: Solo Grupo / Banda
+    scopeBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Canal: Grupo/Raid", 128, 20)
     scopeBtn:SetPoint("LEFT", filterTrigBtn, "RIGHT", 10, 0)
-    scopeBtn:SetNormalFontObject("GameFontHighlightSmall")
     scopeBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Canal de Transmisión", 1, 0.82, 0)
@@ -255,11 +247,9 @@ function SoundboardTab:Create(parent)
     end)
     scopeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- Botón de Mute rápido
-    muteBtn = CreateFrame("Button", nil, controlBar)
-    muteBtn:SetSize(86, 20)
+    -- Botón nativo de Mute rápido
+    muteBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Sonido ON", 94, 20)
     muteBtn:SetPoint("LEFT", scopeBtn, "RIGHT", 8, 0)
-    muteBtn:SetNormalFontObject("GameFontHighlightSmall")
     muteBtn:SetScript("OnClick", function()
         local isMuted = ODD.Database:GetSetting("muteSoundboard") or false
         ODD.Database:SetSetting("muteSoundboard", not isMuted)
@@ -388,21 +378,23 @@ function SoundboardTab:RefreshControls()
     if not frame then return end
 
     if filterAllBtn and filterFavBtn and filterTrigBtn then
-        filterAllBtn:SetText(filterTab == "ALL" and "|cFFFFD100[Todos]|r" or "|cFF888888[Todos]|r")
-        filterFavBtn:SetText(filterTab == "FAV" and "|cFFFFD100[Favoritos]|r" or "|cFF888888[Favoritos]|r")
-        filterTrigBtn:SetText(filterTab == "TRIGGERS" and "|cFFFFD100[Eventos]|r" or "|cFF888888[Eventos]|r")
+        ODD.UI.Components:SetNativeButtonActive(filterAllBtn, filterTab == "ALL", "Todos", "FFFFD100")
+        ODD.UI.Components:SetNativeButtonActive(filterFavBtn, filterTab == "FAV", "Favoritos", "FFFFD100")
+        ODD.UI.Components:SetNativeButtonActive(filterTrigBtn, filterTab == "TRIGGERS", "Eventos", "FFFFD100")
     end
 
     if scopeBtn then
-        scopeBtn:SetText("Canal: |cFF00CCFF[Grupo/Raid]|r")
+        scopeBtn:SetText("Canal: |cFF00CCFFGrupo/Raid|r")
     end
 
     if muteBtn then
         local isMuted = (ODD.Soundboard and ODD.Soundboard:IsMuted()) or false
         if isMuted then
-            muteBtn:SetText("|cFFFF2020[Silenciado]|r")
+            ODD.UI.Components:TintNativeButton(muteBtn, 0.85, 0.25, 0.25, true)
+            muteBtn:SetText("|cFFFF4444Silenciado|r")
         else
-            muteBtn:SetText("|cFF00FF00[Sonido ON]|r")
+            ODD.UI.Components:TintNativeButton(muteBtn, 0.22, 0.85, 0.28, true)
+            muteBtn:SetText("|cFF00FF00Sonido ON|r")
         end
     end
 end
