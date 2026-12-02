@@ -32,11 +32,74 @@ SlashCmdList["ODD"] = function(msg)
             if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then ODD.UI.PvPTab:Refresh() end
             if ODD.UI.HistoryTab and ODD.UI.HistoryTab.Refresh then ODD.UI.HistoryTab:Refresh() end
             if ODD.UI.HQTab and ODD.UI.HQTab.RefreshMedals then ODD.UI.HQTab:RefreshMedals() end
-        elseif cmd == "radar" or cmd == "testradar" then
-            ODD:Log("Disparando prueba de alerta de radar...")
+        elseif cmd == "radar" or cmd == "testradar" or cmd == "radarnemesis" or cmd == "nemesisradar" then
             if ODD.Gnomes and ODD.Gnomes.Radar and ODD.Gnomes.Radar.TriggerAlert then
-                local testName = (arg and arg ~= "") and arg or "Argemus"
-                ODD.Gnomes.Radar:TriggerAlert("Player-Test-01", testName, "PRIEST", 37, "target")
+                local rawArg = (arg or ""):match("^%s*(.-)%s*$")
+                local isNemCmd = (cmd == "radarnemesis" or cmd == "nemesisradar") or (rawArg:lower():find("^nemesis") ~= nil)
+
+                if isNemCmd then
+                    local customName = rawArg:match("^%S+%s+(.+)$")
+                    if cmd == "radarnemesis" or cmd == "nemesisradar" then
+                        customName = (rawArg ~= "") and rawArg or nil
+                    end
+
+                    local matchedNem = nil
+                    if customName and ODD.PvP and ODD.PvP.Tracker then
+                        matchedNem = ODD.PvP.Tracker:GetRadarNemesisInfo(nil, customName)
+                    elseif ODD.PvP and ODD.PvP.Tracker then
+                        local gList = ODD.PvP.Tracker:GetGuildNemesisList("wanted")
+                        if gList and gList[1] then
+                            matchedNem = { isGuild = true, guild = gList[1] }
+                        else
+                            local pList = ODD.PvP.Tracker:GetNemesisList("wanted")
+                            if pList and pList[1] then
+                                matchedNem = { isPersonal = true, personal = pList[1] }
+                            end
+                        end
+                    end
+
+                    local rec = matchedNem and (matchedNem.guild or matchedNem.personal)
+                    local testGuid = (rec and rec.guid) or "Player-Test-Nem01"
+                    local testName = customName or (rec and rec.name) or "Varianne"
+                    local testClass = (rec and rec.class and rec.class ~= "UNKNOWN") and rec.class or "PALADIN"
+                    local override = (not matchedNem) and {
+                        isGuild = true,
+                        guild = {
+                            guid = testGuid,
+                            name = testName,
+                            class = testClass,
+                            race = "Humano",
+                            reportedBy = UnitName("player") or "Compañero",
+                            note = "Me campeó en Bahía del Botín (Prueba de Radar)",
+                            status = "WANTED",
+                        }
+                    } or nil
+
+                    ODD:Log("Disparando prueba de alerta de Radar de Némesis...")
+                    ODD.Gnomes.Radar:TriggerAlert(testGuid, testName, testClass, 60, nil, false, {
+                        bypassCooldown = true,
+                        nemesisOverride = override,
+                    })
+                else
+                    local testName = (rawArg ~= "") and rawArg or "Argemus"
+                    local matched = (ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.GetRadarNemesisInfo)
+                        and ODD.PvP.Tracker:GetRadarNemesisInfo(nil, testName) or nil
+
+                    if matched then
+                        local rec = matched.guild or matched.personal
+                        local isGnome = (rec and rec.race and rec.race:lower():find("gnom")) ~= nil
+                        local cls = (rec and rec.class and rec.class ~= "UNKNOWN") and rec.class or "ROGUE"
+                        ODD:Log("Disparando prueba de alerta de Radar para tu Némesis (%s)...", rec and rec.name or testName)
+                        ODD.Gnomes.Radar:TriggerAlert(rec and rec.guid or "Player-Test-Nem01", rec and rec.name or testName, cls, 60, nil, isGnome, {
+                            bypassCooldown = true,
+                        })
+                    else
+                        ODD:Log("Disparando prueba de alerta de radar...")
+                        ODD.Gnomes.Radar:TriggerAlert("Player-Test-01", testName, "PRIEST", 37, "target", true, {
+                            bypassCooldown = true,
+                        })
+                    end
+                end
             end
         elseif cmd == "contract" or cmd == "contrato" then
             if ODD.Guild and ODD.Guild.Contracts then

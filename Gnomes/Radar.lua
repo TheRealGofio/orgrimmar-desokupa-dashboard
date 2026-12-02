@@ -153,12 +153,20 @@ local function GetAlertButton()
     })
     alertButton:SetBackdropBorderColor(0.85, 0.2, 0.1, 0.9)
 
-    -- Marco modelo 3D del Gnomo (PlayerModel)
+    -- Marco modelo 3D del Gnomo / Némesis (PlayerModel)
     local modelView = CreateFrame("PlayerModel", "ODD_RadarPlayerModel", alertButton)
     modelView:SetSize(70, 70)
     modelView:SetPoint("LEFT", alertButton, "LEFT", 7, 0)
     modelView:EnableMouse(false) -- Permitir que los clics atraviesen al botón principal para targetear
     alertButton.ModelView = modelView
+
+    -- Icono fallback cuando un Némesis no-gnomo se prueba sin unitToken activo
+    local fallbackIcon = alertButton:CreateTexture(nil, "ARTWORK")
+    fallbackIcon:SetSize(58, 58)
+    fallbackIcon:SetPoint("CENTER", modelView, "CENTER", 0, 0)
+    fallbackIcon:SetTexture("Interface\\Icons\\INV_BannerPVP_01")
+    fallbackIcon:Hide()
+    alertButton.FallbackIcon = fallbackIcon
 
     -- Barra / Cabecera
     local title = alertButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -229,18 +237,19 @@ local function GetAlertButton()
 end
 
 -- Dispara la alerta sonora y visual al detectar un gnomo enemigo o un Némesis
-function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome)
+function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome, testOptions)
     if not ODD.Database or not ODD.Database:GetSetting("enableGnomeRadar") then
         return
     end
     if isGnome == nil then isGnome = true end
 
+    local bypassCd = (type(testOptions) == "table" and testOptions.bypassCooldown == true)
     local now = time()
-    if guid and recentAlerts[guid] and (now - recentAlerts[guid]) < ALERT_COOLDOWN then
+    if not bypassCd and guid and recentAlerts[guid] and (now - recentAlerts[guid]) < ALERT_COOLDOWN then
         return
     end
 
-    if guid then
+    if not bypassCd and guid then
         recentAlerts[guid] = now
     end
 
@@ -248,6 +257,9 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome)
     local nemInfo = nil
     if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.GetRadarNemesisInfo then
         nemInfo = ODD.PvP.Tracker:GetRadarNemesisInfo(guid, cleanName)
+    end
+    if not nemInfo and type(testOptions) == "table" and testOptions.nemesisOverride then
+        nemInfo = testOptions.nemesisOverride
     end
 
     -- 1. Sonido de radar:
@@ -322,7 +334,7 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome)
         btn:SetAttribute("macrotext1", macroText)
     end
 
-    -- Actualizar modelo 3D (PlayerModel)
+    -- Actualizar modelo 3D (PlayerModel) o icono fallback para Némesis sin unidad visible
     if btn.ModelView then
         btn.ModelView:ClearModel()
         local modelLoaded = false
@@ -334,13 +346,24 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome)
             end
         end
 
-        -- Fallback de modelo de gnomo solo si es gnomo
-        if not modelLoaded and isGnome and type(btn.ModelView.SetCreature) == "function" then
+        if modelLoaded then
+            if btn.FallbackIcon then btn.FallbackIcon:Hide() end
+            btn.ModelView:Show()
+            btn.ModelView:SetPortraitZoom(0.6)
+            btn.ModelView:SetRotation(0.2)
+        elseif isGnome and type(btn.ModelView.SetCreature) == "function" then
+            if btn.FallbackIcon then btn.FallbackIcon:Hide() end
+            btn.ModelView:Show()
             pcall(btn.ModelView.SetCreature, btn.ModelView, 6593) -- Gnomo universal
+            btn.ModelView:SetPortraitZoom(0.6)
+            btn.ModelView:SetRotation(0.2)
+        else
+            btn.ModelView:Hide()
+            if btn.FallbackIcon then
+                btn.FallbackIcon:SetTexture("Interface\\Icons\\INV_BannerPVP_01")
+                btn.FallbackIcon:Show()
+            end
         end
-
-        btn.ModelView:SetPortraitZoom(0.6) -- Zoom a medio torso y cara
-        btn.ModelView:SetRotation(0.2)
     end
 
     btn:Show()
