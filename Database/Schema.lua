@@ -36,7 +36,8 @@ Schema.DefaultGlobalDB = {
     guildNemesis = {}, -- [enemyGUID] = { guid, name, class, race, zone, note, reportedBy, reportedClass, status, deathsTo, killsOn, avengedBy, firstReported, updatedAt, origin }
     guildNemesisDismissed = {}, -- [enemyGUID] = timestamp de descarte local para evitar re-sincronizar antiguos
     guildQuests = {}, -- [questId] = { id, enemyGuid, enemyName, enemyClass, enemyRace, targetKills, currentKills, reward, createdBy, createdAt, updatedAt, lastKillAt, completedBy, completedAt, status }
-    guildQuestsDismissed = {}, -- [questId] = timestamp de borrado local
+    guildQuestsDismissed = {}, -- [questId] = timestamp de ocultado local
+    guildQuestsCancelled = {}, -- [questId] = { at, by, enemyGuid, enemyName } cancelaciones globales autorizadas
 }
 
 Schema.DefaultCharacterDB = {

@@ -61,6 +61,49 @@ local function NormalizeMatchName(name)
     return name:gsub("%-.*$", ""):match("^%s*(.-)%s*$"):lower()
 end
 
+local function IsSamePerson(nameA, nameB)
+    if not nameA or not nameB then return false end
+    if ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer then
+        return ODD.API.Forever:IsSamePlayer(nameA, nameB)
+    end
+    return NormalizeMatchName(nameA) == NormalizeMatchName(nameB)
+end
+
+local function IsGuildMasterName(playerName, isLocalPlayer)
+    if isLocalPlayer and type(IsGuildLeader) == "function" and IsGuildLeader() then
+        return true
+    end
+    if not playerName or playerName == "" then return false end
+    local members = (ODD.API and ODD.API.Guild and ODD.API.Guild.GetMembers and ODD.API.Guild:GetMembers())
+        or (ODD.Guild and ODD.Guild.Roster and ODD.Guild.Roster.GetCachedMembers and ODD.Guild.Roster:GetCachedMembers())
+    if members then
+        for _, m in ipairs(members) do
+            if m.rankIndex == 0 and IsSamePerson(m.name, playerName) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function NemesisQuests:CanLocalPlayerCancelGlobally(questOrId)
+    local q = type(questOrId) == "string" and self:GetQuestByID(questOrId) or questOrId
+    if not q then return false end
+    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
+    if IsSamePerson(myName, q.createdBy) then
+        return true
+    end
+    return IsGuildMasterName(myName, true)
+end
+
+local function CanActorCancelGlobally(actorName, questRecord)
+    if not actorName or actorName == "" then return false end
+    if questRecord and questRecord.createdBy and IsSamePerson(actorName, questRecord.createdBy) then
+        return true
+    end
+    return IsGuildMasterName(actorName, false)
+end
+
 local function RefreshUI()
     if ODD.UI and ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
         ODD.UI.PvPTab:Refresh()
@@ -266,14 +309,56 @@ function NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
     if not globalDB then return end
     globalDB.guildQuests = globalDB.guildQuests or {}
     globalDB.guildQuestsDismissed = globalDB.guildQuestsDismissed or {}
+    globalDB.guildQuestsCancelled = globalDB.guildQuestsCancelled or {}
 
     local incomingUpdated = tonumber(entry.updatedAt) or time()
+    local existing = globalDB.guildQuests[entry.id]
+
+    -- 1. Si llega una cancelación autorizada (del creador o Guild Master), eliminarla también aquí
+    if entry.status == "CANCELLED" then
+        local authorized = (not existing) or CanActorCancelGlobally(senderName, existing)
+        if not authorized then return end
+
+        local targetName = (existing and existing.enemyName) or ODD.API.Forever:SanitizeText(entry.enemyName) or "Némesis"
+        globalDB.guildQuests[entry.id] = nil
+        globalDB.guildQuestsDismissed[entry.id] = incomingUpdated
+        globalDB.guildQuestsCancelled[entry.id] = {
+            id = entry.id,
+            enemyGuid = entry.enemyGuid,
+            enemyName = targetName,
+            at = incomingUpdated,
+            by = senderName,
+        }
+        _G["ODDDB"] = globalDB
+        RefreshUI()
+
+        if existing and not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
+            ODD:Log("|cFFFF8000[ODD]|r |cFFFFD100%s|r ha cancelado la misión de hermandad sobre %s.", senderName or "Un compañero", targetName)
+        end
+        return
+    end
+
+    -- 2. Si esta misión ya fue cancelada globalmente por su creador/GM, ignorar ecos viejos y avisar al par rezagado
+    local cancelled = globalDB.guildQuestsCancelled[entry.id]
+    if cancelled and (cancelled.at or 0) >= incomingUpdated then
+        if isSync and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
+            ODD.Network.Sync:BroadcastGuildQuest({
+                id = entry.id,
+                enemyGuid = entry.enemyGuid,
+                enemyName = cancelled.enemyName or entry.enemyName or "Némesis",
+                status = "CANCELLED",
+                updatedAt = cancelled.at,
+                createdBy = cancelled.by or senderName,
+            }, true, senderName)
+        end
+        return
+    end
+
     local dismissedAt = tonumber(globalDB.guildQuestsDismissed[entry.id]) or 0
     if dismissedAt >= incomingUpdated then
         return
     end
 
-    local existing = globalDB.guildQuests[entry.id]
     local targetKills = math.max(1, math.min(99, tonumber(entry.targetKills) or 1))
     local inKills = math.max(0, math.min(targetKills, tonumber(entry.currentKills) or 0))
     local inStatus = (entry.status == "COMPLETED" or inKills >= targetKills) and "COMPLETED" or "ACTIVE"
@@ -371,10 +456,54 @@ end
 function NemesisQuests:RemoveQuest(questId)
     local globalDB = ODD.Database:GetGlobal()
     if globalDB and globalDB.guildQuests and questId then
+        local existing = globalDB.guildQuests[questId]
+        local now = time()
+        local cancelGlobally = existing and self:CanLocalPlayerCancelGlobally(existing)
+
         globalDB.guildQuests[questId] = nil
         globalDB.guildQuestsDismissed = globalDB.guildQuestsDismissed or {}
-        globalDB.guildQuestsDismissed[questId] = time()
-        _G["ODDDB"] = globalDB
+        globalDB.guildQuestsDismissed[questId] = now
+
+        if cancelGlobally then
+            local pInfo = ODD.API.Forever:GetPlayerInfo()
+            local myName = pInfo.name or UnitName("player") or "Creador"
+            globalDB.guildQuestsCancelled = globalDB.guildQuestsCancelled or {}
+            globalDB.guildQuestsCancelled[questId] = {
+                id = questId,
+                enemyGuid = existing.enemyGuid,
+                enemyName = existing.enemyName,
+                at = now,
+                by = myName,
+            }
+            _G["ODDDB"] = globalDB
+
+            if ODD.API.Forever:IsInGuild() and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
+                ODD.Network.Sync:BroadcastGuildQuest({
+                    id = questId,
+                    enemyGuid = existing.enemyGuid,
+                    enemyName = existing.enemyName,
+                    enemyClass = existing.enemyClass,
+                    enemyRace = existing.enemyRace,
+                    targetKills = existing.targetKills,
+                    currentKills = existing.currentKills,
+                    createdBy = existing.createdBy,
+                    createdAt = existing.createdAt,
+                    updatedAt = now,
+                    lastKillAt = existing.lastKillAt,
+                    status = "CANCELLED",
+                    reward = existing.reward,
+                }, false)
+            end
+
+            ODD:Log("|cFFFF8000[MISIÓN CANCELADA]|r Has cancelado la misión sobre |cFFFFD100%s|r para toda la hermandad.",
+                existing.enemyName or "Némesis")
+        else
+            _G["ODDDB"] = globalDB
+            if existing then
+                ODD:Log("Misión ocultada de tu lista local (creada por %s).", existing.createdBy or "otro compañero")
+            end
+        end
+
         RefreshUI()
     end
 end

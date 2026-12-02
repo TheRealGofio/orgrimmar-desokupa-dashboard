@@ -307,7 +307,12 @@ function Sync:BroadcastGuildQuest(quest, isSync, target)
 
     local msgId = ODD.Network.Protocol:GenerateMsgId()
     local tgt = target or "*"
-    local statusCode = (quest.status == "COMPLETED") and "C" or "A"
+    local statusCode = "A"
+    if quest.status == "COMPLETED" then
+        statusCode = "C"
+    elseif quest.status == "CANCELLED" then
+        statusCode = "D"
+    end
     local syncFlag = isSync and "1" or "0"
 
     local baseFields = {
@@ -776,7 +781,7 @@ function Sync:OnMessageReceived(text, channel, sender)
                     enemyRace = parts[5],
                     targetKills = tonumber(parts[6]) or 1,
                     currentKills = tonumber(parts[7]) or 0,
-                    status = (parts[8] == "C") and "COMPLETED" or "ACTIVE",
+                    status = (parts[8] == "D" and "CANCELLED") or (parts[8] == "C" and "COMPLETED") or "ACTIVE",
                     createdBy = (parts[9] ~= "" and parts[9]) or senderName,
                     createdAt = tonumber(parts[10]) or time(),
                     updatedAt = tonumber(parts[11]) or time(),

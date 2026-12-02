@@ -216,6 +216,18 @@ local function EnsureModalFrame()
     publishBtn:SetPoint("BOTTOMLEFT", modalFrame, "BOTTOMLEFT", 18, 16)
     modalFrame.publishBtn = publishBtn
 
+    local cancelQuestBtn = CreateModalButton(modalFrame, "Cancelar para Guild", 156, 0.50, 0.10, 0.10)
+    cancelQuestBtn:SetPoint("BOTTOMLEFT", modalFrame, "BOTTOMLEFT", 18, 16)
+    cancelQuestBtn:Hide()
+    modalFrame.cancelQuestBtn = cancelQuestBtn
+
+    cancelQuestBtn:SetScript("OnClick", function()
+        if currentState and currentState.quest and ODD.Guild and ODD.Guild.NemesisQuests then
+            ODD.Guild.NemesisQuests:RemoveQuest(currentState.quest.id)
+        end
+        modalFrame:Hide()
+    end)
+
     local closeBtn = CreateModalButton(modalFrame, "Cerrar", 96, 0.15, 0.15, 0.18)
     closeBtn:SetPoint("BOTTOMRIGHT", modalFrame, "BOTTOMRIGHT", -18, 16)
     closeBtn:SetScript("OnClick", function()
@@ -273,6 +285,7 @@ function QuestModal:ShowCreate(nemesisRecord)
     f.killsEdit:SetText("3")
     f.rewardEdit:SetText("50 Oros")
     f.publishBtn:Show()
+    f.cancelQuestBtn:Hide()
 
     currentState = {
         mode = "create",
@@ -305,6 +318,11 @@ function QuestModal:ShowView(questIdOrRecord)
     f.createContainer:Hide()
     f.viewContainer:Show()
     f.publishBtn:Hide()
+    if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(q) then
+        f.cancelQuestBtn:Show()
+    else
+        f.cancelQuestBtn:Hide()
+    end
 
     local goal = q.targetKills or 1
     local cur = math.min(goal, q.currentKills or 0)

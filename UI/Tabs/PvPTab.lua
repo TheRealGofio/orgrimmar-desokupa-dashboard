@@ -220,8 +220,19 @@ function PvPTab:Refresh()
                 delBtn:SetNormalFontObject("GameFontDisableSmall")
                 delBtn:SetText("|cFFFF4444[X]|r")
                 delBtn:SetScript("OnEnter", function(self)
+                    local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText("Eliminar de esta lista")
+                    if p and p.nemMode == "quests" and p.nemData and ODD.Guild and ODD.Guild.NemesisQuests then
+                        if ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(p.nemData) then
+                            GameTooltip:SetText("Cancelar Misión (Toda la Guild)", 1, 0.25, 0.25)
+                            GameTooltip:AddLine("Eres el creador (o GM): al eliminarla se cancelará para toda la hermandad.", 1, 1, 1, true)
+                        else
+                            GameTooltip:SetText("Ocultar de tu lista local", 0.9, 0.9, 0.9)
+                            GameTooltip:AddLine("Solo oculta esta misión en tu cliente.", 0.7, 0.7, 0.7, true)
+                        end
+                    else
+                        GameTooltip:SetText("Eliminar de esta lista")
+                    end
                     GameTooltip:Show()
                 end)
                 delBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
