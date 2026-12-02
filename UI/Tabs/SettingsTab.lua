@@ -143,10 +143,9 @@ function SettingsTab:Create(parent)
     end)
 
     -- Botón nativo de auto-ajuste según resolución
-    local autoScaleBtn = ODD.UI.Components:CreateNativeButton(frame, "|cFF00FF00Auto-Ajustar|r", 116, 22, "ODD_AutoScaleBtn")
+    local autoScaleBtn = ODD.UI.Components:CreateNativeButton(frame, "Auto-Ajustar", 116, 22, "ODD_AutoScaleBtn")
     autoScaleBtn:SetPoint("LEFT", resetScaleBtn, "RIGHT", 8, 0)
     autoScaleBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
-    ODD.UI.Components:TintNativeButton(autoScaleBtn, 0.25, 0.85, 0.30, true)
 
     autoScaleBtn:SetScript("OnClick", function()
         if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.ApplyScale then
@@ -207,7 +206,7 @@ function SettingsTab:Create(parent)
     -- ========================================================
     local hudHeader = ODD.UI.Components:CreateSectionHeader(frame, "HUD Flotante (Rastreador en Pantalla):", -346)
 
-    local hudToggleBtn = ODD.UI.Components:CreateNativeButton(frame, "HUD: DESACTIVADO", 172, 24, "ODD_HUDToggleSettingsBtn")
+    local hudToggleBtn = ODD.UI.Components:CreateNativeButton(frame, "HUD: DESACTIVADO", 172, 24, "ODD_HUDToggleSettingsBtn", { skipThemeTint = true })
     hudToggleBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -370)
     hudToggleBtn:SetFrameLevel(frame:GetFrameLevel() + 3)
 

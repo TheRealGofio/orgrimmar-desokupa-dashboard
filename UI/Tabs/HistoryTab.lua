@@ -220,7 +220,7 @@ function HistoryTab:Refresh()
 
     -- 2. Actualizar estilos de los botones nativos de filtro
     for key, btn in pairs(filterButtons) do
-        ODD.UI.Components:SetNativeButtonActive(btn, key == currentFilter, btn.rawText, "FFFFD100")
+        ODD.UI.Components:SetNativeButtonActive(btn, key == currentFilter, btn.rawText, "FFFFFFFF")
     end
 
     -- 3. Filtrar y renderizar lista de desahucios (limitado a los 50 más recientes para máxima claridad)

@@ -72,8 +72,8 @@ function GnomometerTab:Refresh()
 
         -- Actualizar estilos de los botones nativos de ordenación
         if btnSortKills and btnSortPoints then
-            ODD.UI.Components:SetNativeButtonActive(btnSortKills, currentSort == "kills", "Más Bajas", "FFFFD100")
-            ODD.UI.Components:SetNativeButtonActive(btnSortPoints, currentSort == "points", "Más Puntos", "FF00FFCC")
+            ODD.UI.Components:SetNativeButtonActive(btnSortKills, currentSort == "kills", "Más Bajas", "FFFFFFFF")
+            ODD.UI.Components:SetNativeButtonActive(btnSortPoints, currentSort == "points", "Más Puntos", "FFFFFFFF")
         end
 
         for _, r in ipairs(rowFrames) do r:Hide() end

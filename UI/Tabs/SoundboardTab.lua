@@ -378,9 +378,9 @@ function SoundboardTab:RefreshControls()
     if not frame then return end
 
     if filterAllBtn and filterFavBtn and filterTrigBtn then
-        ODD.UI.Components:SetNativeButtonActive(filterAllBtn, filterTab == "ALL", "Todos", "FFFFD100")
-        ODD.UI.Components:SetNativeButtonActive(filterFavBtn, filterTab == "FAV", "Favoritos", "FFFFD100")
-        ODD.UI.Components:SetNativeButtonActive(filterTrigBtn, filterTab == "TRIGGERS", "Eventos", "FFFFD100")
+        ODD.UI.Components:SetNativeButtonActive(filterAllBtn, filterTab == "ALL", "Todos", "FFFFFFFF")
+        ODD.UI.Components:SetNativeButtonActive(filterFavBtn, filterTab == "FAV", "Favoritos", "FFFFFFFF")
+        ODD.UI.Components:SetNativeButtonActive(filterTrigBtn, filterTab == "TRIGGERS", "Eventos", "FFFFFFFF")
     end
 
     if scopeBtn then
@@ -390,10 +390,8 @@ function SoundboardTab:RefreshControls()
     if muteBtn then
         local isMuted = (ODD.Soundboard and ODD.Soundboard:IsMuted()) or false
         if isMuted then
-            ODD.UI.Components:TintNativeButton(muteBtn, 0.85, 0.25, 0.25, true)
             muteBtn:SetText("|cFFFF4444Silenciado|r")
         else
-            ODD.UI.Components:TintNativeButton(muteBtn, 0.22, 0.85, 0.28, true)
             muteBtn:SetText("|cFF00FF00Sonido ON|r")
         end
     end

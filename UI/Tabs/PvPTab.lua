@@ -97,13 +97,13 @@ function PvPTab:Refresh()
 
     local btnHelper = ODD.UI.Components
     if modeButtons.personal then
-        btnHelper:SetNativeButtonActive(modeButtons.personal, currentNemesisMode == "personal", "Mis Némesis", "FFFFD100")
+        btnHelper:SetNativeButtonActive(modeButtons.personal, currentNemesisMode == "personal", "Mis Némesis", "FFFFFFFF")
     end
     if modeButtons.guild then
-        btnHelper:SetNativeButtonActive(modeButtons.guild, currentNemesisMode == "guild", string.format("Hermandad (%d)", #wantedGuild), "FF00FFCC")
+        btnHelper:SetNativeButtonActive(modeButtons.guild, currentNemesisMode == "guild", string.format("Hermandad (%d)", #wantedGuild), "FFFFFFFF")
     end
     if modeButtons.quests then
-        btnHelper:SetNativeButtonActive(modeButtons.quests, currentNemesisMode == "quests", string.format("Misiones (%d)", #activeQuests), "FFFF8000")
+        btnHelper:SetNativeButtonActive(modeButtons.quests, currentNemesisMode == "quests", string.format("Misiones (%d)", #activeQuests), "FFFFFFFF")
     end
 
     if colLabels.score then
@@ -126,7 +126,7 @@ function PvPTab:Refresh()
             elseif key == "avenged" then label = "Hechas"
             end
         end
-        btnHelper:SetNativeButtonActive(btn, key == currentNemesisFilter, label, "FFFFD100")
+        btnHelper:SetNativeButtonActive(btn, key == currentNemesisFilter, label, "FFFFFFFF")
     end
 
     if clearDoneBtn then

@@ -242,8 +242,8 @@ function SoundboardModal:RefreshControls()
     if not modalFrame then return end
 
     if filterAllBtn and filterFavBtn then
-        ODD.UI.Components:SetNativeButtonActive(filterAllBtn, filterTab == "ALL", "Todos", "FFFFD100")
-        ODD.UI.Components:SetNativeButtonActive(filterFavBtn, filterTab == "FAV", "Favs", "FFFFD100")
+        ODD.UI.Components:SetNativeButtonActive(filterAllBtn, filterTab == "ALL", "Todos", "FFFFFFFF")
+        ODD.UI.Components:SetNativeButtonActive(filterFavBtn, filterTab == "FAV", "Favs", "FFFFFFFF")
     end
 
     if scopeBtn then
@@ -253,10 +253,8 @@ function SoundboardModal:RefreshControls()
     if muteBtn then
         local isMuted = (ODD.Soundboard and ODD.Soundboard:IsMuted()) or false
         if isMuted then
-            ODD.UI.Components:TintNativeButton(muteBtn, 0.85, 0.25, 0.25, true)
             muteBtn:SetText("|cFFFF4444Muted|r")
         else
-            ODD.UI.Components:TintNativeButton(muteBtn, 0.22, 0.85, 0.28, true)
             muteBtn:SetText("|cFF00FF00Audio ON|r")
         end
     end

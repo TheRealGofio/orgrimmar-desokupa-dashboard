@@ -6,6 +6,7 @@ ODD.UI.Components = Components
 
 local sectionHeaders = {}
 local registeredThemedFrames = {}
+local registeredNativeButtons = {}
 
 -- Helper para añadir florituras en las esquinas de cualquier caja
 function Components:AttachCornerFlourishes(frame)
@@ -121,6 +122,12 @@ function Components:UpdateHeadersTheme(palette)
     for _, entry in ipairs(registeredThemedFrames) do
         Components:ApplyThemeToFrame(entry.frame, entry.corners, entry.alpha)
     end
+
+    for _, btn in ipairs(registeredNativeButtons) do
+        if btn and not btn.skipThemeTint then
+            Components:ApplyThemeToNativeButton(btn, palette)
+        end
+    end
 end
 
 -- Mensaje de estado estándar (declarado, observado, fase pendiente)
@@ -135,8 +142,9 @@ function Components:CreateStatusLabel(parent, text, yOffset, colorHex)
     return fs
 end
 
--- Crea un botón nativo biselado de WoW con feedback visual al pasar el ratón y al pulsar
-function Components:CreateNativeButton(parent, text, width, height, globalName)
+-- Crea un botón nativo biselado de WoW adaptado al tema activo con feedback al pasar y pulsar
+function Components:CreateNativeButton(parent, text, width, height, globalName, opts)
+    opts = opts or {}
     local btn = CreateFrame("Button", globalName, parent, "UIPanelButtonTemplate")
     btn:SetSize(width or 96, height or 22)
     if btn.SetNormalFontObject then
@@ -149,6 +157,15 @@ function Components:CreateNativeButton(parent, text, width, height, globalName)
         btn:SetDisabledFontObject("GameFontDisableSmall")
     end
     btn:SetText(text or "")
+
+    btn.skipThemeTint = opts.skipThemeTint and true or false
+    btn.isToggleButton = opts.isToggle and true or false
+    btn.isThemedActive = false
+
+    if not btn.skipThemeTint then
+        table.insert(registeredNativeButtons, btn)
+        Components:ApplyThemeToNativeButton(btn)
+    end
     return btn
 end
 
@@ -193,18 +210,42 @@ function Components:TintNativeButton(btn, r, g, b, desaturate, highlightRGB)
     end
 end
 
+-- Aplica los colores del tema activo al botón nativo (activo, inactivo de filtro/tab, o botón normal)
+function Components:ApplyThemeToNativeButton(btn, palette)
+    if not btn or btn.skipThemeTint then return end
+    palette = palette or (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette())
+    local tint = (palette and palette.tabBtnTint) or { 0.92, 0.25, 0.25 }
+    local hl = (palette and palette.highlight) or { 1.0, 0.82, 0.0 }
+
+    if btn.isToggleButton then
+        if btn.isThemedActive then
+            Components:TintNativeButton(btn, tint[1], tint[2], tint[3], true, hl)
+        else
+            Components:TintNativeButton(btn, 0.24 + tint[1] * 0.18, 0.24 + tint[2] * 0.18, 0.26 + tint[3] * 0.18, true, hl)
+        end
+    else
+        Components:TintNativeButton(btn, tint[1] * 0.82, tint[2] * 0.82, tint[3] * 0.82, true, hl)
+    end
+end
+
 -- Resalta visualmente un botón nativo cuando representa la pestaña o filtro activo
 function Components:SetNativeButtonActive(btn, isActive, label, activeHex)
     if not btn then return end
+    btn.isToggleButton = true
+    btn.isThemedActive = (isActive == true)
+
     if label ~= nil then
-        local colorHex = isActive and (activeHex or "FFFFD100") or "FFC0C0C0"
+        local colorHex = isActive and (activeHex or "FFFFFFFF") or "FFC8C8C8"
         btn:SetText(string.format("|c%s%s|r", colorHex, label))
+    end
+    if not btn.skipThemeTint then
+        Components:ApplyThemeToNativeButton(btn)
     end
     if isActive then
         if btn.LockHighlight then btn:LockHighlight() end
         btn:SetAlpha(1.0)
     else
         if btn.UnlockHighlight then btn:UnlockHighlight() end
-        btn:SetAlpha(0.88)
+        btn:SetAlpha(0.90)
     end
 end

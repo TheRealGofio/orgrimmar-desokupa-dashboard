@@ -87,8 +87,6 @@ end
 
 local function SwitchTab(tabIndex)
     activeTab = tabIndex
-    local palette = Dashboard:GetActivePalette()
-    local activeTint = palette.tabBtnTint or { 0.92, 0.25, 0.25 }
 
     for i, f in ipairs(tabFrames) do
         if i == tabIndex then
@@ -98,15 +96,8 @@ local function SwitchTab(tabIndex)
         end
     end
     for i, btn in ipairs(tabButtons) do
-        local isAct = (i == tabIndex)
-        if ODD.UI.Components and ODD.UI.Components.TintNativeButton then
-            if isAct then
-                ODD.UI.Components:TintNativeButton(btn, activeTint[1], activeTint[2], activeTint[3], true, palette.highlight)
-                ODD.UI.Components:SetNativeButtonActive(btn, true, btn.rawLabel, "FFFFFFFF")
-            else
-                ODD.UI.Components:TintNativeButton(btn, 0.36, 0.36, 0.40, true, palette.highlight)
-                ODD.UI.Components:SetNativeButtonActive(btn, false, btn.rawLabel, "FFC0C0C0")
-            end
+        if ODD.UI.Components and ODD.UI.Components.SetNativeButtonActive then
+            ODD.UI.Components:SetNativeButtonActive(btn, i == tabIndex, btn.rawLabel, "FFFFFFFF")
         end
     end
 end
