@@ -357,6 +357,12 @@ function ODD.UI:Initialize()
                 if ODD.UI and ODD.UI.NemesisModal and ODD.UI.NemesisModal.ShowGuildView then
                     ODD.UI.NemesisModal:ShowGuildView(a1)
                 end
+            elseif id == "ODDQSTVIEW" then
+                if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
+                -- Clic en enlace [Ver Misión]: |Hitem:ODDQSTVIEW:questId|h
+                if ODD.UI and ODD.UI.QuestModal and ODD.UI.QuestModal.ShowView then
+                    ODD.UI.QuestModal:ShowView(a1)
+                end
             end
         end)
     end

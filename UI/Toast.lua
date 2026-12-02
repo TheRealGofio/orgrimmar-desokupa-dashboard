@@ -7,7 +7,7 @@ ODD.UI.Toast = Toast
 local toastFrame = nil
 local hideTimer = nil
 
-function Toast:Show(title, subtitle, iconTexture)
+function Toast:Show(title, subtitle, iconTexture, headerText)
     if not toastFrame then
         toastFrame = CreateFrame("Button", "ODD_AchievementToastFrame", UIParent)
         toastFrame:SetSize(320, 64)
@@ -70,6 +70,7 @@ function Toast:Show(title, subtitle, iconTexture)
         end)
     end
 
+    toastFrame.header:SetText(headerText or "|cFFFFD100¡LOGRO DESOKUPADO!|r")
     toastFrame.icon:SetTexture(iconTexture or "Interface\\Icons\\INV_Misc_QuestionMark")
     toastFrame.titleFs:SetText(title or "Logro Obtenido")
     toastFrame.subFs:SetText(subtitle or "")

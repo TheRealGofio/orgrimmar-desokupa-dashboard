@@ -571,14 +571,23 @@ function PvP:IngestGuildNemesis(entry, senderName, isSync)
     end
 end
 
--- Registra cuando te vengas y abates a un enemigo de la lista de Némesis (personal y/o hermandad)
+-- Registra cuando te vengas y abates a un enemigo de la lista de Némesis (personal, hermandad y misiones)
+local recentAvenged = {}
+
 function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace)
     -- Regla estricta: Las venganzas de Némesis solo computan en Mundo Abierto (no en BGs ni estancias)
     if not self:IsWorldPvP() or not victimGUID then return end
 
+    local now = time()
+    if recentAvenged[victimGUID] and (now - recentAvenged[victimGUID]) < 10 then
+        return
+    end
+    recentAvenged[victimGUID] = now
+
     local changed = false
     local zone = GetZoneText() or "Mundo Abierto"
-    local now = time()
+    local pInfo = ODD.API.Forever:GetPlayerInfo()
+    local myName = pInfo.name or UnitName("player") or "Compañero"
 
     -- 1. Comprobar Némesis personal
     local charDB = ODD.Database:GetChar()
@@ -601,14 +610,19 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
         changed = true
     end
 
-    -- 2. Comprobar Némesis de Hermandad
+    -- 2. Actualizar Misiones de Caza activas sobre este Némesis
     local globalDB = ODD.Database:GetGlobal()
     local guildNem = globalDB and globalDB.guildNemesis
+    local resolvedName = victimName or (guildNem and guildNem[victimGUID] and guildNem[victimGUID].name) or (nemTable and nemTable[victimGUID] and nemTable[victimGUID].name)
+    local hasRemainingQuest = false
+    if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.OnNemesisKilled then
+        hasRemainingQuest = ODD.Guild.NemesisQuests:OnNemesisKilled(victimGUID, resolvedName, myName)
+    end
+
+    -- 3. Comprobar Némesis de Hermandad
     if guildNem and guildNem[victimGUID] then
         local gRecord = guildNem[victimGUID]
-        if gRecord.status ~= "AVENGED" then
-            local pInfo = ODD.API.Forever:GetPlayerInfo()
-            local myName = pInfo.name or UnitName("player") or "Compañero"
+        if not hasRemainingQuest and gRecord.status ~= "AVENGED" then
             gRecord.killsOn = (gRecord.killsOn or 0) + 1
             gRecord.status = "AVENGED"
             gRecord.avengedBy = myName
@@ -619,13 +633,21 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
             changed = true
 
             ODD:Log("|cFF00FF00[¡NÉMESIS DE HERMANDAD ABATIDO!]|r Has eliminado al objetivo de hermandad |cFFFFD100%s|r.",
-                gRecord.name or victimName or "Enemigo")
+                gRecord.name or resolvedName or "Enemigo")
 
             if ODD.API.Forever:IsInGuild() and not ODD.Database:GetSetting("muteGuildAnnouncements") then
                 if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastNemesis then
                     ODD.Network.Sync:BroadcastNemesis(gRecord, false)
                 end
             end
+        elseif hasRemainingQuest then
+            gRecord.killsOn = (gRecord.killsOn or 0) + 1
+            gRecord.status = "WANTED"
+            gRecord.lastEncounter = now
+            gRecord.updatedAt = now
+            gRecord.zone = zone
+            _G["ODDDB"] = globalDB
+            changed = true
         end
     end
 
@@ -762,6 +784,16 @@ function PvP:GetRadarNemesisInfo(guid, name)
 
     local personalMatch = FindActiveNemesisMatch(personalTable, guid, normName)
     local guildMatch = FindActiveNemesisMatch(guildTable, guid, normName)
+
+    if not guildMatch and ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.HasActiveQuestForEnemy then
+        if ODD.Guild.NemesisQuests:HasActiveQuestForEnemy(guid, name) then
+            guildMatch = (guildTable and guid and guildTable[guid]) or {
+                guid = guid,
+                name = name,
+                reportedBy = "Misión Activa",
+            }
+        end
+    end
 
     if not personalMatch and not guildMatch then
         return nil

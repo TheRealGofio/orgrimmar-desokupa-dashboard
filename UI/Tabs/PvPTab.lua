@@ -9,10 +9,11 @@ local statLabels = {}
 local bgSummaryLabel = nil
 local nemesisScrollChild = nil
 local nemesisRows = {}
-local currentNemesisMode = "personal" -- "personal" | "guild"
+local currentNemesisMode = "personal" -- "personal" | "guild" | "quests"
 local currentNemesisFilter = "wanted" -- "wanted", "avenged", "all"
 local modeButtons = {}
 local filterButtons = {}
+local clearDoneBtn = nil
 local countLabel = nil
 local colLabels = {}
 
@@ -87,9 +88,11 @@ function PvPTab:Refresh()
     local allPersonal = ODD.PvP.Tracker:GetNemesisList("all")
     local allGuild = ODD.PvP.Tracker:GetGuildNemesisList("all")
     local wantedGuild = ODD.PvP.Tracker:GetGuildNemesisList("wanted")
+    local allQuests = (ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:GetQuestsList("all")) or {}
+    local activeQuests = (ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:GetQuestsList("active")) or {}
 
     if countLabel then
-        countLabel:SetText(string.format("Míos: |cFFFFD100%d|r  •  Hermandad: |cFF00FFCC%d|r", #allPersonal, #allGuild))
+        countLabel:SetText(string.format("Míos: |cFFFFD100%d|r • Guild: |cFF00FFCC%d|r • Misiones: |cFFFF8000%d|r", #allPersonal, #allGuild, #activeQuests))
     end
 
     if modeButtons.personal then
@@ -101,34 +104,60 @@ function PvPTab:Refresh()
         local gLabel = string.format("Hermandad (%d)", #wantedGuild)
         modeButtons.guild:SetText(active and string.format("|cFF00FFCC[%s]|r", gLabel) or string.format("|cFF888888%s|r", gLabel))
     end
+    if modeButtons.quests then
+        local active = (currentNemesisMode == "quests")
+        local qLabel = string.format("Misiones (%d)", #activeQuests)
+        modeButtons.quests:SetText(active and string.format("|cFFFF8000[%s]|r", qLabel) or string.format("|cFF888888%s|r", qLabel))
+    end
 
     if colLabels.score then
-        colLabels.score:SetText(currentNemesisMode == "guild" and "Reportado por" or "Marcador Personal")
+        if currentNemesisMode == "quests" then
+            colLabels.score:SetText("Progreso")
+        elseif currentNemesisMode == "guild" then
+            colLabels.score:SetText("Reportado por")
+        else
+            colLabels.score:SetText("Marcador Personal")
+        end
     end
     if colLabels.loc then
-        colLabels.loc:SetText("Info / Encuentro")
+        colLabels.loc:SetText(currentNemesisMode == "quests" and "Recompensa" or "Info / Encuentro")
     end
 
     for key, btn in pairs(filterButtons) do
+        local label = btn.rawText
+        if currentNemesisMode == "quests" then
+            if key == "wanted" then label = "Activas"
+            elseif key == "avenged" then label = "Hechas"
+            end
+        end
         if key == currentNemesisFilter then
-            btn:SetText(string.format("|cFFFFD100[%s]|r", btn.rawText))
+            btn:SetText(string.format("|cFFFFD100[%s]|r", label))
         else
-            btn:SetText(string.format("|cFF888888%s|r", btn.rawText))
+            btn:SetText(string.format("|cFF888888%s|r", label))
         end
     end
 
-    -- 4. Tabla de Némesis (Personal o Hermandad)
+    if clearDoneBtn then
+        clearDoneBtn:SetText(currentNemesisMode == "quests" and "|cFF888888[Limpiar Hechas]|r" or "|cFF888888[Limpiar Vengados]|r")
+    end
+
+    -- 4. Tabla de Némesis o Misiones de Caza
     if nemesisScrollChild then
         for _, r in ipairs(nemesisRows) do r:Hide() end
 
-        local nemList = (currentNemesisMode == "guild")
-            and ODD.PvP.Tracker:GetGuildNemesisList(currentNemesisFilter)
-            or ODD.PvP.Tracker:GetNemesisList(currentNemesisFilter)
+        local nemList
+        if currentNemesisMode == "quests" then
+            nemList = allQuests and ODD.Guild.NemesisQuests:GetQuestsList(currentNemesisFilter) or {}
+        elseif currentNemesisMode == "guild" then
+            nemList = ODD.PvP.Tracker:GetGuildNemesisList(currentNemesisFilter)
+        else
+            nemList = ODD.PvP.Tracker:GetNemesisList(currentNemesisFilter)
+        end
 
         local rowHeight = 28
         local currentY = 0
 
-        for i, nem in ipairs(nemList) do
+        for i, item in ipairs(nemList) do
             local row = nemesisRows[i]
             if not row then
                 row = CreateFrame("Frame", nil, nemesisScrollChild)
@@ -158,21 +187,27 @@ function PvPTab:Refresh()
 
                 local rZone = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
                 rZone:SetPoint("LEFT", row, "LEFT", 432, 0)
-                rZone:SetPoint("RIGHT", row, "RIGHT", -78, 0)
+                rZone:SetPoint("RIGHT", row, "RIGHT", -92, 0)
                 rZone:SetJustifyH("LEFT")
                 rZone:SetWordWrap(false)
                 row.zone = rZone
 
-                -- Botón compartir a hermandad (solo modo personal)
+                -- Botón acción contextual ([Guild] en personal, [+Misión] en hermandad)
                 local shareBtn = CreateFrame("Button", nil, row)
-                shareBtn:SetSize(42, 18)
+                shareBtn:SetSize(56, 18)
                 shareBtn:SetPoint("RIGHT", row, "RIGHT", -32, 0)
                 shareBtn:SetNormalFontObject("GameFontHighlightSmall")
                 shareBtn:SetText("|cFF00FFCC[Guild]|r")
                 shareBtn:SetScript("OnEnter", function(self)
+                    local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText("Compartir con la Hermandad", 0, 1, 0.8)
-                    GameTooltip:AddLine("Envía este Némesis y su nota a la lista compartida de hermandad.", 1, 1, 1, true)
+                    if p and p.nemMode == "guild" then
+                        GameTooltip:SetText("Crear Misión de Caza", 1, 0.82, 0)
+                        GameTooltip:AddLine("Define cuántas veces matar a este némesis y la recompensa para la hermandad.", 1, 1, 1, true)
+                    else
+                        GameTooltip:SetText("Compartir con la Hermandad", 0, 1, 0.8)
+                        GameTooltip:AddLine("Envía este Némesis y su nota a la lista compartida de hermandad.", 1, 1, 1, true)
+                    end
                     GameTooltip:Show()
                 end)
                 shareBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -192,33 +227,45 @@ function PvPTab:Refresh()
                 delBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 row.delBtn = delBtn
 
-                -- Fila clickable para ver/editar información del némesis
+                -- Fila clickable para ver detalles / editar
                 row:EnableMouse(true)
                 row:SetScript("OnEnter", function(self)
                     self.bg:SetColorTexture(0.28, 0.14, 0.14, 0.65)
                     local nd = self.nemData
                     if not nd then return end
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    local cCol = CLASS_COLORS[nd.class] or "FFFFFFFF"
-                    GameTooltip:AddLine(string.format("|c%s%s|r (%s)", cCol, nd.name or "Enemigo", nd.race or "Alianza"))
-                    if self.nemMode == "guild" then
-                        GameTooltip:AddLine(string.format("Reportado por: %s", nd.reportedBy or "Compañero"), 1, 0.82, 0)
-                        if nd.avengedBy and nd.status == "AVENGED" then
-                            GameTooltip:AddLine(string.format("Vengado por: %s", nd.avengedBy), 0.2, 1, 0.2)
+                    if self.nemMode == "quests" then
+                        local cCol = CLASS_COLORS[nd.enemyClass] or "FFFFFFFF"
+                        GameTooltip:AddLine(string.format("Objetivo: |c%s%s|r (%s)", cCol, nd.enemyName or "Enemigo", nd.enemyRace or "Alianza"))
+                        GameTooltip:AddLine(string.format("Progreso: %d / %d bajas", nd.currentKills or 0, nd.targetKills or 1), 1, 0.82, 0)
+                        GameTooltip:AddLine(string.format("Recompensa: %s", nd.reward or "Gloria de la Horda"), 0, 1, 0.8)
+                        GameTooltip:AddLine(string.format("Creada por: %s", nd.createdBy or "Compañero"), 0.8, 0.8, 0.8)
+                        if nd.status == "COMPLETED" then
+                            GameTooltip:AddLine(string.format("Completada por: %s", nd.completedBy or "La Horda"), 0.2, 1, 0.2)
                         end
+                        GameTooltip:AddLine("Clic: Ver detalles de la misión", 0.6, 0.8, 1)
                     else
-                        GameTooltip:AddLine(string.format("Te mató: %d  •  Vengado: %d", nd.deathsTo or 0, nd.killsOn or 0), 1, 0.82, 0)
+                        local cCol = CLASS_COLORS[nd.class] or "FFFFFFFF"
+                        GameTooltip:AddLine(string.format("|c%s%s|r (%s)", cCol, nd.name or "Enemigo", nd.race or "Alianza"))
+                        if self.nemMode == "guild" then
+                            GameTooltip:AddLine(string.format("Reportado por: %s", nd.reportedBy or "Compañero"), 1, 0.82, 0)
+                            if nd.avengedBy and nd.status == "AVENGED" then
+                                GameTooltip:AddLine(string.format("Vengado por: %s", nd.avengedBy), 0.2, 1, 0.2)
+                            end
+                        else
+                            GameTooltip:AddLine(string.format("Te mató: %d  •  Vengado: %d", nd.deathsTo or 0, nd.killsOn or 0), 1, 0.82, 0)
+                        end
+                        local dTs = nd.lastEncounter or nd.updatedAt
+                        GameTooltip:AddLine(string.format("Zona: %s%s", nd.zone or "Mundo Abierto", dTs and (" (" .. date("%d/%m %H:%M", dTs) .. ")") or ""), 0.7, 0.7, 0.7)
+                        if nd.note and nd.note ~= "" then
+                            GameTooltip:AddLine(" ")
+                            GameTooltip:AddLine("Información / Motivo:", 0, 1, 0.8)
+                            GameTooltip:AddLine(nd.note, 1, 1, 1, true)
+                        else
+                            GameTooltip:AddLine("Sin información escrita.", 0.5, 0.5, 0.5)
+                        end
+                        GameTooltip:AddLine("Clic: Ver / editar detalles", 0.6, 0.8, 1)
                     end
-                    local dTs = nd.lastEncounter or nd.updatedAt
-                    GameTooltip:AddLine(string.format("Zona: %s%s", nd.zone or "Mundo Abierto", dTs and (" (" .. date("%d/%m %H:%M", dTs) .. ")") or ""), 0.7, 0.7, 0.7)
-                    if nd.note and nd.note ~= "" then
-                        GameTooltip:AddLine(" ")
-                        GameTooltip:AddLine("Información / Motivo:", 0, 1, 0.8)
-                        GameTooltip:AddLine(nd.note, 1, 1, 1, true)
-                    else
-                        GameTooltip:AddLine("Sin información escrita.", 0.5, 0.5, 0.5)
-                    end
-                    GameTooltip:AddLine("Clic: Ver / editar detalles", 0.6, 0.8, 1)
                     GameTooltip:Show()
                 end)
                 row:SetScript("OnLeave", function(self)
@@ -228,7 +275,12 @@ function PvPTab:Refresh()
                     GameTooltip:Hide()
                 end)
                 row:SetScript("OnMouseUp", function(self, button)
-                    if button == "LeftButton" and self.nemData and ODD.UI and ODD.UI.NemesisModal then
+                    if button ~= "LeftButton" or not self.nemData then return end
+                    if self.nemMode == "quests" then
+                        if ODD.UI and ODD.UI.QuestModal and ODD.UI.QuestModal.ShowView then
+                            ODD.UI.QuestModal:ShowView(self.nemData.id)
+                        end
+                    elseif ODD.UI and ODD.UI.NemesisModal then
                         if self.nemMode == "guild" then
                             ODD.UI.NemesisModal:ShowGuildView(self.nemData.guid)
                         else
@@ -240,7 +292,7 @@ function PvPTab:Refresh()
                 nemesisRows[i] = row
             end
 
-            row.nemData = nem
+            row.nemData = item
             row.nemMode = currentNemesisMode
             row:SetPoint("TOPLEFT", nemesisScrollChild, "TOPLEFT", 0, currentY)
             currentY = currentY - rowHeight
@@ -252,47 +304,81 @@ function PvPTab:Refresh()
             end
             row.bg:SetColorTexture(row.defaultBg[1], row.defaultBg[2], row.defaultBg[3], row.defaultBg[4])
 
-            local isWanted = (nem.status == "WANTED")
-            row.status:SetText(isWanted and "|cFFFF0000[BUSCADO]|r" or "|cFF00FF00[VENGADO]|r")
+            if currentNemesisMode == "quests" then
+                local isDone = (item.status == "COMPLETED")
+                row.status:SetText(isDone and "|cFF00FF00[HECHA]|r" or "|cFFFF8000[ACTIVA]|r")
 
-            local cColor = CLASS_COLORS[nem.class] or "FFFFFFFF"
-            local raceStr = (nem.race and nem.race ~= "UNKNOWN") and string.format(" (%s)", nem.race) or ""
-            row.name:SetText(string.format("|c%s%s|r%s", cColor, nem.name or "Desconocido", raceStr))
+                local cColor = CLASS_COLORS[item.enemyClass] or "FFFFFFFF"
+                local raceStr = (item.enemyRace and item.enemyRace ~= "UNKNOWN") and string.format(" (%s)", item.enemyRace) or ""
+                row.name:SetText(string.format("|c%s%s|r%s", cColor, item.enemyName or "Enemigo", raceStr))
 
-            if currentNemesisMode == "guild" then
-                local rep = nem.reportedBy or "Compañero"
-                row.score:SetText(string.format("|cFFFFD100%s|r", rep))
+                local curK = item.currentKills or 0
+                local goalK = item.targetKills or 1
+                if isDone then
+                    row.score:SetText(string.format("|cFF00FF00%d / %d|r (Por: %s)", curK, goalK, TruncatePreview(item.completedBy or "Horda", 10)))
+                else
+                    row.score:SetText(string.format("Matar: |cFFFFD100%d / %d|r", curK, goalK))
+                end
+
+                row.zone:SetText(string.format("|cFF00FFCC%s|r", TruncatePreview(item.reward or "Gloria", 28)))
                 row.shareBtn:Hide()
-            else
-                local deaths = nem.deathsTo or 0
-                local kills = nem.killsOn or 0
-                row.score:SetText(string.format("Muertes: |cFFFF2020%d|r • Veng.: |cFF00FF00%d|r", deaths, kills))
-                row.shareBtn:Show()
-            end
 
-            if nem.note and nem.note ~= "" then
-                row.zone:SetText(string.format("|cFF00FFCC[Info]|r |cFFDDDDDD%s|r", TruncatePreview(nem.note, 28)))
-            else
-                local dTs = nem.lastEncounter or nem.updatedAt
-                local dateStr = dTs and date("%d/%m", dTs) or ""
-                row.zone:SetText(string.format("%s (%s)", nem.zone or "Mundo Abierto", dateStr))
-            end
-
-            local targetGuid = nem.guid
-            row.shareBtn:SetScript("OnClick", function()
-                if targetGuid and ODD.PvP and ODD.PvP.Tracker then
-                    ODD.PvP.Tracker:ShareNemesisToGuild(targetGuid)
-                end
-            end)
-            row.delBtn:SetScript("OnClick", function()
-                if targetGuid and ODD.PvP and ODD.PvP.Tracker then
-                    if currentNemesisMode == "guild" then
-                        ODD.PvP.Tracker:RemoveGuildNemesis(targetGuid)
-                    else
-                        ODD.PvP.Tracker:RemoveNemesis(targetGuid)
+                local qId = item.id
+                row.delBtn:SetScript("OnClick", function()
+                    if qId and ODD.Guild and ODD.Guild.NemesisQuests then
+                        ODD.Guild.NemesisQuests:RemoveQuest(qId)
                     end
+                end)
+            else
+                local isWanted = (item.status == "WANTED")
+                row.status:SetText(isWanted and "|cFFFF0000[BUSCADO]|r" or "|cFF00FF00[VENGADO]|r")
+
+                local cColor = CLASS_COLORS[item.class] or "FFFFFFFF"
+                local raceStr = (item.race and item.race ~= "UNKNOWN") and string.format(" (%s)", item.race) or ""
+                row.name:SetText(string.format("|c%s%s|r%s", cColor, item.name or "Desconocido", raceStr))
+
+                if currentNemesisMode == "guild" then
+                    local rep = item.reportedBy or "Compañero"
+                    row.score:SetText(string.format("|cFFFFD100%s|r", rep))
+                    row.shareBtn:SetText("|cFFFFD100[+Misión]|r")
+                    row.shareBtn:Show()
+                else
+                    local deaths = item.deathsTo or 0
+                    local kills = item.killsOn or 0
+                    row.score:SetText(string.format("Muertes: |cFFFF2020%d|r • Veng.: |cFF00FF00%d|r", deaths, kills))
+                    row.shareBtn:SetText("|cFF00FFCC[Guild]|r")
+                    row.shareBtn:Show()
                 end
-            end)
+
+                if item.note and item.note ~= "" then
+                    row.zone:SetText(string.format("|cFF00FFCC[Info]|r |cFFDDDDDD%s|r", TruncatePreview(item.note, 26)))
+                else
+                    local dTs = item.lastEncounter or item.updatedAt
+                    local dateStr = dTs and date("%d/%m", dTs) or ""
+                    row.zone:SetText(string.format("%s (%s)", item.zone or "Mundo Abierto", dateStr))
+                end
+
+                local targetGuid = item.guid
+                local rowItem = item
+                row.shareBtn:SetScript("OnClick", function()
+                    if currentNemesisMode == "guild" then
+                        if ODD.UI and ODD.UI.QuestModal and ODD.UI.QuestModal.ShowCreate then
+                            ODD.UI.QuestModal:ShowCreate(rowItem)
+                        end
+                    elseif targetGuid and ODD.PvP and ODD.PvP.Tracker then
+                        ODD.PvP.Tracker:ShareNemesisToGuild(targetGuid)
+                    end
+                end)
+                row.delBtn:SetScript("OnClick", function()
+                    if targetGuid and ODD.PvP and ODD.PvP.Tracker then
+                        if currentNemesisMode == "guild" then
+                            ODD.PvP.Tracker:RemoveGuildNemesis(targetGuid)
+                        else
+                            ODD.PvP.Tracker:RemoveNemesis(targetGuid)
+                        end
+                    end
+                end)
+            end
 
             row:Show()
         end
@@ -331,7 +417,7 @@ function PvPTab:Create(parent)
     -- Botón rápido para añadir al enemigo actualmente seleccionado como Némesis
     local addTargetBtn = CreateFrame("Button", nil, frame)
     addTargetBtn:SetSize(128, 18)
-    addTargetBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -225, -87)
+    addTargetBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -275, -87)
     addTargetBtn:SetNormalFontObject("GameFontHighlightSmall")
     addTargetBtn:SetText("|cFF00FFCC[+ Añadir Objetivo]|r")
     addTargetBtn:SetScript("OnClick", function()
@@ -351,14 +437,14 @@ function PvPTab:Create(parent)
     end)
 
     countLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    countLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -20, -88)
+    countLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -88)
     countLabel:SetText("")
 
     -- ========================================================
-    -- SELECTOR DE LISTA (MIS NÉMESIS vs HERMANDAD) Y FILTROS
+    -- SELECTOR DE LISTA (MIS NÉMESIS vs HERMANDAD vs MISIONES) Y FILTROS
     -- ========================================================
     local modePersonalBtn = CreateFrame("Button", nil, frame)
-    modePersonalBtn:SetSize(96, 20)
+    modePersonalBtn:SetSize(88, 20)
     modePersonalBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -116)
     modePersonalBtn:SetNormalFontObject("GameFontHighlightSmall")
     modePersonalBtn:SetText("|cFFFFD100[Mis Némesis]|r")
@@ -369,8 +455,8 @@ function PvPTab:Create(parent)
     modeButtons.personal = modePersonalBtn
 
     local modeGuildBtn = CreateFrame("Button", nil, frame)
-    modeGuildBtn:SetSize(122, 20)
-    modeGuildBtn:SetPoint("LEFT", modePersonalBtn, "RIGHT", 6, 0)
+    modeGuildBtn:SetSize(108, 20)
+    modeGuildBtn:SetPoint("LEFT", modePersonalBtn, "RIGHT", 4, 0)
     modeGuildBtn:SetNormalFontObject("GameFontHighlightSmall")
     modeGuildBtn:SetText("|cFF888888Hermandad (0)|r")
     modeGuildBtn:SetScript("OnClick", function()
@@ -379,10 +465,21 @@ function PvPTab:Create(parent)
     end)
     modeButtons.guild = modeGuildBtn
 
-    -- Botones de Filtrado y Limpieza de Némesis
+    local modeQuestsBtn = CreateFrame("Button", nil, frame)
+    modeQuestsBtn:SetSize(98, 20)
+    modeQuestsBtn:SetPoint("LEFT", modeGuildBtn, "RIGHT", 4, 0)
+    modeQuestsBtn:SetNormalFontObject("GameFontHighlightSmall")
+    modeQuestsBtn:SetText("|cFF888888Misiones (0)|r")
+    modeQuestsBtn:SetScript("OnClick", function()
+        currentNemesisMode = "quests"
+        PvPTab:Refresh()
+    end)
+    modeButtons.quests = modeQuestsBtn
+
+    -- Botones de Filtrado y Limpieza
     local filterBox = CreateFrame("Frame", nil, frame)
-    filterBox:SetSize(450, 20)
-    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -20, -116)
+    filterBox:SetSize(415, 20)
+    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -116)
 
     local fLbl = filterBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     fLbl:SetPoint("LEFT", filterBox, "LEFT", 0, 0)
@@ -403,17 +500,21 @@ function PvPTab:Create(parent)
         return btn
     end
 
-    MakeFilterBtn("wanted", "Buscados", 6, 66)
-    MakeFilterBtn("avenged", "Vengados", 74, 66)
-    MakeFilterBtn("all", "Todos", 142, 48)
+    MakeFilterBtn("wanted", "Buscados", 4, 62)
+    MakeFilterBtn("avenged", "Vengados", 68, 62)
+    MakeFilterBtn("all", "Todos", 132, 44)
 
-    local clearAvengedBtn = CreateFrame("Button", nil, filterBox)
-    clearAvengedBtn:SetSize(102, 18)
-    clearAvengedBtn:SetPoint("LEFT", fLbl, "RIGHT", 194, 0)
-    clearAvengedBtn:SetNormalFontObject("GameFontDisableSmall")
-    clearAvengedBtn:SetText("|cFF888888[Limpiar Vengados]|r")
-    clearAvengedBtn:SetScript("OnClick", function()
-        if ODD.PvP and ODD.PvP.Tracker then
+    clearDoneBtn = CreateFrame("Button", nil, filterBox)
+    clearDoneBtn:SetSize(102, 18)
+    clearDoneBtn:SetPoint("LEFT", fLbl, "RIGHT", 178, 0)
+    clearDoneBtn:SetNormalFontObject("GameFontDisableSmall")
+    clearDoneBtn:SetText("|cFF888888[Limpiar Vengados]|r")
+    clearDoneBtn:SetScript("OnClick", function()
+        if currentNemesisMode == "quests" then
+            if ODD.Guild and ODD.Guild.NemesisQuests then
+                ODD.Guild.NemesisQuests:ClearCompletedQuests()
+            end
+        elseif ODD.PvP and ODD.PvP.Tracker then
             if currentNemesisMode == "guild" then
                 ODD.PvP.Tracker:ClearAvengedGuildNemesis()
             else
@@ -423,12 +524,16 @@ function PvPTab:Create(parent)
     end)
 
     local clearAllBtn = CreateFrame("Button", nil, filterBox)
-    clearAllBtn:SetSize(88, 18)
-    clearAllBtn:SetPoint("LEFT", clearAvengedBtn, "RIGHT", 4, 0)
+    clearAllBtn:SetSize(84, 18)
+    clearAllBtn:SetPoint("LEFT", clearDoneBtn, "RIGHT", 4, 0)
     clearAllBtn:SetNormalFontObject("GameFontDisableSmall")
     clearAllBtn:SetText("|cFFFF4444[Limpiar Todo]|r")
     clearAllBtn:SetScript("OnClick", function()
-        if ODD.PvP and ODD.PvP.Tracker then
+        if currentNemesisMode == "quests" then
+            if ODD.Guild and ODD.Guild.NemesisQuests then
+                ODD.Guild.NemesisQuests:ClearAllQuests()
+            end
+        elseif ODD.PvP and ODD.PvP.Tracker then
             if currentNemesisMode == "guild" then
                 ODD.PvP.Tracker:ClearAllGuildNemesis()
             else

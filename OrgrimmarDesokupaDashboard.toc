@@ -33,6 +33,7 @@ API\Guild.lua
 Guild\Profiles.lua
 Guild\Roster.lua
 Guild\Contracts.lua
+Guild\NemesisQuests.lua
 
 # Gnomometro Fase 3
 Gnomes\Radar.lua
@@ -54,6 +55,7 @@ Network\Sync.lua
 UI\Toast.lua
 UI\AchievementModal.lua
 UI\NemesisModal.lua
+UI\QuestModal.lua
 UI\SoundboardModal.lua
 UI\Components.lua
 UI\HUD.lua

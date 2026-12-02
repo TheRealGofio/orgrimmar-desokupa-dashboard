@@ -133,8 +133,28 @@ SlashCmdList["ODD"] = function(msg)
                 if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.RecordNemesisKillOnPlayer then
                     ODD.PvP.Tracker:RecordNemesisKillOnPlayer("Player-Test-Nem01", "Gankerman")
                 end
+            elseif arg and arg:lower():find("^questkill") then
+                local qTarget = arg:match("^%S+%s+(.+)$")
+                if ODD.Guild and ODD.Guild.NemesisQuests then
+                    local list = ODD.Guild.NemesisQuests:GetQuestsList("active")
+                    local targetQ = list[1]
+                    if qTarget then
+                        for _, q in ipairs(list) do
+                            if q.enemyName and q.enemyName:lower() == qTarget:lower() then
+                                targetQ = q
+                                break
+                            end
+                        end
+                    end
+                    if targetQ then
+                        targetQ.lastKillAt = 0 -- bypass dedupe para prueba manual
+                        ODD.Guild.NemesisQuests:OnNemesisKilled(targetQ.enemyGuid, targetQ.enemyName, UnitName("player"))
+                    else
+                        ODD:Log("No hay misiones activas. Crea una primero desde PvP -> Hermandad -> [+Misión].")
+                    end
+                end
             else
-                ODD:Log("Comandos de simulación: /odd testmsg kill  |  /odd testmsg achieve  |  /odd testmsg nemesis  |  /odd testmsg update")
+                ODD:Log("Comandos de simulación: /odd testmsg kill | achieve | nemesis | questkill | update")
             end
         elseif cmd == "sound" or cmd == "sonido" then
             if arg == "kill" then

@@ -794,6 +794,10 @@ function Tracker:Initialize()
             end
             if not (IsInGroup and IsInGroup()) or isAuthorizedGroup then
                 Tracker:OnKillEvent(UnitGUID("player"), guid, true)
+                if UnitIsPlayer(unit) and UnitIsEnemy("player", unit) and ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.CheckNemesisAvenged then
+                    local enemyName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName(unit)) or UnitName(unit)
+                    ODD.PvP.Tracker:CheckNemesisAvenged(guid, enemyName)
+                end
             end
         end
     end)

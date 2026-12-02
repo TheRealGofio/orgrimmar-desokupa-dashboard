@@ -9,7 +9,22 @@ local seenMessages = {}
 local presenceList = {} -- miembros con ODD detectados online
 local versionWarned = false -- flag para alertar de versión desactualizada solo una vez por sesión
 local lastGossipTime = 0 -- control de frecuencia de réplica de caché global
-local lastNemGossipTime = 0 -- control de frecuencia de réplica de némesis de hermandad
+local lastNemGossipTime = 0 -- control de frecuencia de réplica de némesis y misiones de hermandad
+
+local function SplitCaretPayload(payload)
+    local parts = {}
+    local startIdx = 1
+    while true do
+        local pos = payload:find("^", startIdx, true)
+        if not pos then
+            table.insert(parts, payload:sub(startIdx))
+            break
+        end
+        table.insert(parts, payload:sub(startIdx, pos - 1))
+        startIdx = pos + 1
+    end
+    return parts
+end
 
 local function CleanNemField(val)
     local s = tostring(val or "")
@@ -286,6 +301,71 @@ function Sync:BroadcastGuildNemesisCache(targetRequester)
     end
 end
 
+-- Emite una Misión de Caza sobre Némesis de Hermandad sin exceder 250 bytes
+function Sync:BroadcastGuildQuest(quest, isSync, target)
+    if not quest or not quest.id or not ODD.API.Forever:IsInGuild() then return end
+
+    local msgId = ODD.Network.Protocol:GenerateMsgId()
+    local tgt = target or "*"
+    local statusCode = (quest.status == "COMPLETED") and "C" or "A"
+    local syncFlag = isSync and "1" or "0"
+
+    local baseFields = {
+        CleanNemField(quest.id),
+        CleanNemField(quest.enemyGuid),
+        CleanNemField(quest.enemyName),
+        CleanNemField(quest.enemyClass or "UNKNOWN"),
+        CleanNemField(quest.enemyRace or "Alianza"),
+        tostring(tonumber(quest.targetKills) or 1),
+        tostring(tonumber(quest.currentKills) or 0),
+        statusCode,
+        CleanNemField(quest.createdBy or "Compañero"),
+        tostring(tonumber(quest.createdAt) or time()),
+        tostring(tonumber(quest.updatedAt) or time()),
+        tostring(tonumber(quest.lastKillAt) or 0),
+        CleanNemField(quest.completedBy or ""),
+        syncFlag,
+    }
+
+    local rewardStr = CleanNemField(quest.reward or "Gloria de la Horda")
+    local basePrefix = table.concat(baseFields, "^") .. "^"
+    local headerProbe = ODD.Network.Protocol:FormatLine("QST", msgId, tgt, "RAW", basePrefix)
+    local maxRewardBytes = ODD.Network.Protocol.MAX_WIRE_BYTES - #headerProbe
+    if maxRewardBytes < 0 then maxRewardBytes = 0 end
+
+    if #rewardStr > maxRewardBytes then
+        if maxRewardBytes >= 4 then
+            rewardStr = TrimUTF8Bytes(rewardStr, maxRewardBytes - 3) .. "..."
+        else
+            rewardStr = ""
+        end
+    end
+
+    local line = ODD.Network.Protocol:FormatLine("QST", msgId, tgt, "RAW", basePrefix .. rewardStr)
+    if #line <= ODD.Network.Protocol.MAX_WIRE_BYTES then
+        ODD.Network.Queue:Enqueue(line, "GUILD")
+        ODD:Debug("Emitido QST (%s) isSync=%s (%d bytes)", quest.id, syncFlag, #line)
+    end
+end
+
+-- Réplica Gossip de Misiones de Hermandad (activas o completadas en las últimas 24h, máx. 6)
+function Sync:BroadcastGuildQuestsCache(targetRequester)
+    if not ODD.API.Forever:IsInGuild() then return end
+    if not ODD.Guild or not ODD.Guild.NemesisQuests or not ODD.Guild.NemesisQuests.GetQuestsList then return end
+
+    local list = ODD.Guild.NemesisQuests:GetQuestsList("all")
+    local now = time()
+    local sent = 0
+    for i = 1, #list do
+        local q = list[i]
+        if q.status == "ACTIVE" or (now - (q.updatedAt or 0)) < 86400 then
+            self:BroadcastGuildQuest(q, true, targetRequester or "*")
+            sent = sent + 1
+            if sent >= 6 then break end
+        end
+    end
+end
+
 -- Emite anuncio de baja mortal a través del canal de addon silencioso
 function Sync:BroadcastKill(killRecord, totalKills)
     if not ODD.API.Forever:IsInGuild() then return end
@@ -424,6 +504,7 @@ function Sync:TriggerManualSync()
     C_Timer.After(0.5, function()
         Sync:BroadcastGossipCache("*")
         Sync:BroadcastGuildNemesisCache("*")
+        Sync:BroadcastGuildQuestsCache("*")
     end)
 end
 
@@ -582,11 +663,12 @@ function Sync:OnMessageReceived(text, channel, sender)
             end)
         end
 
-        -- 3. Réplica de Némesis de Hermandad activos (con control de tormentas >= 15s)
+        -- 3. Réplica de Némesis y Misiones de Hermandad activos (con control de tormentas >= 15s)
         if (now - lastNemGossipTime) > 15 then
             lastNemGossipTime = now
             C_Timer.After(math.random(18, 35) / 10, function()
                 Sync:BroadcastGuildNemesisCache(senderName)
+                Sync:BroadcastGuildQuestsCache(senderName)
             end)
         end
 
@@ -662,18 +744,7 @@ function Sync:OnMessageReceived(text, channel, sender)
         end
     elseif parsed.type == "NEM" then
         if parsed.codec == "RAW" and parsed.payload and parsed.payload ~= "" then
-            local parts = {}
-            local startIdx = 1
-            while true do
-                local pos = parsed.payload:find("^", startIdx, true)
-                if not pos then
-                    table.insert(parts, parsed.payload:sub(startIdx))
-                    break
-                end
-                table.insert(parts, parsed.payload:sub(startIdx, pos - 1))
-                startIdx = pos + 1
-            end
-
+            local parts = SplitCaretPayload(parsed.payload)
             if #parts >= 12 and ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.IngestGuildNemesis then
                 local entry = {
                     guid = parts[1],
@@ -691,6 +762,30 @@ function Sync:OnMessageReceived(text, channel, sender)
                 }
                 local isSync = (parts[12] == "1")
                 ODD.PvP.Tracker:IngestGuildNemesis(entry, senderName, isSync)
+            end
+        end
+    elseif parsed.type == "QST" then
+        if parsed.codec == "RAW" and parsed.payload and parsed.payload ~= "" then
+            local parts = SplitCaretPayload(parsed.payload)
+            if #parts >= 14 and ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.IngestRemoteQuest then
+                local entry = {
+                    id = parts[1],
+                    enemyGuid = parts[2],
+                    enemyName = parts[3],
+                    enemyClass = parts[4],
+                    enemyRace = parts[5],
+                    targetKills = tonumber(parts[6]) or 1,
+                    currentKills = tonumber(parts[7]) or 0,
+                    status = (parts[8] == "C") and "COMPLETED" or "ACTIVE",
+                    createdBy = (parts[9] ~= "" and parts[9]) or senderName,
+                    createdAt = tonumber(parts[10]) or time(),
+                    updatedAt = tonumber(parts[11]) or time(),
+                    lastKillAt = tonumber(parts[12]) or 0,
+                    completedBy = (parts[13] ~= "" and parts[13]) or nil,
+                    reward = (parts[15] and parts[15] ~= "") and parts[15] or nil,
+                }
+                local isSync = (parts[14] == "1")
+                ODD.Guild.NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
             end
         end
     elseif parsed.type == "SB" then
