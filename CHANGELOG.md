@@ -4,6 +4,24 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.1.1] - 2026-12-02
+
+### Español
+
+#### Mejoras de Interfaz y Temas Visuales
+- **Botones 3D interactivos adaptados al tema:** Todos los botones de navegación principal, filtros y acciones en **PvP / Némesis / Misiones**, **Gnomómetro**, **Desahucios**, **Soundboard** y **Ajustes** cuentan ahora con marco biselado 3D, brillo al pasar el ratón y efecto de pulsación al hacer clic.
+- **Colores coherentes en los 7 temas:** Actualizadas todas las paletas (`Orco Clásico`, `Hierro y Magma`, `Añublo Vil`, `Hielo Rasganorte`, `Vudú Trol`, `Espíritu Druida` y `Luz Sagrada`) para que tanto los botones activos como el brillo al pasar el cursor respeten fielmente el color del tema seleccionado.
+- **Ajustes simplificados:** Eliminado el selector de **Rol preferido** y renovados los botones de escala (`-`, `+`, `100%`, `Auto-Ajustar`) y del interruptor del **HUD** (mantiene verde/rojo fijo para indicar su estado al instante).
+
+### English
+
+#### UI & Visual Theme Improvements
+- **Theme-aware 3D beveled buttons:** Main navigation tabs, filters, and action buttons across **PvP / Nemesis / Quests**, **Gnomometer**, **History**, **Soundboard**, and **Settings** now feature a 3D beveled frame, hover glow, and click press feedback.
+- **Consistent colors across all 7 themes:** Updated all theme palettes (`Classic Orc`, `Iron & Molten`, `Fel Blight`, `Northrend Frost`, `Troll Voodoo`, `Druid Spirit`, and `Holy Light`) so active buttons and hover highlights match the chosen theme cleanly.
+- **Streamlined Settings:** Removed the **Preferred Role** selector and upgraded the scale controls (`-`, `+`, `100%`, `Auto-Adjust`) and **HUD** toggle button (keeping dedicated green/red state colors).
+
+---
+
 ## [1.1.0] - 2026-12-02
 
 ### Español
