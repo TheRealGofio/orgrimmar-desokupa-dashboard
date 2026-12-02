@@ -356,7 +356,7 @@ SlashCmdList["ODD"] = function(msg)
                 if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.DisplayAchievementInChat then
                     local pName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "TuPersonaje"
                     local _, pClass = UnitClass("player")
-                    ODD.Network.Sync.DisplayAchievementInChat(nil, pName, pClass or "SHAMAN", "gnome_25", "Fumigador Oficial", 15, time(), false)
+                    ODD.Network.Sync:DisplayAchievementInChat(pName, pClass or "SHAMAN", "gnome_25", "Fumigador Oficial", 15, time(), false)
                 end
             elseif arg == "update" or arg == "version" then
                 ODD:Log("Simulando detección P2P de versión desactualizada...")

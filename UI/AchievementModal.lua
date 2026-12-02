@@ -11,7 +11,7 @@ local function EnsureModalFrame()
     if modalFrame then return modalFrame end
 
     modalFrame = CreateFrame("Frame", "ODD_AchievementModalFrame", UIParent, "BackdropTemplate")
-    modalFrame:SetSize(490, 168)
+    modalFrame:SetSize(490, 174)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     modalFrame:SetFrameStrata("DIALOG")
     modalFrame:SetClampedToScreen(true)
@@ -75,10 +75,11 @@ local function EnsureModalFrame()
     descFs:SetText("Descripción del logro.")
     modalFrame.descFs = descFs
 
-    -- Barra de progreso visual dentro del modal
+    -- Barra de progreso visual dentro de los márgenes de la tarjeta
     local barContainer = CreateFrame("Frame", nil, modalFrame)
-    barContainer:SetSize(450, 18)
-    barContainer:SetPoint("TOPLEFT", descFs, "BOTTOMLEFT", 0, -10)
+    barContainer:SetHeight(18)
+    barContainer:SetPoint("BOTTOMLEFT", modalFrame, "BOTTOMLEFT", 16, 46)
+    barContainer:SetPoint("BOTTOMRIGHT", modalFrame, "BOTTOMRIGHT", -16, 46)
     modalFrame.barContainer = barContainer
 
     local barBg = barContainer:CreateTexture(nil, "BACKGROUND")
@@ -150,23 +151,31 @@ function Modal:Show(medalId, playerName, timestamp, points, currentProg, maxGoal
     local prog = tonumber(currentProg)
     local goal = tonumber(maxGoal)
 
-    -- Si no vienen prog o goal por chat, intentar deducir el progreso local si es propio o existe la definición
-    if not prog and medalDef then
-        goal = medalDef.req or medalDef.reqClassCount or medalDef.reqZoneCount or medalDef.reqGray or medalDef.reqEating or medalDef.reqMounted or medalDef.reqGuildGroup or medalDef.reqSessionKills or medalDef.reqBG or 1
-        if ts > 0 then
-            prog = goal
-        else
-            prog = 0
-        end
+    -- Si no vienen prog o goal válidos por chat (o llegan 0:0), deducir meta desde la medalla
+    local defGoal = medalDef and (medalDef.req or medalDef.reqClassCount or medalDef.reqZoneCount or medalDef.reqGray or medalDef.reqEating or medalDef.reqMounted or medalDef.reqGuildGroup or medalDef.reqSessionKills or medalDef.reqBG) or 1
+    if not goal or goal <= 0 then
+        goal = defGoal
     end
-
     goal = (goal and goal > 0) and goal or 1
-    prog = prog or (ts > 0 and goal or 0)
-    prog = math.min(prog, goal)
 
-    local totalWidth = 450
+    if ts > 0 then
+        prog = goal
+    else
+        prog = prog or 0
+    end
+    prog = math.max(0, math.min(prog, goal))
+
+    local totalWidth = f.barContainer:GetWidth()
+    if not totalWidth or totalWidth <= 10 then
+        totalWidth = 458
+    end
     local pct = math.min(1, math.max(0, prog / goal))
-    f.barFill:SetWidth(math.floor(totalWidth * pct))
+    if pct <= 0 then
+        f.barFill:Hide()
+    else
+        f.barFill:SetWidth(math.max(1, math.floor(totalWidth * pct)))
+        f.barFill:Show()
+    end
 
     if ts > 0 or prog >= goal then
         local dateStr = (ts > 0) and date("%d/%m/%Y a las %H:%M", ts) or "Recientemente"

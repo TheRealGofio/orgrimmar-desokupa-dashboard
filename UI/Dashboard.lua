@@ -341,9 +341,10 @@ function ODD.UI:Initialize()
             if linkType ~= "item" then return end
 
             if id == "ODDACH" then
-                -- Clic en enlace de logro interactivo: |Hitem:ODDACH:medalId:points:playerName:timestamp:curProg:maxGoal|h
+                if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
+                -- Clic en enlace de logro interactivo: |Hitem:ODDACH:medalId:points:playerName:timestamp[:curProg[:maxGoal]]|h
                 if ODD.UI and ODD.UI.AchievementModal and ODD.UI.AchievementModal.Show then
-                    ODD.UI.AchievementModal:Show(a1, a2, tonumber(a3), tonumber(a4), tonumber(a5), tonumber(a6))
+                    ODD.UI.AchievementModal:Show(a1, a3, tonumber(a4), tonumber(a2), tonumber(a5), tonumber(a6))
                 end
             elseif id == "ODDNEMADD" then
                 if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
