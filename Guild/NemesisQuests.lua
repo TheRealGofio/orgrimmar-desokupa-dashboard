@@ -174,8 +174,9 @@ local function NotifyQuestCompleted(q, executorName)
 end
 
 -- Crea una nueva misión de caza sobre un Némesis de hermandad
-function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText)
+function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText, opts)
     if not nemesisRecord or not nemesisRecord.guid then return nil end
+    opts = opts or {}
 
     local globalDB = ODD.Database:GetGlobal()
     if not globalDB then return nil end
@@ -187,11 +188,12 @@ function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText)
     if killsGoal > 99 then killsGoal = 99 end
 
     local pInfo = ODD.API.Forever:GetPlayerInfo()
-    local myName = pInfo.name or UnitName("player") or "Compañero"
+    local myName = opts.createdBy or pInfo.name or UnitName("player") or "Compañero"
     local now = time()
     questSeq = (questSeq + 1) % 100
     local suffix = (nemesisRecord.guid:sub(-4)):gsub("[^%w]", "")
-    local questId = string.format("Q%d%s%02d", now % 1000000, suffix, questSeq)
+    local prefix = opts.idPrefix or (opts.isTest and "QT" or "Q")
+    local questId = string.format("%s%d%s%02d", prefix, now % 1000000, suffix, questSeq)
 
     local quest = {
         id = questId,
@@ -209,7 +211,8 @@ function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText)
         completedBy = nil,
         completedAt = nil,
         status = "ACTIVE",
-        origin = "Observado localmente",
+        origin = opts.isTest and "Misión de prueba local" or "Observado localmente",
+        isTest = opts.isTest and true or nil,
     }
 
     globalDB.guildQuests[questId] = quest
@@ -225,7 +228,7 @@ function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText)
     DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r Nueva misión creada: Matar |cFFFFD100%d|r veces a %s (Recompensa: |cFF00FFCC%s|r) %s",
         quest.targetKills, enemyColored, quest.reward, link))
 
-    if ODD.API.Forever:IsInGuild() and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
+    if not opts.localOnly and not opts.isTest and ODD.API.Forever:IsInGuild() and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
         ODD.Network.Sync:BroadcastGuildQuest(quest, false)
     end
 
@@ -296,7 +299,7 @@ function NemesisQuests:OnNemesisKilled(victimGuid, victimName, killerName)
                         anyRemainingActive = true
                     end
 
-                    if ODD.API.Forever:IsInGuild() and not ODD.Database:GetSetting("muteGuildAnnouncements") then
+                    if not q.isTest and ODD.API.Forever:IsInGuild() and not ODD.Database:GetSetting("muteGuildAnnouncements") then
                         if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
                             ODD.Network.Sync:BroadcastGuildQuest(q, false)
                         end
@@ -503,7 +506,7 @@ local function RemoveAndBroadcastGlobal(globalDB, questId, existing, globalStatu
     }
     _G["ODDDB"] = globalDB
 
-    if ODD.API.Forever:IsInGuild() and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
+    if not existing.isTest and ODD.API.Forever:IsInGuild() and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastGuildQuest then
         ODD.Network.Sync:BroadcastGuildQuest({
             id = questId,
             enemyGuid = existing.enemyGuid,
@@ -638,7 +641,7 @@ function NemesisQuests:GetQuestsForCreator(creatorName, maxCount)
     local matches = {}
 
     for _, q in pairs(qTable) do
-        if q.createdBy and IsSamePerson(q.createdBy, creatorName) and (q.status == "COMPLETED" or q.status == "ACTIVE") then
+        if not q.isTest and q.createdBy and IsSamePerson(q.createdBy, creatorName) and (q.status == "COMPLETED" or q.status == "ACTIVE") then
             table.insert(matches, q)
         end
     end
@@ -659,4 +662,30 @@ function NemesisQuests:GetQuestsForCreator(creatorName, maxCount)
         return sliced
     end
     return matches
+end
+
+-- Elimina únicamente misiones marcadas de prueba (/odd qtest) sin tocar misiones reales de hermandad
+function NemesisQuests:ClearTestQuests()
+    local globalDB = ODD.Database:GetGlobal()
+    if not globalDB then return 0 end
+
+    local removed = 0
+    if globalDB.guildQuests then
+        for id, q in pairs(globalDB.guildQuests) do
+            if q.isTest or tostring(id):find("^QT") then
+                globalDB.guildQuests[id] = nil
+                if globalDB.guildQuestsDismissed then
+                    globalDB.guildQuestsDismissed[id] = nil
+                end
+                if globalDB.guildQuestsCancelled then
+                    globalDB.guildQuestsCancelled[id] = nil
+                end
+                removed = removed + 1
+            end
+        end
+    end
+
+    _G["ODDDB"] = globalDB
+    RefreshUI()
+    return removed
 end

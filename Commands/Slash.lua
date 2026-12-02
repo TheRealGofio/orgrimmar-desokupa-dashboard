@@ -2,6 +2,241 @@ local addonName, addonTable = ...
 local ODD = addonTable.ODD
 local L = addonTable.L
 
+local function PrintQuestTestHelp()
+    ODD:Log("=== Pruebas de Némesis, Misiones y Sync Offline (/odd qtest) ===")
+    print("  |cFFFFD100/odd qtest status|r - Lista las misiones actuales en ODDDB y si el creador fue avisado")
+    print("  |cFFFFD100/odd qtest nemesis|r - Simula muerte ante enemigo con [Añadir a Némesis]")
+    print("  |cFFFFD100/odd qtest radar|r - Simula alerta de Radar de Némesis de hermandad")
+    print("  |cFFFFD100/odd qtest create [Nombre] [global]|r - Crea misión de 2 kills (local salvo 'global')")
+    print("  |cFFFFD100/odd qtest kill [Nombre]|r - Simula 1 kill sobre una misión activa")
+    print("  |cFFFFD100/odd qtest completer|r - Simula completar misión de otro + botón de pago")
+    print("  |cFFFFD100/odd qtest creator|r - Simula reconectar y recibir por sync que otro completó tu misión")
+    print("  |cFFFFD100/odd qtest paid|r - Simula el cierre global tras confirmar el pago del ejecutor")
+    print("  |cFFFFD100/odd qtest qreq|r - Envía petición real QREQ ahora mismo a compañeros conectados")
+    print("  |cFFFFD100/odd qtest clean|r - Borra todas las misiones y némesis de prueba (QT* / Test)")
+end
+
+local function HandleQuestTestCommand(rawArg)
+    local sub, rest = (rawArg or ""):match("^(%S*)%s*(.-)$")
+    sub = (sub or ""):lower()
+    rest = (rest or ""):match("^%s*(.-)%s*$") or ""
+
+    local nq = ODD.Guild and ODD.Guild.NemesisQuests
+    if not nq then
+        ODD:Log("Módulo NemesisQuests no disponible.")
+        return
+    end
+
+    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "Jugador"
+
+    if sub == "" or sub == "help" then
+        PrintQuestTestHelp()
+    elseif sub == "status" then
+        local list = nq:GetQuestsList("all")
+        ODD:Log("=== Estado de Misiones de Hermandad (%d) ===", #list)
+        if #list == 0 then
+            print("  (No hay misiones guardadas)")
+            return
+        end
+        for _, q in ipairs(list) do
+            local tag = q.isTest and "|cFF00FFCC[TEST]|r " or ""
+            local stCol = (q.status == "COMPLETED") and "|cFF00FF00COMPLETADA|r" or "|cFFFF8000ACTIVA|r"
+            local notified = q.creatorNotifiedAt and "|cFF00FF00SI|r" or "|cFFFF4444NO|r"
+            print(string.format("  %s[%s] %s (%d/%d) | Creador: %s | Exec: %s | Avisado: %s | ID: %s",
+                tag, stCol, q.enemyName or "?", q.currentKills or 0, q.targetKills or 1,
+                q.createdBy or "?", q.completedBy or "-", notified, q.id or "?"))
+        end
+    elseif sub == "nemesis" then
+        local enemy = (rest ~= "") and rest or "Gankerman"
+        ODD:Log("Simulando muerte ante %s para probar [Añadir a Némesis]...", enemy)
+        if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.RecordNemesisKillOnPlayer then
+            ODD.PvP.Tracker:RecordNemesisKillOnPlayer("Player-Test-Nem01", enemy)
+        end
+    elseif sub == "radar" then
+        SlashCmdList["ODD"]("radarnemesis " .. rest)
+    elseif sub == "create" then
+        local isGlobal = false
+        local enemy = rest
+        if enemy:lower():match("^global$") then
+            isGlobal = true
+            enemy = ""
+        elseif enemy:lower():match("%s+global$") then
+            isGlobal = true
+            enemy = enemy:gsub("%s+[Gg][Ll][Oo][Bb][Aa][Ll]$", "")
+        end
+        if enemy == "" then enemy = "Gankerman" end
+
+        local q = nq:CreateQuest({
+            guid = "Player-Test-Nem01",
+            name = enemy,
+            class = "PALADIN",
+            race = "Humano",
+        }, 2, "50g (Prueba)", {
+            isTest = not isGlobal,
+            localOnly = not isGlobal,
+            idPrefix = "QT",
+        })
+        if q then
+            ODD:Log("Misión de prueba creada (%s). Modo: %s", q.id, isGlobal and "|cFFFF8000GLOBAL (hermandad)|r" or "|cFF00FFCCLOCAL|r")
+        end
+    elseif sub == "kill" then
+        local list = nq:GetQuestsList("active")
+        local targetQ = list[1]
+        if rest ~= "" then
+            for _, q in ipairs(list) do
+                if q.enemyName and q.enemyName:lower() == rest:lower() then
+                    targetQ = q
+                    break
+                end
+            end
+        end
+        if targetQ then
+            targetQ.lastKillAt = 0
+            nq:OnNemesisKilled(targetQ.enemyGuid, targetQ.enemyName, myName)
+        else
+            ODD:Log("No hay misiones activas. Usa |cFFFFD100/odd qtest create|r para crear una de prueba.")
+        end
+    elseif sub == "completer" then
+        local enemy = (rest ~= "") and rest or "Gankerman"
+        local targetQ = nil
+        local list = nq:GetQuestsList("active")
+        for _, q in ipairs(list) do
+            if q.createdBy and q.createdBy:lower() ~= myName:lower() then
+                targetQ = q
+                break
+            end
+        end
+        if not targetQ then
+            targetQ = nq:CreateQuest({
+                guid = "Player-Test-Nem01",
+                name = enemy,
+                class = "ROGUE",
+                race = "Humano",
+            }, 1, "75g por recompensa (Prueba)", {
+                isTest = true,
+                localOnly = true,
+                createdBy = "ThrallPrueba",
+                idPrefix = "QT",
+            })
+        end
+        if targetQ then
+            targetQ.lastKillAt = 0
+            nq:OnNemesisKilled(targetQ.enemyGuid, targetQ.enemyName, myName)
+            ODD:Log("|cFF00FF00[TEST OK]|r Completaste la misión de %s. Abre |cFFFFD100/odd|r -> PvP -> Misiones para probar |cFF00FFCC[Confirmar Pago y Cerrar]|r.",
+                targetQ.createdBy or "otro jugador")
+        end
+    elseif sub == "creator" then
+        local enemy = (rest ~= "") and rest or "Gankerman"
+        local targetQ = nil
+        local list = nq:GetQuestsList("all")
+        for _, q in ipairs(list) do
+            if q.isTest and q.createdBy and q.createdBy:lower() == myName:lower() and q.status == "ACTIVE" then
+                targetQ = q
+                break
+            end
+        end
+        if not targetQ then
+            targetQ = nq:CreateQuest({
+                guid = "Player-Test-Nem01",
+                name = enemy,
+                class = "MAGE",
+                race = "Gnomo",
+            }, 1, "100g por su cabeza (Prueba)", {
+                isTest = true,
+                localOnly = true,
+                createdBy = myName,
+                idPrefix = "QT",
+            })
+        end
+        if targetQ then
+            targetQ.status = "ACTIVE"
+            targetQ.currentKills = 0
+            targetQ.creatorNotifiedAt = nil
+            local simTime = time() + 2
+            local syncPayload = {
+                id = targetQ.id,
+                enemyGuid = targetQ.enemyGuid,
+                enemyName = targetQ.enemyName,
+                enemyClass = targetQ.enemyClass,
+                enemyRace = targetQ.enemyRace,
+                targetKills = targetQ.targetKills or 1,
+                currentKills = targetQ.targetKills or 1,
+                status = "COMPLETED",
+                createdBy = targetQ.createdBy,
+                createdAt = targetQ.createdAt,
+                updatedAt = simTime,
+                lastKillAt = simTime,
+                completedBy = "SaurfangPrueba",
+                reward = targetQ.reward,
+            }
+            ODD:Log("Simulando respuesta QST (isSync=true) al reconectar...")
+            nq:IngestRemoteQuest(syncPayload, "SaurfangPrueba", true)
+
+            -- Segunda respuesta simulada para verificar deduplicación anti-spam del modal
+            syncPayload.updatedAt = simTime + 1
+            nq:IngestRemoteQuest(syncPayload, "RehgarPrueba", true)
+
+            if targetQ.creatorNotifiedAt then
+                ODD:Log("|cFF00FF00[TEST OK]|r Creador avisado 1 sola vez (creatorNotifiedAt=%d) y 2ª respuesta sync ignorada.", targetQ.creatorNotifiedAt)
+            else
+                ODD:Log("|cFFFF4444[TEST FALLIDO]|r No se marcó creatorNotifiedAt en la misión.")
+            end
+        end
+    elseif sub == "paid" then
+        local targetQ = nil
+        local list = nq:GetQuestsList("completed")
+        for _, q in ipairs(list) do
+            if q.isTest then
+                targetQ = q
+                break
+            end
+        end
+        if not targetQ then
+            ODD:Log("No hay misiones de prueba completadas. Ejecuta antes |cFFFFD100/odd qtest creator|r o |cFFFFD100/odd qtest completer|r.")
+            return
+        end
+        local actor = targetQ.completedBy or myName
+        nq:IngestRemoteQuest({
+            id = targetQ.id,
+            enemyGuid = targetQ.enemyGuid,
+            enemyName = targetQ.enemyName,
+            status = "PAID_CLOSED",
+            completedBy = actor,
+            updatedAt = time() + 5,
+        }, actor, false)
+    elseif sub == "qreq" then
+        if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.RequestMyQuestsSync then
+            local sent = ODD.Network.Sync:RequestMyQuestsSync(0, true)
+            if sent then
+                ODD:Log("|cFF00FF00[QREQ ENVIADO]|r Petición real lanzada a la hermandad. Si algún compañero conectado tiene misiones tuyas completadas, te responderá en ~0.5-2.2s.")
+            else
+                ODD:Log("No se pudo enviar QREQ (¿no estás en hermandad?).")
+            end
+        end
+    elseif sub == "clean" then
+        local qRemoved = nq:ClearTestQuests()
+        local nemRemoved = 0
+        local globalDB = ODD.Database and ODD.Database:GetGlobal()
+        if globalDB then
+            if globalDB.nemesis and globalDB.nemesis["Player-Test-Nem01"] then
+                globalDB.nemesis["Player-Test-Nem01"] = nil
+                nemRemoved = nemRemoved + 1
+            end
+            if globalDB.guildNemesis and globalDB.guildNemesis["Player-Test-Nem01"] then
+                globalDB.guildNemesis["Player-Test-Nem01"] = nil
+                nemRemoved = nemRemoved + 1
+            end
+            _G["ODDDB"] = globalDB
+        end
+        if ODD.UI and ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
+            ODD.UI.PvPTab:Refresh()
+        end
+        ODD:Log("Limpieza completada: %d misiones de prueba y %d entradas Némesis de prueba eliminadas.", qRemoved, nemRemoved)
+    else
+        PrintQuestTestHelp()
+    end
+end
+
 SLASH_ODD1 = "/odd"
 SlashCmdList["ODD"] = function(msg)
     local success, err = pcall(function()
@@ -129,34 +364,20 @@ SlashCmdList["ODD"] = function(msg)
                     tostring(ODD.version))
                 DEFAULT_CHAT_FRAME:AddMessage(warnMsg)
             elseif arg == "nemesis" then
-                ODD:Log("Simulando muerte ante jugador enemigo para probar [Añadir a Némesis]...")
-                if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.RecordNemesisKillOnPlayer then
-                    ODD.PvP.Tracker:RecordNemesisKillOnPlayer("Player-Test-Nem01", "Gankerman")
-                end
+                HandleQuestTestCommand("nemesis")
             elseif arg and arg:lower():find("^questkill") then
-                local qTarget = arg:match("^%S+%s+(.+)$")
-                if ODD.Guild and ODD.Guild.NemesisQuests then
-                    local list = ODD.Guild.NemesisQuests:GetQuestsList("active")
-                    local targetQ = list[1]
-                    if qTarget then
-                        for _, q in ipairs(list) do
-                            if q.enemyName and q.enemyName:lower() == qTarget:lower() then
-                                targetQ = q
-                                break
-                            end
-                        end
-                    end
-                    if targetQ then
-                        targetQ.lastKillAt = 0 -- bypass dedupe para prueba manual
-                        local killerName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
-                        ODD.Guild.NemesisQuests:OnNemesisKilled(targetQ.enemyGuid, targetQ.enemyName, killerName)
-                    else
-                        ODD:Log("No hay misiones activas. Crea una primero desde PvP -> Hermandad -> [+Misión].")
-                    end
-                end
+                local qTarget = arg:match("^%S+%s+(.+)$") or ""
+                HandleQuestTestCommand("kill " .. qTarget)
+            elseif arg and arg:lower():find("^quest") then
+                local qSub = arg:lower():gsub("^quest", "")
+                HandleQuestTestCommand(qSub)
+            elseif arg and arg:lower():find("^qreq") then
+                HandleQuestTestCommand("qreq")
             else
-                ODD:Log("Comandos de simulación: /odd testmsg kill | achieve | nemesis | questkill | update")
+                ODD:Log("Simulación: /odd testmsg kill | achieve | nemesis | questkill | update | /odd qtest")
             end
+        elseif cmd == "qtest" or cmd == "questtest" then
+            HandleQuestTestCommand(arg)
         elseif cmd == "sound" or cmd == "sonido" then
             if arg == "kill" then
                 ODD:Log("Reproduciendo sonido de Kill...")

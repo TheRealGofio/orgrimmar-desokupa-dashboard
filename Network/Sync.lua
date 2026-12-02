@@ -376,14 +376,13 @@ function Sync:BroadcastGuildQuestsCache(targetRequester)
 end
 
 -- Solicita al resto de la hermandad el estado actual de las misiones creadas por este jugador (al conectar)
-function Sync:RequestMyQuestsSync(delaySeconds)
-    if not ODD.API.Forever:IsInGuild() then return end
+function Sync:RequestMyQuestsSync(delaySeconds, force)
+    if not ODD.API.Forever:IsInGuild() then return false end
     local now = GetTime()
-    if (now - lastQuestReqTime) < 60 then return end
+    if not force and (now - lastQuestReqTime) < 60 then return false end
     lastQuestReqTime = now
 
-    local delay = tonumber(delaySeconds) or (math.random(35, 55) / 10)
-    C_Timer.After(delay, function()
+    local function dispatchRequest()
         if not ODD.API.Forever:IsInGuild() then return end
 
         if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.NotifyPendingCreatorQuests then
@@ -398,7 +397,15 @@ function Sync:RequestMyQuestsSync(delaySeconds)
             ODD.Network.Queue:Enqueue(line, "GUILD")
             ODD:Debug("Emitido QREQ para comprobar misiones propias (%s)", payload)
         end
-    end)
+    end
+
+    local delay = tonumber(delaySeconds) or (math.random(35, 55) / 10)
+    if delay <= 0 then
+        dispatchRequest()
+    else
+        C_Timer.After(delay, dispatchRequest)
+    end
+    return true
 end
 
 -- Responde únicamente con las misiones (activas o completadas, sin límite 24h) cuyo creador sea requesterName
