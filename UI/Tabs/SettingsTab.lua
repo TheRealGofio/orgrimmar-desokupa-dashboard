@@ -264,7 +264,7 @@ function SettingsTab:Create(parent)
     CreateCheck("Silenciar efectos de sonido (kill de gnomo y logros)", "muteSounds", -246)
     CreateCheck("Silenciar avisos de error técnicos en el chat", "muteErrors", -270)
     CreateCheck("Silenciar avisos en el chat al reproducir sonidos del Soundboard", "muteSoundboardChat", -294)
-    CreateCheck("Activar Radar de Proximidad (alerta sonora al avistar gnomos)", "enableGnomeRadar", -318)
+    CreateCheck("Activar Radar de Proximidad (alerta sonora al avistar gnomos y némesis)", "enableGnomeRadar", -318)
 
     -- ========================================================
     -- BLOQUE 3: HUD FLOTANTE EN PANTALLA (ESTILO GRS)

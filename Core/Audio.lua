@@ -11,6 +11,8 @@ local SOUND_ACHIEVEMENT_MP3 = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Me
 local SOUND_ACHIEVEMENT_OGG = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\achievement.ogg"
 local SOUND_RADAR_MP3 = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\radar.mp3"
 local SOUND_RADAR_OGG = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\radar.ogg"
+local SOUND_NEMESIS_MP3 = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis.mp3"
+local SOUND_NEMESIS_OGG = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis.ogg"
 
 -- Rutas directas a los gritos de batalla nativos de Gnomo del cliente de WoW
 local GNOME_MALE_VOICES = {
@@ -31,11 +33,13 @@ local GNOME_FEMALE_VOICES = {
 -- 2840: Gnome Female Charge (Grito de guerra gnoma auténtica)
 -- 8458: PVP_THROUGH_QUEUE (trompeta de batalla PvP)
 -- 888:  UI_EPICLOOT_TOAST (fanfarria de botín/logro)
+-- 8959: RAID_WARNING (alerta genérica de aviso de banda para Némesis)
 local SOUNDKIT_IDS = {
     GNOME_MALE_CHARGE   = 2828,
     GNOME_FEMALE_CHARGE = 2840,
     PVP_KILL            = (SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE) or (SOUNDKIT and SOUNDKIT.IG_PVP_UPDATE) or 8458,
     ACHIEVEMENT         = (SOUNDKIT and SOUNDKIT.UI_EPICLOOT_TOAST) or (SOUNDKIT and SOUNDKIT.ACHIEVEMENT_UNLOCKED) or 888,
+    NEMESIS_ALERT       = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959,
 }
 
 -- Reproduce un sonido de archivo o sonido nativo
@@ -127,4 +131,9 @@ function Audio:PlayRadarAlertSound(sex)
     if not played then
         self:Play({ SOUND_RADAR_OGG, SOUND_RADAR_MP3 }, soundKitId)
     end
+end
+
+-- Sonido genérico de alerta al detectar un Némesis (de hermandad o no-gnomo) en el Radar
+function Audio:PlayNemesisAlertSound()
+    return self:Play({ SOUND_NEMESIS_OGG, SOUND_NEMESIS_MP3 }, SOUNDKIT_IDS.NEMESIS_ALERT)
 end

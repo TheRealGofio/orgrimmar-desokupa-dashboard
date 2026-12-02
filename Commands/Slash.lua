@@ -65,8 +65,13 @@ SlashCmdList["ODD"] = function(msg)
                 local warnMsg = string.format("|cFFFF8000[ODD]|r |cFFFF2020¡Nueva versión disponible!|r Tienes una versión desactualizada (|cFFFFD100v%s|r). Ya puedes descargar la nueva versión (|cFF00FF00v0.4.0-alpha|r) desde GitHub o WowUp.",
                     tostring(ODD.version))
                 DEFAULT_CHAT_FRAME:AddMessage(warnMsg)
+            elseif arg == "nemesis" then
+                ODD:Log("Simulando muerte ante jugador enemigo para probar [Añadir a Némesis]...")
+                if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.RecordNemesisKillOnPlayer then
+                    ODD.PvP.Tracker:RecordNemesisKillOnPlayer("Player-Test-Nem01", "Gankerman")
+                end
             else
-                ODD:Log("Comandos de simulación: /odd testmsg kill  |  /odd testmsg achieve  |  /odd testmsg update")
+                ODD:Log("Comandos de simulación: /odd testmsg kill  |  /odd testmsg achieve  |  /odd testmsg nemesis  |  /odd testmsg update")
             end
         elseif cmd == "sound" or cmd == "sonido" then
             if arg == "kill" then
@@ -75,6 +80,9 @@ SlashCmdList["ODD"] = function(msg)
             elseif arg == "achieve" or arg == "logro" then
                 ODD:Log("Reproduciendo sonido de Logro...")
                 if ODD.Audio and ODD.Audio.PlayAchievementSound then ODD.Audio:PlayAchievementSound() end
+            elseif arg == "nemesis" then
+                ODD:Log("Reproduciendo sonido genérico de Némesis (Radar)...")
+                if ODD.Audio and ODD.Audio.PlayNemesisAlertSound then ODD.Audio:PlayNemesisAlertSound() end
             elseif arg == "radar" or arg == "gnomo" or arg == "male" then
                 ODD:Log("Reproduciendo sonido de Gnomo Macho (Radar)...")
                 if ODD.Audio and ODD.Audio.PlayRadarAlertSound then ODD.Audio:PlayRadarAlertSound(2) end
@@ -82,7 +90,7 @@ SlashCmdList["ODD"] = function(msg)
                 ODD:Log("Reproduciendo sonido de Gnoma Hembra (Radar)...")
                 if ODD.Audio and ODD.Audio.PlayRadarAlertSound then ODD.Audio:PlayRadarAlertSound(3) end
             else
-                ODD:Log("Comandos de sonido: /odd sound kill | /odd sound achieve | /odd sound male | /odd sound female")
+                ODD:Log("Comandos de sonido: /odd sound kill | /odd sound achieve | /odd sound nemesis | /odd sound male | /odd sound female")
                 if ODD.Audio and ODD.Audio.PlayRadarAlertSound then ODD.Audio:PlayRadarAlertSound() end
             end
         elseif cmd == "sb" or cmd == "soundboard" then

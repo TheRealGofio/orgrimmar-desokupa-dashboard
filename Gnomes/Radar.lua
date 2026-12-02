@@ -202,15 +202,38 @@ local function GetAlertButton()
     alertButton:SetAttribute("type", "macro")
     alertButton:SetAttribute("type1", "macro")
 
+    -- Tooltip al pasar el ratón si es Némesis con motivo o detalles
+    alertButton:SetScript("OnEnter", function(self)
+        if self.nemInfo then
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(self.nemInfo.isGuild and "Némesis de Hermandad" or "Tu Némesis Personal", 1, 0.2, 0.2)
+            local gRec = self.nemInfo.guild
+            local pRec = self.nemInfo.personal
+            if gRec then
+                GameTooltip:AddLine(string.format("Reportado por: %s", gRec.reportedBy or "Compañero"), 1, 0.82, 0)
+                if gRec.note and gRec.note ~= "" then
+                    GameTooltip:AddLine(string.format("Info: %s", gRec.note), 1, 1, 1, true)
+                end
+            elseif pRec and pRec.note and pRec.note ~= "" then
+                GameTooltip:AddLine(string.format("Info: %s", pRec.note), 1, 1, 1, true)
+            end
+            GameTooltip:Show()
+        end
+    end)
+    alertButton:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
     alertButton:Hide()
     return alertButton
 end
 
--- Dispara la alerta sonora y visual al detectar un gnomo enemigo
-function Radar:TriggerAlert(guid, name, classFile, level, unitToken)
+-- Dispara la alerta sonora y visual al detectar un gnomo enemigo o un Némesis
+function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome)
     if not ODD.Database or not ODD.Database:GetSetting("enableGnomeRadar") then
         return
     end
+    if isGnome == nil then isGnome = true end
 
     local now = time()
     if guid and recentAlerts[guid] and (now - recentAlerts[guid]) < ALERT_COOLDOWN then
@@ -221,48 +244,60 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken)
         recentAlerts[guid] = now
     end
 
-    -- 1. Sonido de radar adaptado al género (Male / Female)
-    local unitSex = nil
-    if unitToken and UnitExists(unitToken) and type(UnitSex) == "function" then
-        local okSex, sVal = pcall(UnitSex, unitToken)
-        if okSex then unitSex = sVal end
+    local cleanName = name or (isGnome and "Gnomo desconocido" or "Enemigo")
+    local nemInfo = nil
+    if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.GetRadarNemesisInfo then
+        nemInfo = ODD.PvP.Tracker:GetRadarNemesisInfo(guid, cleanName)
     end
 
-    if ODD.Audio and ODD.Audio.PlayRadarAlertSound then
-        ODD.Audio:PlayRadarAlertSound(unitSex)
+    -- 1. Sonido de radar:
+    -- Némesis de hermandad (o némesis no-gnomo) usan sonido genérico; gnomos estándar mantienen voz de gnomo
+    if nemInfo and (nemInfo.isGuild or not isGnome) then
+        if ODD.Audio and ODD.Audio.PlayNemesisAlertSound then
+            ODD.Audio:PlayNemesisAlertSound()
+        end
+    else
+        local unitSex = nil
+        if unitToken and UnitExists(unitToken) and type(UnitSex) == "function" then
+            local okSex, sVal = pcall(UnitSex, unitToken)
+            if okSex then unitSex = sVal end
+        end
+        if ODD.Audio and ODD.Audio.PlayRadarAlertSound then
+            ODD.Audio:PlayRadarAlertSound(unitSex)
+        end
     end
 
     -- 2. Alerta visual interactiva
     local btn = GetAlertButton()
-    local cleanName = name or "Gnomo desconocido"
+    btn.nemInfo = nemInfo
     local colorHex = CLASS_COLORS[classFile] or "FFFFFFFF"
     local localizedClass = CLASS_LOCALIZED[classFile] or classFile or ""
 
     -- Cálculo del color de dificultad según el nivel (Gris, Verde, Amarillo, Naranja, Rojo)
     local diffHex, diffR, diffG, diffB = GetDifficultyColorHex(level)
 
-    -- Cabecera con el color de dificultad del nivel
-    btn.title:SetText(string.format("|c%s¡ALERTA RADAR: GNOMO DETECTADO!|r", diffHex))
-
-    -- Color del borde del marco acorde a la peligrosidad del gnomo
-    btn:SetBackdropBorderColor(diffR, diffG, diffB, 0.95)
+    -- Cabecera y borde según tipo de amenaza
+    if nemInfo and nemInfo.isGuild then
+        btn.title:SetText("|cFFFF2020¡RADAR: NÉMESIS DE HERMANDAD!|r")
+        btn:SetBackdropBorderColor(1.0, 0.15, 0.10, 0.98)
+    elseif nemInfo and nemInfo.isPersonal and not isGnome then
+        btn.title:SetText("|cFFFF2020¡RADAR: TU NÉMESIS!|r")
+        btn:SetBackdropBorderColor(1.0, 0.15, 0.10, 0.98)
+    else
+        btn.title:SetText(string.format("|c%s¡ALERTA RADAR: GNOMO DETECTADO!|r", diffHex))
+        btn:SetBackdropBorderColor(diffR, diffG, diffB, 0.95)
+    end
 
     -- Nombre con el color oficial de clase de WoW
     btn.nameFs:SetText(string.format("|c%s%s|r", colorHex, cleanName))
 
-    -- Comprobar si este gnomo es una Némesis registrada
-    local isNemesis = false
-    local charDB = ODD.Database:GetChar()
-    if charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis then
-        if guid and charDB.observations.pvp.nemesis[guid] then
-            isNemesis = true
-        end
-    end
-
     local lvlStr = (level and tostring(level) ~= "??") and string.format("Nivel %s", tostring(level)) or "Nivel ??"
     local levelColored = string.format("|c%s%s|r", diffHex, lvlStr)
 
-    if isNemesis then
+    if nemInfo and nemInfo.isGuild then
+        local rep = (nemInfo.guild and nemInfo.guild.reportedBy) or "Hermandad"
+        btn.subFs:SetText(string.format("|cFFFF8000[Por: %s]|r %s %s • |cFF00FF00Clic para target|r", rep, levelColored, localizedClass))
+    elseif nemInfo and nemInfo.isPersonal then
         btn.subFs:SetText(string.format("|cFFFF0000[¡TU NÉMESIS!]|r %s %s • |cFF00FF00Clic para target|r", levelColored, localizedClass))
     else
         btn.subFs:SetText(string.format("%s %s • |cFF00FF00Clic para target|r", levelColored, localizedClass))
@@ -270,9 +305,6 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken)
 
     -- Actualizar macro seguro para targetearlo con clic izquierdo
     if not InCombatLockdown() then
-        -- En WoW Forever los personajes tienen Nombre y Apellido.
-        -- Para que /targetexact y /target funcionen al 100%:
-        -- Extraemos el primer nombre (ej. 'Argemus') y el nombre completo.
         local firstName = cleanName:match("^(%S+)") or cleanName
         local macroLines = {
             "/cleartarget",
@@ -290,12 +322,11 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken)
         btn:SetAttribute("macrotext1", macroText)
     end
 
-    -- Actualizar modelo 3D del gnomo (PlayerModel)
+    -- Actualizar modelo 3D (PlayerModel)
     if btn.ModelView then
         btn.ModelView:ClearModel()
         local modelLoaded = false
 
-        -- Si tenemos el unitToken activo ("target", "mouseover", placa "nameplateN")
         if unitToken and UnitExists(unitToken) and type(btn.ModelView.SetUnit) == "function" then
             local okUnit = pcall(btn.ModelView.SetUnit, btn.ModelView, unitToken)
             if okUnit then
@@ -303,9 +334,8 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken)
             end
         end
 
-        -- Si no se pudo cargar por SetUnit (ej. ya salió de rango visual), usar fallback de modelo gnomo
-        if not modelLoaded and type(btn.ModelView.SetCreature) == "function" then
-            -- Fallback a criatura o modelo de gnomo
+        -- Fallback de modelo de gnomo solo si es gnomo
+        if not modelLoaded and isGnome and type(btn.ModelView.SetCreature) == "function" then
             pcall(btn.ModelView.SetCreature, btn.ModelView, 6593) -- Gnomo universal
         end
 
@@ -316,7 +346,15 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken)
     btn:Show()
 
     -- Mensaje de log discreto
-    ODD:Log("|cFFFF2020[RADAR]|r Gnomo detectado: %s (%s %s)", cleanName, lvlStr, classFile or "")
+    if nemInfo and nemInfo.isGuild then
+        local rep = (nemInfo.guild and nemInfo.guild.reportedBy) or "Hermandad"
+        local gNote = (nemInfo.guild and nemInfo.guild.note) and (" — " .. nemInfo.guild.note) or ""
+        ODD:Log("|cFFFF2020[RADAR NÉMESIS HERMANDAD]|r %s (%s %s) reportado por %s%s", cleanName, lvlStr, classFile or "", rep, gNote)
+    elseif nemInfo and nemInfo.isPersonal and not isGnome then
+        ODD:Log("|cFFFF2020[RADAR NÉMESIS]|r %s (%s %s) detectado cerca.", cleanName, lvlStr, classFile or "")
+    else
+        ODD:Log("|cFFFF2020[RADAR]|r Gnomo detectado: %s (%s %s)", cleanName, lvlStr, classFile or "")
+    end
 
     -- Auto-ocultar tras 7 segundos si el jugador no interactúa
     if hideTimer then

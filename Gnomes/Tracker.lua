@@ -620,7 +620,7 @@ function Tracker:AnnounceToGuild(killRecord, totalKills)
     end
 end
 
--- Escanea cualquier unidad visible o de placa para recordar gnomos en el entorno
+-- Escanea cualquier unidad visible o de placa para recordar gnomos y némesis en el entorno
 function Tracker:InspectUnit(token)
     if not token or type(token) ~= "string" or not UnitExists(token) or not UnitIsPlayer(token) then return end
     local guid = ODD.API.Forever:SanitizeGUID(UnitGUID(token))
@@ -643,10 +643,7 @@ function Tracker:InspectUnit(token)
     if isOther then
         otherRaceCache[guid] = { timestamp = time() }
         liveSeenGnomes[guid] = "other"
-        return
     end
-
-    if not isGnome then return end
 
     -- Asegurar que es de la facción enemiga (Alianza) y no está muerto para el radar
     local isEnemy = false
@@ -679,18 +676,30 @@ function Tracker:InspectUnit(token)
     local classFile = ODD.API.Forever:SanitizeText(rawClass)
     local level = ExtractUnitLevel(token)
 
-    targetGnomeCache[guid] = {
-        name = name or "Gnomo desconocido",
-        classFile = classFile,
-        level = level,
-        timestamp = time()
-    }
-    liveSeenGnomes[guid] = "gnome"
+    if isGnome then
+        targetGnomeCache[guid] = {
+            name = name or "Gnomo desconocido",
+            classFile = classFile,
+            level = level,
+            timestamp = time()
+        }
+        liveSeenGnomes[guid] = "gnome"
+    end
 
-    -- Disparar Radar de Proximidad si es un gnomo enemigo vivo en mundo abierto
+    -- Comprobar si es un Némesis activo (personal o de hermandad)
+    local nemInfo = nil
+    if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.GetRadarNemesisInfo then
+        nemInfo = ODD.PvP.Tracker:GetRadarNemesisInfo(guid, name)
+    end
+
+    if not isGnome and not nemInfo then
+        return
+    end
+
+    -- Disparar Radar de Proximidad si es un gnomo o némesis enemigo vivo en mundo abierto
     if isEnemy and not isDead and self:IsWorldPvP() then
         if ODD.Gnomes and ODD.Gnomes.Radar and ODD.Gnomes.Radar.TriggerAlert then
-            ODD.Gnomes.Radar:TriggerAlert(guid, name, classFile, level, token)
+            ODD.Gnomes.Radar:TriggerAlert(guid, name, classFile, level, token, isGnome)
         end
     end
 end

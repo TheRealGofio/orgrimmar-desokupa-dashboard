@@ -9,6 +9,26 @@ local seenMessages = {}
 local presenceList = {} -- miembros con ODD detectados online
 local versionWarned = false -- flag para alertar de versión desactualizada solo una vez por sesión
 local lastGossipTime = 0 -- control de frecuencia de réplica de caché global
+local lastNemGossipTime = 0 -- control de frecuencia de réplica de némesis de hermandad
+
+local function CleanNemField(val)
+    local s = tostring(val or "")
+    return s:gsub("[%c|\r\n]", " "):gsub("%^", " "):match("^%s*(.-)%s*$") or ""
+end
+
+local function TrimUTF8Bytes(str, maxBytes)
+    if not str or #str <= maxBytes then return str or "" end
+    local cut = maxBytes
+    while cut > 0 do
+        local b = string.byte(str, cut)
+        if b < 128 or b >= 192 then
+            if b >= 192 then cut = cut - 1 end
+            break
+        end
+        cut = cut - 1
+    end
+    return str:sub(1, math.max(0, cut))
+end
 
 -- Helper semántico para comparar versiones (ej: "0.3.10-alpha" vs "0.3.9-alpha")
 -- Devuelve 1 si verA > verB, -1 si verA < verB, 0 si son iguales
@@ -202,6 +222,70 @@ function Sync:BroadcastGossipCache(targetRequester)
     FlushBatch()
 end
 
+-- Emite un Némesis de Hermandad a través del canal addon sin exceder 250 bytes
+function Sync:BroadcastNemesis(entry, isSync, target)
+    if not entry or not entry.guid or not ODD.API.Forever:IsInGuild() then return end
+
+    local msgId = ODD.Network.Protocol:GenerateMsgId()
+    local tgt = target or "*"
+    local statusCode = (entry.status == "AVENGED") and "A" or "W"
+    local syncFlag = isSync and "1" or "0"
+
+    local baseFields = {
+        CleanNemField(entry.guid),
+        CleanNemField(entry.name),
+        CleanNemField(entry.class or "UNKNOWN"),
+        CleanNemField(entry.race or "Alianza"),
+        CleanNemField(entry.zone or "Mundo Abierto"),
+        CleanNemField(entry.reportedBy or "Compañero"),
+        statusCode,
+        tostring(tonumber(entry.updatedAt) or time()),
+        tostring(tonumber(entry.deathsTo) or 1),
+        tostring(tonumber(entry.killsOn) or 0),
+        CleanNemField(entry.avengedBy or ""),
+        syncFlag,
+    }
+
+    local noteStr = CleanNemField(entry.note or "")
+    local basePrefix = table.concat(baseFields, "^") .. "^"
+    local headerProbe = ODD.Network.Protocol:FormatLine("NEM", msgId, tgt, "RAW", basePrefix)
+    local maxNoteBytes = ODD.Network.Protocol.MAX_WIRE_BYTES - #headerProbe
+    if maxNoteBytes < 0 then maxNoteBytes = 0 end
+
+    if #noteStr > maxNoteBytes then
+        if maxNoteBytes >= 4 then
+            noteStr = TrimUTF8Bytes(noteStr, maxNoteBytes - 3) .. "..."
+        else
+            noteStr = ""
+        end
+    end
+
+    local payload = basePrefix .. noteStr
+    local line = ODD.Network.Protocol:FormatLine("NEM", msgId, tgt, "RAW", payload)
+    if #line <= ODD.Network.Protocol.MAX_WIRE_BYTES then
+        ODD.Network.Queue:Enqueue(line, "GUILD")
+        ODD:Debug("Emitido NEM (%s) isSync=%s (%d bytes)", entry.name or "?", syncFlag, #line)
+    end
+end
+
+-- Réplica Gossip de Némesis de Hermandad (activos o vengados recientemente, máx. 8 para no saturar el canal)
+function Sync:BroadcastGuildNemesisCache(targetRequester)
+    if not ODD.API.Forever:IsInGuild() then return end
+    if not ODD.PvP or not ODD.PvP.Tracker or not ODD.PvP.Tracker.GetGuildNemesisList then return end
+
+    local list = ODD.PvP.Tracker:GetGuildNemesisList("all")
+    local now = time()
+    local sent = 0
+    for i = 1, #list do
+        local item = list[i]
+        if item.status == "WANTED" or (now - (item.updatedAt or 0)) < 86400 then
+            self:BroadcastNemesis(item, true, targetRequester or "*")
+            sent = sent + 1
+            if sent >= 8 then break end
+        end
+    end
+end
+
 -- Emite anuncio de baja mortal a través del canal de addon silencioso
 function Sync:BroadcastKill(killRecord, totalKills)
     if not ODD.API.Forever:IsInGuild() then return end
@@ -339,6 +423,7 @@ function Sync:TriggerManualSync()
     -- Emitir también un barrido de nuestra caché a la hermandad
     C_Timer.After(0.5, function()
         Sync:BroadcastGossipCache("*")
+        Sync:BroadcastGuildNemesisCache("*")
     end)
 end
 
@@ -355,6 +440,9 @@ local function RefreshAllOpenTabs()
     end
     if ODD.UI.GnomometerTab and ODD.UI.GnomometerTab.Refresh then
         ODD.UI.GnomometerTab:Refresh()
+    end
+    if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
+        ODD.UI.PvPTab:Refresh()
     end
     if ODD.UI.HistoryTab and ODD.UI.HistoryTab.Refresh then
         ODD.UI.HistoryTab:Refresh()
@@ -494,6 +582,14 @@ function Sync:OnMessageReceived(text, channel, sender)
             end)
         end
 
+        -- 3. Réplica de Némesis de Hermandad activos (con control de tormentas >= 15s)
+        if (now - lastNemGossipTime) > 15 then
+            lastNemGossipTime = now
+            C_Timer.After(math.random(18, 35) / 10, function()
+                Sync:BroadcastGuildNemesisCache(senderName)
+            end)
+        end
+
     elseif parsed.type == "GOSSIP" then
         -- Recibido paquete con datos de compañeros de hermandad replicados por un par
         local globalDB = ODD.Database:GetGlobal()
@@ -563,6 +659,39 @@ function Sync:OnMessageReceived(text, channel, sender)
         local data = ODD.Network.Codec:Decode(parsed.codec, parsed.payload)
         if data and not ODD.Database:GetSetting("muteGuildAnnouncements") then
             Sync:DisplayAchievementInChat(data.p or senderName, data.pc or "WARRIOR", data.aid or "gnome_1", data.an or "Logro", data.pts or 10, data.t or time(), false)
+        end
+    elseif parsed.type == "NEM" then
+        if parsed.codec == "RAW" and parsed.payload and parsed.payload ~= "" then
+            local parts = {}
+            local startIdx = 1
+            while true do
+                local pos = parsed.payload:find("^", startIdx, true)
+                if not pos then
+                    table.insert(parts, parsed.payload:sub(startIdx))
+                    break
+                end
+                table.insert(parts, parsed.payload:sub(startIdx, pos - 1))
+                startIdx = pos + 1
+            end
+
+            if #parts >= 12 and ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.IngestGuildNemesis then
+                local entry = {
+                    guid = parts[1],
+                    name = parts[2],
+                    class = parts[3],
+                    race = parts[4],
+                    zone = parts[5],
+                    reportedBy = (parts[6] ~= "" and parts[6]) or senderName,
+                    status = (parts[7] == "A") and "AVENGED" or "WANTED",
+                    updatedAt = tonumber(parts[8]) or time(),
+                    deathsTo = tonumber(parts[9]) or 1,
+                    killsOn = tonumber(parts[10]) or 0,
+                    avengedBy = (parts[11] ~= "" and parts[11]) or nil,
+                    note = (parts[13] and parts[13] ~= "") and parts[13] or nil,
+                }
+                local isSync = (parts[12] == "1")
+                ODD.PvP.Tracker:IngestGuildNemesis(entry, senderName, isSync)
+            end
         end
     elseif parsed.type == "SB" then
         -- Mensaje de Soundboard: solo procesar si llega por canal de grupo o banda (ignorar hermandad)

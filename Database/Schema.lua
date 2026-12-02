@@ -33,6 +33,8 @@ Schema.DefaultGlobalDB = {
         lastSyncTimestamp = 0,
     },
     guildHistory = {}, -- historial colectivo de desahucios de hermandad (locales + remotos P2P, hasta 50 registros)
+    guildNemesis = {}, -- [enemyGUID] = { guid, name, class, race, zone, note, reportedBy, reportedClass, status, deathsTo, killsOn, avengedBy, firstReported, updatedAt, origin }
+    guildNemesisDismissed = {}, -- [enemyGUID] = timestamp de descarte local para evitar re-sincronizar antiguos
 }
 
 Schema.DefaultCharacterDB = {
@@ -54,7 +56,7 @@ Schema.DefaultCharacterDB = {
         },
         pvp = {
             matches = {},
-            nemesis = {}, -- [enemyGUID] = { name, class, race, deathsTo = number, killsOn = number, lastEncounter = timestamp, zone = string, status = "WANTED"|"AVENGED" }
+            nemesis = {}, -- [enemyGUID] = { name, class, race, deathsTo = number, killsOn = number, lastEncounter = timestamp, zone = string, status = "WANTED"|"AVENGED", note = string, sharedAt = timestamp }
         }
     }
 }

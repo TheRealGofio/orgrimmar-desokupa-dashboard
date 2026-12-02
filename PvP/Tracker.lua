@@ -10,6 +10,67 @@ local deathTicket = 0
 -- Constantes de límite de almacenamiento
 local MAX_NEMESIS_RECORDS = 50 -- Máximo 50 rivales en base de datos
 local AVENGED_TTL_SECONDS = 14 * 86400 -- 14 días para limpiar vengados inactivos
+local MAX_NOTE_BYTES = 110
+
+-- Caché en memoria de los últimos jugadores enemigos que te han matado en mundo abierto
+local recentKillers = {}
+
+local CLASS_COLORS = {
+    ["WARRIOR"]     = "FFC79C6E",
+    ["PALADIN"]     = "FFF58CBA",
+    ["HUNTER"]      = "FFABD473",
+    ["ROGUE"]       = "FFFFF569",
+    ["PRIEST"]      = "FFFFFFFF",
+    ["DEATHKNIGHT"] = "FFC41F3B",
+    ["SHAMAN"]      = "FF0070DE",
+    ["MAGE"]        = "FF69CCF0",
+    ["WARLOCK"]     = "FF9482C9",
+    ["MONK"]        = "FF00FF96",
+    ["DRUID"]       = "FFFF7D0A",
+    ["DEMONHUNTER"] = "FFA330C9",
+    ["EVOKER"]      = "FF33937F",
+}
+
+local function TrimUTF8Bytes(str, maxBytes)
+    if not str or #str <= maxBytes then return str or "" end
+    local cut = maxBytes
+    while cut > 0 do
+        local b = string.byte(str, cut)
+        if b < 128 or b >= 192 then
+            -- cut apunta al inicio de un char multibyte o ASCII completo
+            if b >= 192 then
+                -- retroceder 1 para no dejar un leading byte huérfano si no cabe completo
+                cut = cut - 1
+            end
+            break
+        end
+        cut = cut - 1
+    end
+    return str:sub(1, math.max(0, cut))
+end
+
+local function SanitizeNote(note)
+    if type(note) ~= "string" then return nil end
+    local clean = note:gsub("[%c|\r\n]", " "):gsub("%^", " "):gsub("%s+", " "):match("^%s*(.-)%s*$")
+    if not clean or clean == "" then return nil end
+    if #clean > MAX_NOTE_BYTES then
+        clean = TrimUTF8Bytes(clean, MAX_NOTE_BYTES)
+    end
+    return clean ~= "" and clean or nil
+end
+
+local function SanitizeLinkField(val)
+    local s = tostring(val or "")
+    return s:gsub("[:|^\r\n]", " "):match("^%s*(.-)%s*$") or ""
+end
+
+local function NormalizeMatchName(name)
+    if ODD.API and ODD.API.Forever and ODD.API.Forever.NormalizeName then
+        return ODD.API.Forever:NormalizeName(name)
+    end
+    if type(name) ~= "string" then return "" end
+    return name:gsub("%-.*$", ""):match("^%s*(.-)%s*$"):lower()
+end
 
 -- Consulta las estadísticas oficiales de PvP del jugador local
 function PvP:GetLocalStats()
@@ -78,14 +139,15 @@ function PvP:IsWorldPvP()
     return true
 end
 
--- Poda y limpieza automática de la tabla de Némesis
+-- Poda y limpieza automática de la tabla de Némesis (personal o de hermandad)
 local function PruneNemesisTable(nemTable)
     if not nemTable then return end
     local now = time()
 
     -- 1. Eliminar vengados que tengan más de 14 días sin actividad
     for guid, record in pairs(nemTable) do
-        if record.status == "AVENGED" and (now - (record.lastEncounter or 0)) > AVENGED_TTL_SECONDS then
+        local ts = record.lastEncounter or record.updatedAt or 0
+        if record.status == "AVENGED" and (now - ts) > AVENGED_TTL_SECONDS then
             nemTable[guid] = nil
         end
     end
@@ -99,15 +161,16 @@ local function PruneNemesisTable(nemTable)
     end
 
     if count > MAX_NEMESIS_RECORDS then
-        -- Ordenar: los candidatos a ser eliminados primero son vengados antiguos o con pocas muertes
         table.sort(list, function(a, b)
             if a.record.status ~= b.record.status then
                 return a.record.status == "AVENGED" -- Eliminar primero VENGADOS
             end
             if (a.record.deathsTo or 0) ~= (b.record.deathsTo or 0) then
-                return (a.record.deathsTo or 0) < (b.record.deathsTo or 0) -- Menos muertes primero
+                return (a.record.deathsTo or 0) < (b.record.deathsTo or 0)
             end
-            return (a.record.lastEncounter or 0) < (b.record.lastEncounter or 0) -- Más viejo primero
+            local tsA = a.record.lastEncounter or a.record.updatedAt or 0
+            local tsB = b.record.lastEncounter or b.record.updatedAt or 0
+            return tsA < tsB -- Más viejo primero
         end)
 
         local toRemove = count - MAX_NEMESIS_RECORDS
@@ -115,6 +178,66 @@ local function PruneNemesisTable(nemTable)
             nemTable[list[i].guid] = nil
         end
     end
+end
+
+local function ResolveKillerMetadata(killerGUID, fallbackName, fallbackClass, fallbackRace)
+    local enemyName = ODD.API.Forever:SanitizeText(fallbackName)
+    local enemyClass = ODD.API.Forever:SanitizeText(fallbackClass)
+    local enemyRace = ODD.API.Forever:SanitizeText(fallbackRace)
+
+    if killerGUID and type(GetPlayerInfoByGUID) == "function" then
+        local ok, _, classFile, locRace, engRace, _, pName = pcall(GetPlayerInfoByGUID, killerGUID)
+        if ok then
+            enemyClass = ODD.API.Forever:SanitizeText(classFile) or enemyClass
+            enemyRace = ODD.API.Forever:SanitizeText(engRace) or ODD.API.Forever:SanitizeText(locRace) or enemyRace
+            if not enemyName or enemyName == "" then
+                enemyName = ODD.API.Forever:SanitizeText(pName)
+            end
+        end
+    end
+
+    return enemyName or "Enemigo de la Alianza", enemyClass or "UNKNOWN", enemyRace or "Alianza"
+end
+
+local function BuildNemesisAddLink(guid, name, classFile, race, zone, labelText)
+    return string.format("|cFF00FFCC|Hitem:ODDNEMADD:%s:%s:%s:%s:%s|h[%s]|h|r",
+        SanitizeLinkField(guid),
+        SanitizeLinkField(name),
+        SanitizeLinkField(classFile or "UNKNOWN"),
+        SanitizeLinkField(race or "Alianza"),
+        SanitizeLinkField(zone or "Mundo Abierto"),
+        labelText or "Añadir a Némesis"
+    )
+end
+
+local function FilterAndSortNemesis(nemTable, filter, preferUpdatedAt)
+    filter = filter or "all"
+    local list = {}
+    if not nemTable then return list end
+
+    for _, nem in pairs(nemTable) do
+        if filter == "all" then
+            table.insert(list, nem)
+        elseif filter == "wanted" and nem.status == "WANTED" then
+            table.insert(list, nem)
+        elseif filter == "avenged" and nem.status == "AVENGED" then
+            table.insert(list, nem)
+        end
+    end
+
+    table.sort(list, function(a, b)
+        if a.status ~= b.status then
+            return a.status == "WANTED"
+        end
+        if not preferUpdatedAt and (a.deathsTo or 0) ~= (b.deathsTo or 0) then
+            return (a.deathsTo or 0) > (b.deathsTo or 0)
+        end
+        local tsA = preferUpdatedAt and (a.updatedAt or a.lastEncounter or 0) or (a.lastEncounter or a.updatedAt or 0)
+        local tsB = preferUpdatedAt and (b.updatedAt or b.lastEncounter or 0) or (b.lastEncounter or b.updatedAt or 0)
+        return tsA > tsB
+    end)
+
+    return list
 end
 
 -- Extrae los datos del enemigo que asestó el killing blow según C_DeathRecap
@@ -174,102 +297,340 @@ local function ProcessDeathRecap(ticket, diedAt, attempt)
         return
     end
 
-    if not killer or not killer.guid:find("^Player%-") then
+    if not killer or not killer.guid:find("^Player%-") or killer.guid == playerGUID then
         return
     end
 
     PvP:RecordNemesisKillOnPlayer(killer.guid, killer.name)
 end
 
--- Registra cuando un enemigo te mata
-function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
-    local charDB = ODD.Database:GetChar()
-    if not charDB or not charDB.observations or not charDB.observations.pvp then return end
-
-    charDB.observations.pvp.nemesis = charDB.observations.pvp.nemesis or {}
-    local nemTable = charDB.observations.pvp.nemesis
-
-    local enemyName = killerName
-    local enemyClass = nil
-    local enemyRace = nil
-
-    -- Intentar resolver raza, clase y nombre por GetPlayerInfoByGUID
-    if type(GetPlayerInfoByGUID) == "function" then
-        local ok, _, classFile, locRace, engRace, _, pName = pcall(GetPlayerInfoByGUID, killerGUID)
-        if ok then
-            enemyClass = ODD.API.Forever:SanitizeText(classFile)
-            enemyRace = ODD.API.Forever:SanitizeText(engRace) or ODD.API.Forever:SanitizeText(locRace)
-            if not enemyName or enemyName == "" then
-                enemyName = ODD.API.Forever:SanitizeText(pName)
-            end
-        end
-    end
-
-    enemyName = enemyName or "Enemigo de la Alianza"
-
-    local record = nemTable[killerGUID] or {
-        guid = killerGUID,
-        name = enemyName,
-        class = enemyClass or "UNKNOWN",
-        race = enemyRace or "UNKNOWN",
-        deathsTo = 0,
-        killsOn = 0,
-        firstEncounter = time(),
-        lastEncounter = time(),
-        zone = GetZoneText() or "Mundo Abierto",
-        status = "WANTED",
-    }
-
-    record.name = enemyName
-    record.class = enemyClass or record.class
-    record.race = enemyRace or record.race
-    record.deathsTo = (record.deathsTo or 0) + 1
-    record.lastEncounter = time()
-    record.zone = GetZoneText() or record.zone
-    record.status = "WANTED"
-
-    nemTable[killerGUID] = record
-    PruneNemesisTable(nemTable)
-    _G["ODDCharacterDB"] = charDB
-
-    ODD:Log("|cFFFF0000[NÉMESIS]|r ¡Caíste ante |cFFFFD100%s|r (%s)! Marcado como Objetivo Prioritario.", 
-        record.name, record.race or "Alianza")
-
-    if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
+-- Helper local para refrescar PvPTab de forma segura
+local function RefreshPvPUI()
+    if ODD.UI and ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
         ODD.UI.PvPTab:Refresh()
     end
 end
 
--- Registra cuando te vengas y abates a un enemigo de la lista de Némesis
-function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace)
-    -- Regla estricta: Las venganzas de Némesis solo computan en Mundo Abierto (no en BGs ni estancias)
-    if not self:IsWorldPvP() then return end
+-- Registra la muerte del jugador por otro jugador enemigo:
+-- si ya era némesis, suma muerte; siempre muestra enlace interactivo en chat para añadir/editar info
+function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
+    if not killerGUID or killerGUID == "" then return end
 
     local charDB = ODD.Database:GetChar()
-    if not charDB or not charDB.observations or not charDB.observations.pvp then return end
+    local nemTable = (charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis)
+    local enemyName, enemyClass, enemyRace = ResolveKillerMetadata(killerGUID, killerName)
+    local zone = GetZoneText() or "Mundo Abierto"
+    local now = time()
 
-    local nemTable = charDB.observations.pvp.nemesis
-    if not nemTable or not nemTable[victimGUID] then return end
+    -- Guardar en caché temporal de sesión para el flujo de [Añadir a Némesis]
+    local prevCached = recentKillers[killerGUID]
+    recentKillers[killerGUID] = {
+        guid = killerGUID,
+        name = enemyName,
+        class = enemyClass,
+        race = enemyRace,
+        zone = zone,
+        timestamp = now,
+        deathsCount = (prevCached and prevCached.deathsCount or 0) + 1,
+    }
 
-    local record = nemTable[victimGUID]
-    record.killsOn = (record.killsOn or 0) + 1
-    record.lastEncounter = time()
-    record.zone = GetZoneText() or record.zone
+    local cColor = CLASS_COLORS[enemyClass] or "FFFF4444"
+    local nameColored = string.format("|c%s%s|r", cColor, enemyName)
 
-    -- Si lo has matado al menos tantas veces como te ha matado, queda vengado
-    if record.killsOn >= record.deathsTo then
-        record.status = "AVENGED"
-        ODD:Log("|cFF00FF00[¡VENGANZA CUMPLIDA!]|r Has eliminado a tu némesis |cFFFFD100%s|r (Marcador: %d - %d).", 
-            record.name or victimName or "Enemigo", record.killsOn, record.deathsTo)
+    if nemTable and nemTable[killerGUID] then
+        local record = nemTable[killerGUID]
+        record.name = enemyName
+        record.class = (enemyClass ~= "UNKNOWN") and enemyClass or record.class
+        record.race = (enemyRace ~= "Alianza") and enemyRace or record.race
+        record.deathsTo = (record.deathsTo or 0) + 1
+        record.lastEncounter = now
+        record.zone = zone
+        record.status = "WANTED"
+        _G["ODDCharacterDB"] = charDB
+        RefreshPvPUI()
+
+        local editLink = BuildNemesisAddLink(killerGUID, enemyName, record.class, record.race, zone, "Editar info / Compartir")
+        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r Tu némesis %s te ha matado en |cFFFFFFFF%s|r (%d-%d). %s",
+            nameColored, zone, record.deathsTo, record.killsOn or 0, editLink))
     else
-        ODD:Log("|cFFFFD100[REPRESALIA]|r Has abatido a tu némesis %s. Te faltan %d bajas para saldar la deuda.", 
-            record.name or victimName or "Enemigo", record.deathsTo - record.killsOn)
+        local addLink = BuildNemesisAddLink(killerGUID, enemyName, enemyClass, enemyRace, zone, "Añadir a Némesis")
+        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r %s te ha matado en |cFFFFFFFF%s|r. %s",
+            nameColored, zone, addLink))
+    end
+end
+
+function PvP:GetRecentKiller(guid)
+    return guid and recentKillers[guid] or nil
+end
+
+function PvP:GetPersonalNemesis(guid)
+    local charDB = ODD.Database:GetChar()
+    local nemTable = charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis
+    return (nemTable and guid) and nemTable[guid] or nil
+end
+
+function PvP:GetGuildNemesis(guid)
+    local globalDB = ODD.Database:GetGlobal()
+    local guildNem = globalDB and globalDB.guildNemesis
+    return (guildNem and guid) and guildNem[guid] or nil
+end
+
+-- Añade o actualiza un enemigo en la lista personal de Némesis (con nota de lo que hizo)
+function PvP:AddOrUpdatePersonalNemesis(info)
+    if not info or not info.guid or info.guid == "" then return nil end
+
+    local charDB = ODD.Database:GetChar()
+    if not charDB or not charDB.observations or not charDB.observations.pvp then return nil end
+
+    charDB.observations.pvp.nemesis = charDB.observations.pvp.nemesis or {}
+    local nemTable = charDB.observations.pvp.nemesis
+    local guid = info.guid
+    local now = time()
+
+    local cached = recentKillers[guid]
+    local enemyName, enemyClass, enemyRace = ResolveKillerMetadata(
+        guid,
+        info.name or (cached and cached.name),
+        info.class or (cached and cached.class),
+        info.race or (cached and cached.race)
+    )
+    local zone = ODD.API.Forever:SanitizeText(info.zone) or (cached and cached.zone) or GetZoneText() or "Mundo Abierto"
+    local cleanNote = SanitizeNote(info.note)
+
+    local existing = nemTable[guid]
+    if existing then
+        existing.name = enemyName
+        existing.class = (enemyClass ~= "UNKNOWN") and enemyClass or existing.class
+        existing.race = (enemyRace ~= "Alianza") and enemyRace or existing.race
+        existing.zone = zone
+        existing.lastEncounter = now
+        if info.note ~= nil then
+            existing.note = cleanNote
+        end
+        if info.incrementDeath then
+            existing.deathsTo = (existing.deathsTo or 0) + 1
+            existing.status = "WANTED"
+        end
+    else
+        local initialDeaths = tonumber(info.deathsTo) or (cached and cached.deathsCount) or 1
+        nemTable[guid] = {
+            guid = guid,
+            name = enemyName,
+            class = enemyClass,
+            race = enemyRace,
+            deathsTo = initialDeaths,
+            killsOn = 0,
+            firstEncounter = now,
+            lastEncounter = now,
+            zone = zone,
+            status = "WANTED",
+            note = cleanNote,
+        }
     end
 
+    PruneNemesisTable(nemTable)
     _G["ODDCharacterDB"] = charDB
+    RefreshPvPUI()
 
-    if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
-        ODD.UI.PvPTab:Refresh()
+    ODD:Log("|cFFFF0000[NÉMESIS]|r |cFFFFD100%s|r guardado en tu lista de Némesis%s.",
+        enemyName, cleanNote and (" (Nota: " .. cleanNote .. ")") or "")
+
+    return nemTable[guid]
+end
+
+-- Comparte un némesis con la hermandad (almacena en ODDDB.guildNemesis y envía por canal P2P)
+function PvP:ShareNemesisToGuild(guid, noteOverride, fallbackInfo)
+    if not guid or guid == "" then return nil end
+
+    local globalDB = ODD.Database:GetGlobal()
+    if not globalDB then return nil end
+    globalDB.guildNemesis = globalDB.guildNemesis or {}
+    globalDB.guildNemesisDismissed = globalDB.guildNemesisDismissed or {}
+
+    local personal = self:GetPersonalNemesis(guid)
+    local cached = recentKillers[guid]
+    local base = personal or fallbackInfo or cached
+    if not base then return nil end
+
+    local pInfo = ODD.API.Forever:GetPlayerInfo()
+    local myName = pInfo.name or UnitName("player") or "Compañero"
+    local myClass = pInfo.className or select(2, UnitClass("player")) or "WARRIOR"
+    local now = time()
+
+    local note = (noteOverride ~= nil) and SanitizeNote(noteOverride) or SanitizeNote(base.note)
+    if personal and noteOverride ~= nil then
+        personal.note = note
+        personal.sharedAt = now
+        local charDB = ODD.Database:GetChar()
+        if charDB then _G["ODDCharacterDB"] = charDB end
+    end
+
+    local enemyName, enemyClass, enemyRace = ResolveKillerMetadata(guid, base.name, base.class, base.race)
+    local existingGuild = globalDB.guildNemesis[guid]
+
+    local entry = {
+        guid = guid,
+        name = enemyName,
+        class = enemyClass,
+        race = enemyRace,
+        zone = ODD.API.Forever:SanitizeText(base.zone) or GetZoneText() or "Mundo Abierto",
+        note = note,
+        reportedBy = myName,
+        reportedClass = myClass,
+        status = (base.status == "AVENGED") and "AVENGED" or "WANTED",
+        deathsTo = tonumber(base.deathsTo) or 1,
+        killsOn = tonumber(base.killsOn) or 0,
+        avengedBy = base.avengedBy,
+        firstReported = (existingGuild and existingGuild.firstReported) or now,
+        updatedAt = now,
+        lastEncounter = now,
+        origin = "Observado localmente",
+    }
+
+    globalDB.guildNemesis[guid] = entry
+    globalDB.guildNemesisDismissed[guid] = nil
+    PruneNemesisTable(globalDB.guildNemesis)
+    _G["ODDDB"] = globalDB
+    RefreshPvPUI()
+
+    if ODD.API.Forever:IsInGuild() then
+        if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastNemesis then
+            ODD.Network.Sync:BroadcastNemesis(entry, false)
+        end
+        ODD:Log("|cFF00FFCC[NÉMESIS HERMANDAD]|r Has compartido a |cFFFFD100%s|r con la hermandad.", entry.name)
+    else
+        ODD:Log("|cFF00FFCC[NÉMESIS]|r Guardado en la lista compartida local (no estás en hermandad para emitirlo).")
+    end
+
+    return entry
+end
+
+-- Ingresa un némesis recibido de un compañero de hermandad vía P2P
+function PvP:IngestGuildNemesis(entry, senderName, isSync)
+    if not entry or not entry.guid or entry.guid == "" then return end
+
+    local globalDB = ODD.Database:GetGlobal()
+    if not globalDB then return end
+    globalDB.guildNemesis = globalDB.guildNemesis or {}
+    globalDB.guildNemesisDismissed = globalDB.guildNemesisDismissed or {}
+
+    local incomingTs = tonumber(entry.updatedAt) or time()
+    local dismissedAt = tonumber(globalDB.guildNemesisDismissed[entry.guid]) or 0
+    if dismissedAt >= incomingTs then
+        return
+    end
+
+    local existing = globalDB.guildNemesis[entry.guid]
+    if existing and (existing.updatedAt or 0) > incomingTs then
+        return
+    end
+
+    local reporter = ODD.API.Forever:SanitizeText(entry.reportedBy) or senderName or "Compañero"
+    local cleanNote = SanitizeNote(entry.note)
+    local enemyName = ODD.API.Forever:SanitizeText(entry.name) or "Enemigo"
+    local enemyClass = ODD.API.Forever:SanitizeText(entry.class) or "UNKNOWN"
+    local enemyRace = ODD.API.Forever:SanitizeText(entry.race) or "Alianza"
+    local zone = ODD.API.Forever:SanitizeText(entry.zone) or "Mundo Abierto"
+    local status = (entry.status == "AVENGED") and "AVENGED" or "WANTED"
+
+    globalDB.guildNemesis[entry.guid] = {
+        guid = entry.guid,
+        name = enemyName,
+        class = enemyClass,
+        race = enemyRace,
+        zone = zone,
+        note = cleanNote or (existing and existing.note),
+        reportedBy = reporter,
+        reportedClass = ODD.API.Forever:SanitizeText(entry.reportedClass) or (existing and existing.reportedClass) or "WARRIOR",
+        status = status,
+        deathsTo = math.max(tonumber(entry.deathsTo) or 1, existing and existing.deathsTo or 1),
+        killsOn = math.max(tonumber(entry.killsOn) or 0, existing and existing.killsOn or 0),
+        avengedBy = ODD.API.Forever:SanitizeText(entry.avengedBy) or (existing and existing.avengedBy),
+        firstReported = (existing and existing.firstReported) or incomingTs,
+        updatedAt = incomingTs,
+        lastEncounter = incomingTs,
+        origin = string.format("Declarado por %s", reporter),
+    }
+
+    PruneNemesisTable(globalDB.guildNemesis)
+    _G["ODDDB"] = globalDB
+    RefreshPvPUI()
+
+    if not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
+        local cColor = CLASS_COLORS[enemyClass] or "FFFF4444"
+        local enemyColored = string.format("|c%s%s|r", cColor, enemyName)
+        if status == "AVENGED" then
+            ODD:Log("|cFF00FF00[NÉMESIS HERMANDAD]|r |cFFFFD100%s|r ha abatido al némesis %s.",
+                entry.avengedBy or senderName or "Un compañero", enemyColored)
+        else
+            local viewLink = string.format("|cFF00FFCC|Hitem:ODDNEMVIEW:%s|h[Ver info]|h|r", SanitizeLinkField(entry.guid))
+            local noteHint = cleanNote and string.format(" — \"%s\"", cleanNote) or ""
+            DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r |cFFFFD100%s|r compartió un Némesis de Hermandad: %s en |cFFFFFFFF%s|r%s %s",
+                reporter, enemyColored, zone, noteHint, viewLink))
+        end
+    end
+end
+
+-- Registra cuando te vengas y abates a un enemigo de la lista de Némesis (personal y/o hermandad)
+function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace)
+    -- Regla estricta: Las venganzas de Némesis solo computan en Mundo Abierto (no en BGs ni estancias)
+    if not self:IsWorldPvP() or not victimGUID then return end
+
+    local changed = false
+    local zone = GetZoneText() or "Mundo Abierto"
+    local now = time()
+
+    -- 1. Comprobar Némesis personal
+    local charDB = ODD.Database:GetChar()
+    local nemTable = charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis
+    if nemTable and nemTable[victimGUID] then
+        local record = nemTable[victimGUID]
+        record.killsOn = (record.killsOn or 0) + 1
+        record.lastEncounter = now
+        record.zone = zone
+
+        if record.killsOn >= (record.deathsTo or 1) then
+            record.status = "AVENGED"
+            ODD:Log("|cFF00FF00[¡VENGANZA CUMPLIDA!]|r Has eliminado a tu némesis |cFFFFD100%s|r (Marcador: %d - %d).",
+                record.name or victimName or "Enemigo", record.killsOn, record.deathsTo or 1)
+        else
+            ODD:Log("|cFFFFD100[REPRESALIA]|r Has abatido a tu némesis %s. Te faltan %d bajas para saldar la deuda.",
+                record.name or victimName or "Enemigo", (record.deathsTo or 1) - record.killsOn)
+        end
+        _G["ODDCharacterDB"] = charDB
+        changed = true
+    end
+
+    -- 2. Comprobar Némesis de Hermandad
+    local globalDB = ODD.Database:GetGlobal()
+    local guildNem = globalDB and globalDB.guildNemesis
+    if guildNem and guildNem[victimGUID] then
+        local gRecord = guildNem[victimGUID]
+        if gRecord.status ~= "AVENGED" then
+            local pInfo = ODD.API.Forever:GetPlayerInfo()
+            local myName = pInfo.name or UnitName("player") or "Compañero"
+            gRecord.killsOn = (gRecord.killsOn or 0) + 1
+            gRecord.status = "AVENGED"
+            gRecord.avengedBy = myName
+            gRecord.lastEncounter = now
+            gRecord.updatedAt = now
+            gRecord.zone = zone
+            _G["ODDDB"] = globalDB
+            changed = true
+
+            ODD:Log("|cFF00FF00[¡NÉMESIS DE HERMANDAD ABATIDO!]|r Has eliminado al objetivo de hermandad |cFFFFD100%s|r.",
+                gRecord.name or victimName or "Enemigo")
+
+            if ODD.API.Forever:IsInGuild() and not ODD.Database:GetSetting("muteGuildAnnouncements") then
+                if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastNemesis then
+                    ODD.Network.Sync:BroadcastNemesis(gRecord, false)
+                end
+            end
+        end
+    end
+
+    if changed then
+        RefreshPvPUI()
     end
 end
 
@@ -279,13 +640,22 @@ function PvP:RemoveNemesis(guid)
     if charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis then
         charDB.observations.pvp.nemesis[guid] = nil
         _G["ODDCharacterDB"] = charDB
-        if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
-            ODD.UI.PvPTab:Refresh()
-        end
+        RefreshPvPUI()
     end
 end
 
--- Limpia todos los némesis (limpieza total)
+function PvP:RemoveGuildNemesis(guid)
+    local globalDB = ODD.Database:GetGlobal()
+    if globalDB and globalDB.guildNemesis then
+        globalDB.guildNemesis[guid] = nil
+        globalDB.guildNemesisDismissed = globalDB.guildNemesisDismissed or {}
+        globalDB.guildNemesisDismissed[guid] = time()
+        _G["ODDDB"] = globalDB
+        RefreshPvPUI()
+    end
+end
+
+-- Limpia todos los némesis personales
 function PvP:ClearAllNemesis()
     local charDB = ODD.Database:GetChar()
     if charDB and charDB.observations and charDB.observations.pvp then
@@ -296,9 +666,24 @@ function PvP:ClearAllNemesis()
         charDB.observations.pvp.nemesis = {}
         _G["ODDCharacterDB"] = charDB
         ODD:Log("Se han eliminado todos los rivales (%d) de tu lista de Némesis.", count)
-        if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
-            ODD.UI.PvPTab:Refresh()
+        RefreshPvPUI()
+    end
+end
+
+function PvP:ClearAllGuildNemesis()
+    local globalDB = ODD.Database:GetGlobal()
+    if globalDB and globalDB.guildNemesis then
+        local count = 0
+        globalDB.guildNemesisDismissed = globalDB.guildNemesisDismissed or {}
+        local now = time()
+        for guid in pairs(globalDB.guildNemesis) do
+            count = count + 1
+            globalDB.guildNemesisDismissed[guid] = now
         end
+        globalDB.guildNemesis = {}
+        _G["ODDDB"] = globalDB
+        ODD:Log("Se han limpiado %d Némesis de Hermandad de tu vista local.", count)
+        RefreshPvPUI()
     end
 end
 
@@ -315,42 +700,79 @@ function PvP:ClearAvengedNemesis()
         end
         _G["ODDCharacterDB"] = charDB
         ODD:Log("Se han limpiado %d objetivos vengados de tu lista de Némesis.", removed)
-        if ODD.UI.PvPTab and ODD.UI.PvPTab.Refresh then
-            ODD.UI.PvPTab:Refresh()
-        end
+        RefreshPvPUI()
     end
 end
 
--- Obtiene la lista filtrada y ordenada de Némesis
+function PvP:ClearAvengedGuildNemesis()
+    local globalDB = ODD.Database:GetGlobal()
+    if globalDB and globalDB.guildNemesis then
+        local removed = 0
+        globalDB.guildNemesisDismissed = globalDB.guildNemesisDismissed or {}
+        local now = time()
+        for guid, r in pairs(globalDB.guildNemesis) do
+            if r.status == "AVENGED" then
+                globalDB.guildNemesis[guid] = nil
+                globalDB.guildNemesisDismissed[guid] = now
+                removed = removed + 1
+            end
+        end
+        _G["ODDDB"] = globalDB
+        ODD:Log("Se han limpiado %d objetivos vengados de la lista de Hermandad.", removed)
+        RefreshPvPUI()
+    end
+end
+
+-- Obtiene la lista filtrada y ordenada de Némesis personales
 function PvP:GetNemesisList(filter)
-    filter = filter or "all" -- "all", "wanted", "avenged"
     local charDB = ODD.Database:GetChar()
     local nemTable = (charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis) or {}
-    local list = {}
+    return FilterAndSortNemesis(nemTable, filter, false)
+end
 
-    for guid, nem in pairs(nemTable) do
-        if filter == "all" then
-            table.insert(list, nem)
-        elseif filter == "wanted" and nem.status == "WANTED" then
-            table.insert(list, nem)
-        elseif filter == "avenged" and nem.status == "AVENGED" then
-            table.insert(list, nem)
+-- Obtiene la lista filtrada y ordenada de Némesis de Hermandad
+function PvP:GetGuildNemesisList(filter)
+    local globalDB = ODD.Database:GetGlobal()
+    local nemTable = (globalDB and globalDB.guildNemesis) or {}
+    return FilterAndSortNemesis(nemTable, filter, true)
+end
+
+-- Consulta si una unidad detectada por el Radar corresponde a un Némesis activo (personal y/o de hermandad)
+local function FindActiveNemesisMatch(nemTable, guid, normName)
+    if not nemTable then return nil end
+    if guid and nemTable[guid] and nemTable[guid].status ~= "AVENGED" then
+        return nemTable[guid]
+    end
+    if normName and normName ~= "" then
+        for _, r in pairs(nemTable) do
+            if r.status ~= "AVENGED" and NormalizeMatchName(r.name) == normName then
+                return r
+            end
         end
     end
+    return nil
+end
 
-    table.sort(list, function(a, b)
-        -- Primero los que siguen en búsqueda ("WANTED")
-        if a.status ~= b.status then
-            return a.status == "WANTED"
-        end
-        -- Luego los que más veces te han matado
-        if (a.deathsTo or 0) ~= (b.deathsTo or 0) then
-            return (a.deathsTo or 0) > (b.deathsTo or 0)
-        end
-        return (a.lastEncounter or 0) > (b.lastEncounter or 0)
-    end)
+function PvP:GetRadarNemesisInfo(guid, name)
+    local normName = NormalizeMatchName(name)
+    local charDB = ODD.Database:GetChar()
+    local personalTable = charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis
+    local globalDB = ODD.Database:GetGlobal()
+    local guildTable = globalDB and globalDB.guildNemesis
 
-    return list
+    local personalMatch = FindActiveNemesisMatch(personalTable, guid, normName)
+    local guildMatch = FindActiveNemesisMatch(guildTable, guid, normName)
+
+    if not personalMatch and not guildMatch then
+        return nil
+    end
+
+    return {
+        isPersonal = (personalMatch ~= nil),
+        isGuild = (guildMatch ~= nil),
+        personal = personalMatch,
+        guild = guildMatch,
+    }
 end
 
 -- ========================================================

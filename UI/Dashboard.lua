@@ -337,11 +337,25 @@ function ODD.UI:Initialize()
         ODD.UI.ItemRefHooked = true
         hooksecurefunc("SetItemRef", function(link, text, button)
             if not link then return end
-            local linkType, id, medalId, points, playerName, timestamp, curProg, maxGoal = strsplit(":", link)
-            if linkType == "item" and id == "ODDACH" then
+            local linkType, id, a1, a2, a3, a4, a5, a6 = strsplit(":", link)
+            if linkType ~= "item" then return end
+
+            if id == "ODDACH" then
                 -- Clic en enlace de logro interactivo: |Hitem:ODDACH:medalId:points:playerName:timestamp:curProg:maxGoal|h
                 if ODD.UI and ODD.UI.AchievementModal and ODD.UI.AchievementModal.Show then
-                    ODD.UI.AchievementModal:Show(medalId, playerName, tonumber(timestamp), tonumber(points), tonumber(curProg), tonumber(maxGoal))
+                    ODD.UI.AchievementModal:Show(a1, a2, tonumber(a3), tonumber(a4), tonumber(a5), tonumber(a6))
+                end
+            elseif id == "ODDNEMADD" then
+                if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
+                -- Clic en enlace [Añadir a Némesis]: |Hitem:ODDNEMADD:guid:name:class:race:zone|h
+                if ODD.UI and ODD.UI.NemesisModal and ODD.UI.NemesisModal.ShowAdd then
+                    ODD.UI.NemesisModal:ShowAdd(a1, a2, a3, a4, a5)
+                end
+            elseif id == "ODDNEMVIEW" then
+                if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
+                -- Clic en enlace [Ver info] de Némesis de Hermandad: |Hitem:ODDNEMVIEW:guid|h
+                if ODD.UI and ODD.UI.NemesisModal and ODD.UI.NemesisModal.ShowGuildView then
+                    ODD.UI.NemesisModal:ShowGuildView(a1)
                 end
             end
         end)

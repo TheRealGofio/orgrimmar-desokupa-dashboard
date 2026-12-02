@@ -53,6 +53,7 @@ Network\Sync.lua
 # Comandos e Interfaz
 UI\Toast.lua
 UI\AchievementModal.lua
+UI\NemesisModal.lua
 UI\SoundboardModal.lua
 UI\Components.lua
 UI\HUD.lua
