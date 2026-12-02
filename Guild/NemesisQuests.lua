@@ -69,39 +69,18 @@ local function IsSamePerson(nameA, nameB)
     return NormalizeMatchName(nameA) == NormalizeMatchName(nameB)
 end
 
-local function IsGuildMasterName(playerName, isLocalPlayer)
-    if isLocalPlayer and type(IsGuildLeader) == "function" and IsGuildLeader() then
-        return true
-    end
-    if not playerName or playerName == "" then return false end
-    local members = (ODD.API and ODD.API.Guild and ODD.API.Guild.GetMembers and ODD.API.Guild:GetMembers())
-        or (ODD.Guild and ODD.Guild.Roster and ODD.Guild.Roster.GetCachedMembers and ODD.Guild.Roster:GetCachedMembers())
-    if members then
-        for _, m in ipairs(members) do
-            if m.rankIndex == 0 and IsSamePerson(m.name, playerName) then
-                return true
-            end
-        end
-    end
-    return false
-end
-
 function NemesisQuests:CanLocalPlayerCancelGlobally(questOrId)
     local q = type(questOrId) == "string" and self:GetQuestByID(questOrId) or questOrId
-    if not q then return false end
+    if not q or not q.createdBy then return false end
     local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
-    if IsSamePerson(myName, q.createdBy) then
-        return true
-    end
-    return IsGuildMasterName(myName, true)
+    return IsSamePerson(myName, q.createdBy)
 end
 
 local function CanActorCancelGlobally(actorName, questRecord)
-    if not actorName or actorName == "" then return false end
-    if questRecord and questRecord.createdBy and IsSamePerson(actorName, questRecord.createdBy) then
-        return true
+    if not actorName or actorName == "" or not questRecord or not questRecord.createdBy then
+        return false
     end
-    return IsGuildMasterName(actorName, false)
+    return IsSamePerson(actorName, questRecord.createdBy)
 end
 
 local function RefreshUI()
