@@ -4,6 +4,46 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.1.0] - 2026-12-02
+
+### Español
+
+#### Némesis Interactivos y Lista Compartida de Hermandad
+- Al caer ante un jugador enemigo aparece el enlace interactivo `[Añadir a Némesis]` en el chat para registrar detalles de lo ocurrido y consultarlos posteriormente desde la lista.
+- Nueva lista compartida de Némesis de hermandad con sincronización automática entre miembros conectados que usen el addon.
+- Tracking automático de los Némesis de hermandad en el **Radar** con alerta visual y sonido propio.
+
+#### Misiones de Caza sobre Némesis de Hermandad
+- Nueva vista **Misiones** dentro de la pestaña **PvP** para fijar contratos de caza con número objetivo de bajas y recompensa.
+- Cancelación global restringida exclusivamente al creador de la misión.
+- Al completarse una misión suena el audio nativo de misión completada de WoW y aparece una ventana informativa tanto para el jugador que la completa (recompensa y pagador) como para el creador (a quién debe pagar).
+- Confirmación de pago y cierre global por parte del jugador que completó la misión.
+- Sincronización automática al conectarse para avisar al creador si alguien completó su misión mientras estaba desconectado.
+
+#### Correcciones
+- Corregido el enlace interactivo de logros compartidos en el chat para mostrar correctamente la puntuación, la fecha y el autor.
+- Ajustada la barra de progreso dentro de los márgenes del modal de logros.
+
+### English
+
+#### Interactive Nemesis Details & Shared Guild List
+- Being killed by an enemy player displays an interactive `[Añadir a Némesis]` link in chat to record incident details and inspect them later from the Nemesis list.
+- Added a shared guild Nemesis list automatically synced between guild members using the addon.
+- Guild Nemeses are now tracked by the **Radar** with visual alerts and a dedicated sound cue.
+
+#### Guild Nemesis Bounty Missions
+- Added a **Misiones** view inside the **PvP** tab to create kill-count bounties on guild Nemeses with custom rewards.
+- Global mission cancellation is restricted strictly to the mission creator.
+- Completing a mission triggers the native WoW quest-complete sound and displays a completion popup for both the finisher (reward and payer) and the creator (who to pay).
+- Finisher-confirmed global closure once reward payment is received.
+- Automatic login check notifies creators if their mission was completed while they were offline.
+
+#### Fixes
+- Fixed shared achievement chat links displaying swapped player names, timestamps, and point values.
+- Fixed the progress bar in the achievement modal overflowing outside the card frame.
+
+---
+
 ## [0.4.1-alpha] - 2026-11-26
 
 ### 🔄 Sincronización P2P y Resolución de Nombres

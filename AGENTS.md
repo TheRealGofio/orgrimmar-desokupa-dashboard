@@ -64,3 +64,7 @@ Para garantizar compatibilidad con **WowUp**, **CurseForge** y descargas manuale
 5. **Publicación en GitHub CLI:**
    - Usar la ruta completa: `& "C:\Program Files\GitHub CLI\gh.exe" release create vX.Y.Z-alpha "C:\Users\david\Desktop\OrgrimmarDesokupaDashboard-vX.Y.Z-alpha.zip" --title "..." --notes "..."`.
 
+### Reglas obligatorias de Changelog y Notas de Release:
+- El `CHANGELOG.md` y las notas de cada release en GitHub deben publicarse **siempre en español e inglés**.
+- **Nunca** incluir referencias a herramientas, comandos o pruebas internas/test/debug; redactar únicamente cambios orientados al usuario final.
+
