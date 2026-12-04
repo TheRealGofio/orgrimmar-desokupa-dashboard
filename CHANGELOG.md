@@ -4,6 +4,34 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.2.0] - 2026-12-04
+
+### Español
+
+#### Rediseño Integral Obsidian UI
+- **Interfaz redondeada de alto contraste:** Ventana principal con borde exterior reforzado, tarjetas, paneles, modales (`Logros`, `Némesis`, `Misiones` y `Soundboard`), alerta del **Radar** y notificaciones **Toast** renovados con superficies oscuras redondeadas y acabado limpio.
+- **Barra lateral unificada con iconos propios:** Navegación reorganizada en 7 secciones (`Cuartel General`, `Gnomómetro`, `Némesis`, `Logros`, `Miembros`, `Soundboard` y `Ajustes`) con iconos minimalistas teñidos dinámicamente según el tema activo, resaltado al pasar el cursor ajustado a cada botón y botón de acceso rápido al **HUD** en la cabecera.
+- **Acabado mate satinado y los 7 temas refinados:** Botones y filtros con acabado mate limpio sin brillos estridentes, manteniendo una coherencia cromática completa en los 7 temas (`Orco Clásico`, `Magma`, `Vil`, `Rasganorte`, `Vudú`, `Druida` y `Paladín`).
+
+#### Mejoras de Vistas y Usabilidad
+- **Gnomómetro y Desahucios unificados:** Las estadísticas de **Zonas Calientes** y el historial de **Últimos Desahucios** (con filtros `Todos`, `Propios` y `Hermandad`) se integran ahora directamente dentro de **Gnomómetro**.
+- **HUD compacto en pantalla:** Rediseñado como una barra horizontal compacta arrastrable con actualización instantánea de tema y contadores.
+- **Pestañas renovadas:** Cuadrícula visual y filtros (`Todos`, `Completados`, `En Curso`) en **Logros**, botones claros de inspección (`Ver`) y confirmación de pago en **Némesis**, y panel de **Ajustes** organizado en bloques.
+
+### English
+
+#### Complete Obsidian UI Redesign
+- **High-contrast rounded interface:** Main dashboard window with a thickened outer border, cards, panels, modals (`Medals`, `Nemesis`, `Quests`, and `Soundboard`), **Radar** popup alert, and **Toast** notifications redesigned with sleek dark rounded surfaces.
+- **Unified 7-tab sidebar with custom icons:** Streamlined navigation (`HQ`, `Gnomometer`, `Nemesis`, `Medals`, `Roster`, `Soundboard`, and `Settings`) with minimalist icons tinted dynamically by the active theme, form-fitted hover highlights, and a quick **HUD** toggle button in the header.
+- **Matte satin buttons & refined themes:** Updated all buttons and filters to a clean matte satin finish without harsh glare across all 7 themes (`Classic Orc`, `Magma`, `Fel`, `Northrend`, `Voodoo`, `Druid`, and `Paladin`).
+
+#### View & Usability Improvements
+- **Unified Gnomometer & Evictions view:** **Hot Zones** and **Recent Evictions** (with `All`, `Own`, and `Guild` filters) are now integrated directly into **Gnomometer**.
+- **Compact on-screen HUD:** Redesigned as a compact draggable horizontal bar with live theme updates and stats counters.
+- **Upgraded tab layouts:** Card grid layout and status filters (`All`, `Completed`, `In Progress`) in **Medals**, clearer `View` and `Confirm Payment` actions in **Nemesis**, and structured blocks in **Settings**.
+
+---
+
 ## [1.1.1] - 2026-12-02
 
 ### Español
