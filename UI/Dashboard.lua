@@ -118,11 +118,11 @@ local function RefreshShellTheme(palette)
     local b = palette.btnBorder or { 0.72, 0.56, 0.26, 0.90 }
     local hl = palette.highlight or { 0.94, 0.81, 0.51 }
 
-    -- Borde exterior metálico suave (refinado, no chillón)
+    -- Borde exterior metálico grueso y refinado (~3px)
     if mainFrame.SetRoundedBorderColor then
-        mainFrame:SetRoundedBorderColor(b[1] * 0.88, b[2] * 0.88, b[3] * 0.88, 0.65)
+        mainFrame:SetRoundedBorderColor(b[1] * 0.88, b[2] * 0.88, b[3] * 0.88, 0.78)
     elseif mainFrame.SetBackdropBorderColor then
-        mainFrame:SetBackdropBorderColor(b[1] * 0.88, b[2] * 0.88, b[3] * 0.88, 0.65)
+        mainFrame:SetBackdropBorderColor(b[1] * 0.88, b[2] * 0.88, b[3] * 0.88, 0.78)
     end
     if mainFrame.crestRing then
         mainFrame.crestRing:SetVertexColor(b[1], b[2], b[3], 0.85)
@@ -261,9 +261,9 @@ function Dashboard:Create()
     mainFrame:RegisterForDrag("LeftButton")
     mainFrame:SetScript("OnDragStart", mainFrame.StartMoving)
     mainFrame:SetScript("OnDragStop", mainFrame.StopMovingOrSizing)
-    ODD.UI.Components:ApplyRoundedSurface(mainFrame, 12, {
+    ODD.UI.Components:ApplyRoundedSurface(mainFrame, "12thick", {
         bgColor = { 0.082, 0.075, 0.098, 0.97 },
-        borderColor = { 0.65, 0.50, 0.24, 0.65 },
+        borderColor = { 0.62, 0.48, 0.24, 0.78 },
     })
     mainFrame:Hide()
 

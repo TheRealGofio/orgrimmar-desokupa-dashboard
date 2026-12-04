@@ -10,9 +10,10 @@ local registeredNativeButtons = {}
 
 local MEDIA_PATH = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\"
 local ROUND_ASSETS = {
-    [12] = { fill = MEDIA_PATH .. "UI_Round12_Fill.tga", border = MEDIA_PATH .. "UI_Round12_Border.tga", uv = 0.25,     corner = 13 },
-    [8]  = { fill = MEDIA_PATH .. "UI_Round8_Fill.tga",  border = MEDIA_PATH .. "UI_Round8_Border.tga",  uv = 0.25,     corner = 9  },
-    [6]  = { fill = MEDIA_PATH .. "UI_Round6_Fill.tga",  border = MEDIA_PATH .. "UI_Round6_Border.tga",  uv = 0.3125,   corner = 6  },
+    ["12thick"] = { fill = MEDIA_PATH .. "UI_Round12_Fill.tga", border = MEDIA_PATH .. "UI_Round12Thick_Border.tga", uv = 0.25, corner = 13 },
+    [12]        = { fill = MEDIA_PATH .. "UI_Round12_Fill.tga", border = MEDIA_PATH .. "UI_Round12_Border.tga",      uv = 0.25, corner = 13 },
+    [8]         = { fill = MEDIA_PATH .. "UI_Round8_Fill.tga",  border = MEDIA_PATH .. "UI_Round8_Border.tga",       uv = 0.25, corner = 9  },
+    [6]         = { fill = MEDIA_PATH .. "UI_Round6_Fill.tga",  border = MEDIA_PATH .. "UI_Round6_Border.tga",       uv = 0.3125, corner = 6 },
 }
 local GLOSS_TEXTURE = MEDIA_PATH .. "UI_Gloss_Grad.tga"
 
