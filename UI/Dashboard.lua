@@ -9,88 +9,99 @@ local mainFrame = nil
 local activeTab = 1
 local tabFrames = {}
 local tabButtons = {}
+local onlineTextFs = nil
+local headerTitleFs = nil
+local headerDivider = nil
+local sidebarDivider = nil
+local hudQuickBtn = nil
 
 local TAB_DEFS = {
-    { name = "HQ", labelKey = "TAB_HQ", creator = function(p) return ODD.UI.HQTab:Create(p) end },
-    { name = "Gnomometer", labelKey = "TAB_GNOMOMETER", creator = function(p) return ODD.UI.GnomometerTab:Create(p) end },
-    { name = "PvP", labelKey = "TAB_PVP", creator = function(p) return ODD.UI.PvPTab:Create(p) end },
-    { name = "Medals", labelKey = "TAB_MEDALS", creator = function(p) return ODD.UI.MedalsTab:Create(p) end },
-    { name = "History", labelKey = "TAB_HISTORY", creator = function(p) return ODD.UI.HistoryTab:Create(p) end },
-    { name = "Roster", labelKey = "TAB_ROSTER", creator = function(p) return ODD.UI.RosterTab:Create(p) end },
-    { name = "Soundboard", labelKey = "TAB_SOUNDBOARD", creator = function(p) return ODD.UI.SoundboardTab:Create(p) end },
-    { name = "Settings", labelKey = "TAB_SETTINGS", creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
+    { name = "HQ",         label = "Cuartel General", icon = "Interface\\Icons\\INV_BannerPVP_01",            creator = function(p) return ODD.UI.HQTab:Create(p) end },
+    { name = "Gnomometer", label = "Gnomómetro",      icon = "Interface\\Icons\\INV_Potion_51",               creator = function(p) return ODD.UI.GnomometerTab:Create(p) end },
+    { name = "PvP",        label = "Frente PvP",      icon = "Interface\\Icons\\Ability_Warrior_SavageBlow",  creator = function(p) return ODD.UI.PvPTab:Create(p) end },
+    { name = "Medals",     label = "Logros",          icon = "Interface\\Icons\\INV_Crown_01",                creator = function(p) return ODD.UI.MedalsTab:Create(p) end },
+    { name = "Roster",     label = "Miembros",        icon = "Interface\\Icons\\INV_Misc_GroupLooking",       creator = function(p) return ODD.UI.RosterTab:Create(p) end },
+    { name = "Soundboard", label = "Soundboard",      icon = "Interface\\Icons\\INV_Misc_Horn_02",            creator = function(p) return ODD.UI.SoundboardTab:Create(p) end },
+    { name = "Settings",   label = "Ajustes",         icon = "Interface\\Icons\\INV_Misc_Gear_01",            creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
 }
 
 local THEME_PALETTES = {
     classic = {
         name = "Orco Clásico",
-        tabActive = { 0.56, 0.12, 0.12, 0.96 },   -- Rojo Horda
-        btnNormal = { 0.42, 0.10, 0.10, 0.94 },
-        btnInactive = { 0.15, 0.08, 0.08, 0.90 },
-        btnBorder = { 0.85, 0.58, 0.16, 0.95 },   -- Bisel oro Orgrimmar
-        tabBorder = { 0.40, 0.10, 0.10, 0.70 },
-        accentHex = "FFFFD100",                   -- Oro Orgrimmar
-        highlight = { 1.0, 0.82, 0.0 },
+        tabActive = { 0.42, 0.12, 0.12, 0.94 },
+        btnNormal = { 0.34, 0.10, 0.10, 0.92 },
+        btnInactive = { 0.12, 0.10, 0.12, 0.90 },
+        btnBorder = { 0.80, 0.60, 0.22, 0.95 },
+        cardBorder = { 0.28, 0.21, 0.16, 0.90 },
+        tabBorder = { 0.68, 0.24, 0.16, 0.85 },
+        accentHex = "FFFFD100",
+        highlight = { 0.95, 0.78, 0.22 },
     },
     molten = {
         name = "Hierro y Magma",
-        tabActive = { 0.72, 0.24, 0.05, 0.96 },   -- Naranja Magma Ardiente
-        btnNormal = { 0.54, 0.18, 0.05, 0.94 },
-        btnInactive = { 0.18, 0.09, 0.05, 0.90 },
-        btnBorder = { 1.00, 0.48, 0.12, 0.95 },
-        tabBorder = { 0.80, 0.30, 0.05, 0.75 },
-        accentHex = "FFFF4500",                   -- Naranja Fuego
-        highlight = { 1.0, 0.45, 0.08 },
+        tabActive = { 0.54, 0.18, 0.05, 0.94 },
+        btnNormal = { 0.44, 0.15, 0.05, 0.92 },
+        btnInactive = { 0.14, 0.10, 0.09, 0.90 },
+        btnBorder = { 0.96, 0.48, 0.14, 0.95 },
+        cardBorder = { 0.36, 0.18, 0.10, 0.90 },
+        tabBorder = { 0.86, 0.36, 0.08, 0.85 },
+        accentHex = "FFFF6B2B",
+        highlight = { 1.0, 0.45, 0.10 },
     },
     fel = {
         name = "Añublo Vil",
-        tabActive = { 0.12, 0.50, 0.15, 0.96 },   -- Verde Vil Tóxico
-        btnNormal = { 0.10, 0.38, 0.12, 0.94 },
-        btnInactive = { 0.07, 0.15, 0.08, 0.90 },
-        btnBorder = { 0.22, 0.85, 0.32, 0.95 },
-        tabBorder = { 0.20, 0.65, 0.20, 0.75 },
-        accentHex = "FF00FF66",                   -- Verde Vil brillante
-        highlight = { 0.15, 1.0, 0.35 },
+        tabActive = { 0.11, 0.38, 0.13, 0.94 },
+        btnNormal = { 0.09, 0.30, 0.11, 0.92 },
+        btnInactive = { 0.09, 0.12, 0.10, 0.90 },
+        btnBorder = { 0.24, 0.82, 0.32, 0.95 },
+        cardBorder = { 0.14, 0.32, 0.16, 0.90 },
+        tabBorder = { 0.22, 0.72, 0.24, 0.85 },
+        accentHex = "FF2BFF6E",
+        highlight = { 0.18, 0.96, 0.36 },
     },
     frost = {
         name = "Hielo Rasganorte",
-        tabActive = { 0.10, 0.36, 0.65, 0.96 },   -- Azul Gélido Cobalto
-        btnNormal = { 0.08, 0.28, 0.50, 0.94 },
-        btnInactive = { 0.06, 0.12, 0.20, 0.90 },
-        btnBorder = { 0.28, 0.78, 1.00, 0.95 },
-        tabBorder = { 0.15, 0.45, 0.75, 0.75 },
-        accentHex = "FF00CCFF",                   -- Cian Escarcha
-        highlight = { 0.25, 0.85, 1.0 },
+        tabActive = { 0.10, 0.30, 0.54, 0.94 },
+        btnNormal = { 0.08, 0.24, 0.44, 0.92 },
+        btnInactive = { 0.09, 0.11, 0.16, 0.90 },
+        btnBorder = { 0.28, 0.74, 0.98, 0.95 },
+        cardBorder = { 0.14, 0.28, 0.42, 0.90 },
+        tabBorder = { 0.20, 0.58, 0.86, 0.85 },
+        accentHex = "FF38D0FF",
+        highlight = { 0.25, 0.82, 1.0 },
     },
     troll = {
         name = "Vudú Trol",
-        tabActive = { 0.46, 0.12, 0.58, 0.96 },   -- Púrpura Mojo Vudú
-        btnNormal = { 0.36, 0.10, 0.46, 0.94 },
-        btnInactive = { 0.14, 0.07, 0.18, 0.90 },
-        btnBorder = { 0.78, 0.32, 0.96, 0.95 },
-        tabBorder = { 0.60, 0.15, 0.75, 0.75 },
-        accentHex = "FFBA55D3",                   -- Orquídea / Púrpura Vudú
-        highlight = { 0.85, 0.35, 1.0 },
+        tabActive = { 0.38, 0.11, 0.48, 0.94 },
+        btnNormal = { 0.30, 0.09, 0.38, 0.92 },
+        btnInactive = { 0.12, 0.09, 0.15, 0.90 },
+        btnBorder = { 0.76, 0.34, 0.94, 0.95 },
+        cardBorder = { 0.28, 0.15, 0.34, 0.90 },
+        tabBorder = { 0.64, 0.22, 0.80, 0.85 },
+        accentHex = "FFD06BFF",
+        highlight = { 0.84, 0.36, 1.0 },
     },
     druid = {
         name = "Espíritu Druida",
-        tabActive = { 0.52, 0.28, 0.06, 0.96 },   -- Ámbar / Cuero Druida
-        btnNormal = { 0.40, 0.22, 0.05, 0.94 },
-        btnInactive = { 0.16, 0.11, 0.06, 0.90 },
-        btnBorder = { 0.95, 0.55, 0.12, 0.95 },
-        tabBorder = { 0.65, 0.40, 0.12, 0.80 },
-        accentHex = "FFFF7D0A",                   -- Naranja Druida clásico de WoW
-        highlight = { 1.0, 0.55, 0.08 },
+        tabActive = { 0.44, 0.24, 0.06, 0.94 },
+        btnNormal = { 0.35, 0.19, 0.05, 0.92 },
+        btnInactive = { 0.13, 0.11, 0.08, 0.90 },
+        btnBorder = { 0.92, 0.54, 0.14, 0.95 },
+        cardBorder = { 0.34, 0.22, 0.10, 0.90 },
+        tabBorder = { 0.78, 0.44, 0.12, 0.85 },
+        accentHex = "FFFF9429",
+        highlight = { 1.0, 0.55, 0.12 },
     },
     paladin = {
         name = "Luz Sagrada (Paladín)",
-        tabActive = { 0.50, 0.38, 0.08, 0.96 },   -- Oro Luz Sagrada radiante
-        btnNormal = { 0.38, 0.28, 0.06, 0.94 },
-        btnInactive = { 0.16, 0.13, 0.06, 0.90 },
-        btnBorder = { 1.00, 0.85, 0.25, 0.95 },   -- Borde dorado resplandeciente
-        tabBorder = { 0.85, 0.70, 0.18, 0.85 },
-        accentHex = "FFFFE040",                   -- Amarillo brillante de la Luz Sagrada
-        highlight = { 1.0, 0.90, 0.30 },          -- Destello dorado de la Luz
+        tabActive = { 0.44, 0.33, 0.08, 0.94 },
+        btnNormal = { 0.35, 0.26, 0.06, 0.92 },
+        btnInactive = { 0.14, 0.12, 0.08, 0.90 },
+        btnBorder = { 0.98, 0.84, 0.26, 0.95 },
+        cardBorder = { 0.36, 0.30, 0.12, 0.90 },
+        tabBorder = { 0.86, 0.72, 0.20, 0.85 },
+        accentHex = "FFFFE252",
+        highlight = { 1.0, 0.88, 0.30 },
     },
 }
 
@@ -99,8 +110,64 @@ function Dashboard:GetActivePalette()
     return THEME_PALETTES[curKey] or THEME_PALETTES.classic
 end
 
+local function RefreshShellTheme(palette)
+    if not mainFrame then return end
+    palette = palette or Dashboard:GetActivePalette()
+    local b = palette.btnBorder or { 0.80, 0.60, 0.22, 0.95 }
+    local hl = palette.highlight or { 0.95, 0.78, 0.22 }
+
+    if mainFrame.SetBackdropBorderColor then
+        mainFrame:SetBackdropBorderColor(b[1], b[2], b[3], b[4] or 0.95)
+    end
+    if headerTitleFs then
+        headerTitleFs:SetTextColor(hl[1], hl[2], hl[3], 1)
+    end
+    if headerDivider then
+        headerDivider:SetColorTexture(b[1], b[2], b[3], 0.35)
+    end
+    if sidebarDivider then
+        sidebarDivider:SetColorTexture(b[1], b[2], b[3], 0.25)
+    end
+    if hudQuickBtn and ODD.UI.Components and ODD.UI.Components.ApplyThemeToNativeButton then
+        local showHUD = ODD.Database and ODD.Database:GetSetting("showHUD") == true
+        if showHUD then
+            ODD.UI.Components:TintNativeButton(hudQuickBtn, { 0.10, 0.40, 0.14, 0.94 }, { 0.24, 0.84, 0.30, 0.95 }, { 0.20, 1.0, 0.30 })
+            hudQuickBtn:SetText("|cFFFFFFFFHUD|r")
+        else
+            ODD.UI.Components:ApplyThemeToNativeButton(hudQuickBtn, palette)
+            hudQuickBtn:SetText("HUD")
+        end
+    end
+end
+
+function Dashboard:UpdateHeaderOnline()
+    if not onlineTextFs then return end
+    local onlineCount = 0
+    if ODD.Guild and ODD.Guild.Roster and ODD.Guild.Roster.GetCachedMembers then
+        local members = ODD.Guild.Roster:GetCachedMembers() or {}
+        for _, m in ipairs(members) do
+            if m.online then onlineCount = onlineCount + 1 end
+        end
+    end
+    if onlineCount == 0 and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.GetOnlinePeers then
+        local peers = ODD.Network.Sync:GetOnlinePeers() or {}
+        for _ in pairs(peers) do
+            onlineCount = onlineCount + 1
+        end
+    end
+    if onlineCount > 0 then
+        onlineTextFs:SetText(string.format("|cFF00FF66%d En línea|r", onlineCount))
+    else
+        onlineTextFs:SetText("|cFF99AA99En línea|r")
+    end
+end
+
 local function SwitchTab(tabIndex)
     activeTab = tabIndex
+    local palette = Dashboard:GetActivePalette()
+    local activeFill = palette.tabActive or { 0.42, 0.12, 0.12, 0.94 }
+    local border = palette.btnBorder or { 0.80, 0.60, 0.22, 0.95 }
+    local hl = palette.highlight or { 0.95, 0.78, 0.22 }
 
     for i, f in ipairs(tabFrames) do
         if i == tabIndex then
@@ -110,16 +177,44 @@ local function SwitchTab(tabIndex)
         end
     end
     for i, btn in ipairs(tabButtons) do
-        if ODD.UI.Components and ODD.UI.Components.SetNativeButtonActive then
-            ODD.UI.Components:SetNativeButtonActive(btn, i == tabIndex, btn.rawLabel, "FFFFFFFF")
+        local isAct = (i == tabIndex)
+        if isAct then
+            btn:SetBackdropColor(activeFill[1], activeFill[2], activeFill[3], 0.78)
+            btn:SetBackdropBorderColor(border[1], border[2], border[3], 0.95)
+            btn.accentBar:SetColorTexture(hl[1], hl[2], hl[3], 1.0)
+            btn.accentBar:Show()
+            btn.labelFs:SetTextColor(1, 0.95, 0.82, 1)
+            btn.iconTex:SetDesaturated(false)
+            btn.iconTex:SetAlpha(1.0)
+        else
+            btn:SetBackdropColor(0.08, 0.07, 0.09, 0.0)
+            btn:SetBackdropBorderColor(0.20, 0.18, 0.22, 0.0)
+            btn.accentBar:Hide()
+            btn.labelFs:SetTextColor(0.75, 0.73, 0.78, 1)
+            btn.iconTex:SetDesaturated(true)
+            btn.iconTex:SetAlpha(0.78)
+        end
+        if btn.hlTex then
+            btn.hlTex:SetColorTexture(hl[1], hl[2], hl[3], 0.14)
         end
     end
+    Dashboard:UpdateHeaderOnline()
+end
+
+local function ResolveTabName(tabName)
+    if not tabName then return nil end
+    local lower = tabName:lower()
+    if lower == "history" or lower == "evictions" or lower == "desahucios" then
+        return "gnomometer"
+    end
+    return lower
 end
 
 function Dashboard:SwitchTabByName(tabName)
-    if not tabName then return end
+    local resolved = ResolveTabName(tabName)
+    if not resolved then return end
     for i, def in ipairs(TAB_DEFS) do
-        if def.name:lower() == tabName:lower() then
+        if def.name:lower() == resolved then
             SwitchTab(i)
             break
         end
@@ -146,9 +241,9 @@ end
 function Dashboard:Create()
     if mainFrame then return mainFrame end
 
-    -- Ventana principal sin plantilla metálica gris para mimetizar totalmente con el fondo negro de frame_4
-    mainFrame = CreateFrame("Frame", "ODD_MainDashboardFrame", UIParent)
-    mainFrame:SetSize(830, 520)
+    -- Ventana principal obsidiana limpia (980x508) con marco de 1px adaptado al tema
+    mainFrame = CreateFrame("Frame", "ODD_MainDashboardFrame", UIParent, "BackdropTemplate")
+    mainFrame:SetSize(980, 508)
     mainFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     mainFrame:SetFrameStrata("HIGH")
     mainFrame:SetToplevel(true)
@@ -158,22 +253,30 @@ function Dashboard:Create()
     mainFrame:RegisterForDrag("LeftButton")
     mainFrame:SetScript("OnDragStart", mainFrame.StartMoving)
     mainFrame:SetScript("OnDragStop", mainFrame.StopMovingOrSizing)
+    mainFrame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 2,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    mainFrame:SetBackdropColor(0.07, 0.06, 0.08, 0.96)
+    mainFrame:SetBackdropBorderColor(0.80, 0.60, 0.22, 0.95)
     mainFrame:Hide()
 
-    -- Función pública para aplicar escala (zoom)
     function Dashboard:ApplyScale(customScale)
         if not mainFrame then return end
         local scale = customScale or (ODD.Database and ODD.Database:GetSetting("uiScale"))
-        
-        -- Si no hay escala configurada, calcular escala inteligente según altura de pantalla
+
         if not scale or scale == 0 then
             local screenH = UIParent and UIParent:GetHeight() or 768
             if screenH < 800 then
-                scale = 0.75 -- Portátiles pequeños (720p / 768p)
+                scale = 0.75
             elseif screenH < 960 then
-                scale = 0.85 -- Pantallas medianas o UI Scale elevada
+                scale = 0.85
             else
-                scale = 1.0  -- 1080p, 1440p o superior
+                scale = 1.0
             end
         end
 
@@ -185,47 +288,177 @@ function Dashboard:Create()
         return scale
     end
 
-    -- Fondo negro sólido nativo (mimetizado con el fondo negro de frame_4)
-    local solidBlackBg = mainFrame:CreateTexture(nil, "BACKGROUND", nil, -8)
-    solidBlackBg:SetAllPoints(mainFrame)
-    solidBlackBg:SetColorTexture(0, 0, 0, 1)
-    mainFrame.solidBlackBg = solidBlackBg
-
-    -- Registrar la ventana en el gestor nativo de ESC de World of Warcraft
     _G["ODD_MainDashboardFrame"] = mainFrame
     table.insert(UISpecialFrames, "ODD_MainDashboardFrame")
 
-    -- Botón de cierre elegante estilo Horda (ubicado en el remache de piedra superior derecho del marco)
-    local closeBtn = CreateFrame("Button", "ODD_MainCloseBtn", mainFrame, "UIPanelCloseButton")
-    closeBtn:SetSize(32, 32)
-    closeBtn:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", 50, 112)
-    closeBtn:SetFrameLevel(mainFrame:GetFrameLevel() + 25)
+    -- ========================================================
+    -- CABECERA SUPERIOR UNIFICADA (54px)
+    -- ========================================================
+    local headerBar = CreateFrame("Frame", nil, mainFrame)
+    headerBar:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 2, -2)
+    headerBar:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", -2, -2)
+    headerBar:SetHeight(52)
+    Dashboard:EnableFrameDrag(headerBar)
+
+    local headerBg = headerBar:CreateTexture(nil, "BACKGROUND")
+    headerBg:SetAllPoints(headerBar)
+    headerBg:SetColorTexture(0.09, 0.07, 0.10, 0.95)
+
+    headerDivider = mainFrame:CreateTexture(nil, "BORDER")
+    headerDivider:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", 0, 0)
+    headerDivider:SetPoint("TOPRIGHT", headerBar, "BOTTOMRIGHT", 0, 0)
+    headerDivider:SetHeight(1)
+    headerDivider:SetColorTexture(0.80, 0.60, 0.22, 0.35)
+
+    -- Emblema Horda en la cabecera
+    local crestFrame = CreateFrame("Frame", nil, headerBar, "BackdropTemplate")
+    crestFrame:SetSize(36, 36)
+    crestFrame:SetPoint("LEFT", headerBar, "LEFT", 14, 0)
+    crestFrame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    crestFrame:SetBackdropColor(0.24, 0.06, 0.06, 0.95)
+    crestFrame:SetBackdropBorderColor(0.80, 0.60, 0.22, 0.90)
+
+    local crestTex = crestFrame:CreateTexture(nil, "ARTWORK")
+    crestTex:SetSize(30, 30)
+    crestTex:SetPoint("CENTER", crestFrame, "CENTER", 0, -1)
+    crestTex:SetTexture("Interface\\TargetingFrame\\UI-PVP-Horde")
+    crestTex:SetTexCoord(0.06, 0.62, 0.04, 0.60)
+
+    headerTitleFs = headerBar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    headerTitleFs:SetPoint("TOPLEFT", crestFrame, "TOPRIGHT", 12, -2)
+    headerTitleFs:SetText("ORGRIMMAR DESOKUPA")
+
+    local subFs = headerBar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    subFs:SetPoint("TOPLEFT", headerTitleFs, "BOTTOMLEFT", 0, -2)
+    subFs:SetText("Cuartel General de Hermandad")
+
+    -- Botón cerrar limpio a la derecha
+    local closeBtn = ODD.UI.Components:CreateNativeButton(headerBar, "X", 26, 24, "ODD_MainCloseBtn")
+    closeBtn:SetPoint("RIGHT", headerBar, "RIGHT", -12, 0)
     closeBtn:SetScript("OnClick", function()
         mainFrame:Hide()
     end)
     mainFrame.CloseButton = closeBtn
 
-    -- Contenedor interior de pestañas perfectamente encuadrado dentro del fondo negro de frame_4
-    -- Pestañas subidas al interior del lienzo negro (BOTTOMLEFT a 70px)
+    -- Botón rápido HUD en cabecera
+    hudQuickBtn = ODD.UI.Components:CreateNativeButton(headerBar, "HUD", 56, 24, "ODD_HeaderQuickHUDBtn", { skipThemeTint = true })
+    hudQuickBtn:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
+    hudQuickBtn:SetScript("OnClick", function()
+        if ODD.UI and ODD.UI.HUD then
+            ODD.UI.HUD:Toggle()
+            RefreshShellTheme()
+            if tabFrames[activeTab] and tabFrames[activeTab].Refresh then
+                tabFrames[activeTab]:Refresh()
+            end
+        end
+    end)
+
+    -- Pill de miembros en línea
+    local onlinePill = CreateFrame("Frame", nil, headerBar, "BackdropTemplate")
+    onlinePill:SetSize(112, 24)
+    onlinePill:SetPoint("RIGHT", hudQuickBtn, "LEFT", -8, 0)
+    onlinePill:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    onlinePill:SetBackdropColor(0.06, 0.12, 0.08, 0.90)
+    onlinePill:SetBackdropBorderColor(0.18, 0.48, 0.24, 0.85)
+
+    local dot = onlinePill:CreateTexture(nil, "ARTWORK")
+    dot:SetSize(8, 8)
+    dot:SetPoint("LEFT", onlinePill, "LEFT", 10, 0)
+    dot:SetColorTexture(0.15, 0.95, 0.35, 1)
+    if ODD.UI.Components.ApplyCircularMask then
+        ODD.UI.Components:ApplyCircularMask(onlinePill, dot)
+    end
+
+    onlineTextFs = onlinePill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    onlineTextFs:SetPoint("LEFT", dot, "RIGHT", 6, 0)
+    onlineTextFs:SetText("|cFF00FF66En línea|r")
+
+    -- ========================================================
+    -- BARRA LATERAL IZQUIERDA (196px) + CONTENEDOR DE CONTENIDO (752x480)
+    -- ========================================================
+    local sidebarFrame = CreateFrame("Frame", "ODD_DashboardSidebar", mainFrame)
+    sidebarFrame:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", 0, -1)
+    sidebarFrame:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 2, 2)
+    sidebarFrame:SetWidth(194)
+    Dashboard:EnableFrameDrag(sidebarFrame)
+
+    local sidebarBg = sidebarFrame:CreateTexture(nil, "BACKGROUND")
+    sidebarBg:SetAllPoints(sidebarFrame)
+    sidebarBg:SetColorTexture(0.05, 0.04, 0.06, 0.92)
+
+    sidebarDivider = mainFrame:CreateTexture(nil, "BORDER")
+    sidebarDivider:SetPoint("TOPLEFT", sidebarFrame, "TOPRIGHT", 0, 0)
+    sidebarDivider:SetPoint("BOTTOMLEFT", sidebarFrame, "BOTTOMRIGHT", 0, 0)
+    sidebarDivider:SetWidth(1)
+    sidebarDivider:SetColorTexture(0.80, 0.60, 0.22, 0.25)
+
     local contentFrame = CreateFrame("Frame", "ODD_DashboardContentFrame", mainFrame)
-    contentFrame:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 14, 36)
-    contentFrame:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -14, 102)
+    contentFrame:SetPoint("TOPLEFT", sidebarFrame, "TOPRIGHT", 16, -12)
+    contentFrame:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -16, 14)
     contentFrame:SetFrameLevel(mainFrame:GetFrameLevel() + 2)
     Dashboard:EnableFrameDrag(contentFrame)
 
-    -- Generar botones nativos de pestañas (UIPanelButtonTemplate tintados con el tema activo)
+    -- Generar botones verticales en la barra lateral
     local prevBtn = nil
     for i, def in ipairs(TAB_DEFS) do
-        local label = L[def.labelKey] or def.name
-        local btn = ODD.UI.Components:CreateNativeButton(mainFrame, label, 91, 26, "ODD_TabBtn_" .. i)
+        local btn = CreateFrame("Button", "ODD_TabBtn_" .. i, sidebarFrame, "BackdropTemplate")
         btn:SetID(i)
-        btn:SetFrameLevel(mainFrame:GetFrameLevel() + 10)
-        btn.rawLabel = label
+        btn:SetSize(176, 38)
+        btn:SetFrameLevel(sidebarFrame:GetFrameLevel() + 5)
+        btn:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Buttons\\WHITE8X8",
+            tile = true,
+            tileSize = 8,
+            edgeSize = 1,
+            insets = { left = 1, right = 1, top = 1, bottom = 1 },
+        })
+
+        local accentBar = btn:CreateTexture(nil, "OVERLAY")
+        accentBar:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -3)
+        accentBar:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 1, 3)
+        accentBar:SetWidth(3)
+        accentBar:Hide()
+        btn.accentBar = accentBar
+
+        local iconTex = btn:CreateTexture(nil, "ARTWORK")
+        iconTex:SetSize(22, 22)
+        iconTex:SetPoint("LEFT", btn, "LEFT", 12, 0)
+        iconTex:SetTexture(def.icon)
+        iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        btn.iconTex = iconTex
+
+        local labelFs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        labelFs:SetPoint("LEFT", iconTex, "RIGHT", 10, 0)
+        labelFs:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
+        labelFs:SetJustifyH("LEFT")
+        labelFs:SetText(def.label)
+        btn.labelFs = labelFs
+
+        local hlTex = btn:CreateTexture(nil, "HIGHLIGHT")
+        hlTex:SetAllPoints(btn)
+        hlTex:SetColorTexture(1, 0.82, 0, 0.14)
+        btn:SetHighlightTexture(hlTex)
+        btn.hlTex = hlTex
 
         if i == 1 then
-            btn:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 50, 70)
+            btn:SetPoint("TOPLEFT", sidebarFrame, "TOPLEFT", 9, -12)
         else
-            btn:SetPoint("LEFT", prevBtn, "RIGHT", 2, 0)
+            btn:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -5)
         end
 
         btn:SetScript("OnClick", function(self)
@@ -242,68 +475,43 @@ function Dashboard:Create()
         prevBtn = btn
     end
 
-    -- ========================================================
-    -- MARCO TEMÁTICO ORNAMENTAL HORDA (frame_4.png: 1600x1600)
-    -- ========================================================
-    -- Capa de fondo que dibuja la ilustración completa (marco de madera + fondo negro)
-    -- Se ubica en BACKGROUND (subnivel -5) detrás del contentFrame para que los textos y estadísticas se pinten encima
-    local hordeFrameTex = mainFrame:CreateTexture(nil, "BACKGROUND", nil, -5)
-    local activeTheme = (ODD.Database and ODD.Database:GetSetting("theme")) or "classic"
-    local THEME_TEXTURES = {
-        classic = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_4.png",
-        molten  = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_molten.png",
-        fel     = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_fel.png",
-        frost   = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_frost.png",
-        troll   = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_troll.png",
-        druid   = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_druid.png",
-        paladin = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Art\\frame_paladin.png",
-    }
-    local texPath = THEME_TEXTURES[activeTheme] or THEME_TEXTURES.classic
-    hordeFrameTex:SetTexture(texPath)
-    hordeFrameTex:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", -173, 340)
-    hordeFrameTex:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", 173, -316)
-    mainFrame.hordeFrameTex = hordeFrameTex
+    -- Función pública para cambiar el tema o refrescar el botón HUD de cabecera en tiempo real
+    function Dashboard:RefreshShellHUDButton()
+        RefreshShellTheme()
+    end
 
-    -- Función pública para cambiar el tema en tiempo real
     function Dashboard:SetTheme(themeKey)
-        local path = THEME_TEXTURES[themeKey] or THEME_TEXTURES.classic
-        if hordeFrameTex then
-            hordeFrameTex:SetTexture(path)
-        end
         if ODD.Database then
             ODD.Database:SetSetting("theme", themeKey)
         end
         local palette = Dashboard:GetActivePalette()
-        -- 1. Actualizar de inmediato las cabeceras de todas las pestañas
+        RefreshShellTheme(palette)
+
         if ODD.UI and ODD.UI.Components and ODD.UI.Components.UpdateHeadersTheme then
             ODD.UI.Components:UpdateHeadersTheme(palette)
         end
-        -- 2. Refrescar inmediatamente el estilo cromático de los botones de pestañas
         SwitchTab(activeTab)
-        -- 3. Refrescar la pestaña actual si tiene elementos temáticos
         if tabFrames[activeTab] and tabFrames[activeTab].Refresh then
             tabFrames[activeTab]:Refresh()
         end
-        -- 4. Actualizar las tarjetas si usan el color de énfasis dinámico del tema
         if ODD.UI and ODD.UI.HQTab and ODD.UI.HQTab.UpdateCardColors then
             ODD.UI.HQTab:UpdateCardColors()
         end
+        if ODD.UI and ODD.UI.HUD and ODD.UI.HUD.UpdateTheme then
+            ODD.UI.HUD:UpdateTheme()
+        end
     end
 
-    -- Frame interactivo que abarca todo el tamaño exterior de la imagen para permitir arrastre desde la madera
-    local artDragFrame = CreateFrame("Frame", "ODD_ArtDragFrame", mainFrame)
-    artDragFrame:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", -173, 340)
-    artDragFrame:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", 173, -316)
-    artDragFrame:SetFrameLevel(mainFrame:GetFrameLevel() - 1)
-    Dashboard:EnableFrameDrag(artDragFrame)
-
+    RefreshShellTheme(Dashboard:GetActivePalette())
     SwitchTab(1)
     return mainFrame
 end
 
 function Dashboard:SwitchToTab(tabName)
+    local resolved = ResolveTabName(tabName)
+    if not resolved then return false end
     for i, def in ipairs(TAB_DEFS) do
-        if def.name:lower() == tabName:lower() then
+        if def.name:lower() == resolved then
             SwitchTab(i)
             return true
         end
@@ -330,25 +538,21 @@ function ODD.UI:Initialize()
 
             if id == "ODDACH" then
                 if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
-                -- Clic en enlace de logro interactivo: |Hitem:ODDACH:medalId:points:playerName:timestamp[:curProg[:maxGoal]]|h
                 if ODD.UI and ODD.UI.AchievementModal and ODD.UI.AchievementModal.Show then
                     ODD.UI.AchievementModal:Show(a1, a3, tonumber(a4), tonumber(a2), tonumber(a5), tonumber(a6))
                 end
             elseif id == "ODDNEMADD" then
                 if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
-                -- Clic en enlace [Añadir a Némesis]: |Hitem:ODDNEMADD:guid:name:class:race:zone|h
                 if ODD.UI and ODD.UI.NemesisModal and ODD.UI.NemesisModal.ShowAdd then
                     ODD.UI.NemesisModal:ShowAdd(a1, a2, a3, a4, a5)
                 end
             elseif id == "ODDNEMVIEW" then
                 if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
-                -- Clic en enlace [Ver info] de Némesis de Hermandad: |Hitem:ODDNEMVIEW:guid|h
                 if ODD.UI and ODD.UI.NemesisModal and ODD.UI.NemesisModal.ShowGuildView then
                     ODD.UI.NemesisModal:ShowGuildView(a1)
                 end
             elseif id == "ODDQSTVIEW" then
                 if ItemRefTooltip and ItemRefTooltip.Hide then ItemRefTooltip:Hide() end
-                -- Clic en enlace [Ver Misión]: |Hitem:ODDQSTVIEW:questId|h
                 if ODD.UI and ODD.UI.QuestModal and ODD.UI.QuestModal.ShowView then
                     ODD.UI.QuestModal:ShowView(a1)
                 end
@@ -356,17 +560,15 @@ function ODD.UI:Initialize()
         end)
     end
 
-    -- Filtro de chat nativo: intercepta {ODD:achId:pts:time:prog:maxReq} [Nombre] y lo convierte en enlace interactivo local
+    -- Filtro de chat nativo: intercepta {ODD:achId:pts:time:prog:maxReq} [Nombre]
     if not ODD.UI.ChatFilterRegistered and type(ChatFrame_AddMessageEventFilter) == "function" then
         ODD.UI.ChatFilterRegistered = true
         local function ODD_ChatLinkFilter(self, event, msg, sender, ...)
             if msg and msg:find("{ODD:") then
                 local cleanSender = sender and Ambiguate(sender, "none") or "Compañero"
-                -- 1. Intentar patrón completo con progreso: {ODD:id:pts:time:prog:maxReq} [Nombre]
                 local newMsg = msg:gsub("{ODD:([%w_]+):(%d+):(%d+):(%d+):(%d+)}%s*%[([^%]]+)%]", function(achId, pts, t, prog, goal, achName)
                     return string.format("|cFF00FFCC|Hitem:ODDACH:%s:%s:%s:%s:%s:%s|h[%s]|h|r", achId, pts, cleanSender, t, prog, goal, achName)
                 end)
-                -- 2. Compatibilidad con patrón clásico previo de 3 argumentos: {ODD:id:pts:time} [Nombre]
                 newMsg = newMsg:gsub("{ODD:([%w_]+):(%d+):(%d+)}%s*%[([^%]]+)%]", function(achId, pts, t, achName)
                     return string.format("|cFF00FFCC|Hitem:ODDACH:%s:%s:%s:%s:0:0|h[%s]|h|r", achId, pts, cleanSender, t, achName)
                 end)
@@ -400,8 +602,11 @@ function ODD.UI:Toggle()
         f:Hide()
     else
         Dashboard:ApplyScale()
+        Dashboard:UpdateHeaderOnline()
         f:Show()
-        -- Al abrir la ventana, disparar sincronización en vivo con la hermandad
+        if tabFrames[activeTab] and tabFrames[activeTab].Refresh then
+            tabFrames[activeTab]:Refresh()
+        end
         if ODD.Network and ODD.Network.Sync then
             ODD.Network.Sync:RequestGuildSync()
         end

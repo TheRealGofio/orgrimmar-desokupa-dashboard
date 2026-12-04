@@ -21,30 +21,27 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStart", modalFrame.StartMoving)
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
 
-    -- Fondo translúcido oscuro con tono Horda / Forja
-    local bg = modalFrame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(modalFrame)
-    bg:SetColorTexture(0.08, 0.04, 0.04, 0.96)
-    modalFrame.bg = bg
-
-    -- Borde dorado de logro de WoW
+    -- Fondo oscuro obsidiana con borde fino dorado 1px
     modalFrame:SetBackdrop({
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 16,
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    modalFrame:SetBackdropBorderColor(1, 0.82, 0, 0.95)
+    modalFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.97)
+    modalFrame:SetBackdropBorderColor(0.95, 0.78, 0.15, 0.92)
 
-    -- Icono del logro con marco
+    -- Icono del logro con marco sutil
+    local iconBorder = modalFrame:CreateTexture(nil, "BORDER")
+    iconBorder:SetSize(54, 54)
+    iconBorder:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 15, -15)
+    iconBorder:SetColorTexture(0.95, 0.78, 0.15, 0.45)
+
     local icon = modalFrame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(52, 52)
-    icon:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 16, -16)
+    icon:SetPoint("CENTER", iconBorder, "CENTER", 0, 0)
     modalFrame.icon = icon
-
-    -- Borde sutil del icono
-    local iconBorder = modalFrame:CreateTexture(nil, "OVERLAY")
-    iconBorder:SetSize(56, 56)
-    iconBorder:SetPoint("CENTER", icon, "CENTER", 0, 0)
-    iconBorder:SetColorTexture(0.3, 0.2, 0.05, 0.6)
 
     -- Cabecera dorada estilo Retail: "LOGRO DE HERMANDAD"
     local headerFs = modalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

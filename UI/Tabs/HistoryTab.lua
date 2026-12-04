@@ -71,7 +71,7 @@ function HistoryTab:OnRemoteKillReceived(data, senderName)
 end
 
 -- Calcula las zonas más calientes de desalojo sumando registros propios y de hermandad
-local function CalculateTopZones()
+function HistoryTab:CalculateTopZones()
     local zoneTotals = {}
     local totalKillsRecorded = 0
 
@@ -120,7 +120,7 @@ local function CalculateTopZones()
 end
 
 -- Recopila y ordena la lista de bajas para el historial
-local function GetEvictionsList()
+function HistoryTab:GetEvictionsList()
     local evictions = {}
     local seenUnique = {}
 
@@ -186,10 +186,13 @@ local function GetEvictionsList()
 end
 
 function HistoryTab:Refresh()
+    if ODD.UI and ODD.UI.GnomometerTab and ODD.UI.GnomometerTab.Refresh then
+        ODD.UI.GnomometerTab:Refresh()
+    end
     if not scrollChild then return end
 
     -- 1. Actualizar Zonas Calientes (Heatmap de Desalojos)
-    local topZones, totalTracked = CalculateTopZones()
+    local topZones, totalTracked = self:CalculateTopZones()
     local barColors = {
         { 0.85, 0.15, 0.15 }, -- Puesto 1: Rojo fuego Horda
         { 0.95, 0.45, 0.10 }, -- Puesto 2: Naranja fuego
@@ -224,7 +227,7 @@ function HistoryTab:Refresh()
     end
 
     -- 3. Filtrar y renderizar lista de desahucios (limitado a los 50 más recientes para máxima claridad)
-    local allEvictions = GetEvictionsList()
+    local allEvictions = self:GetEvictionsList()
     local filtered = {}
     local MAX_DISPLAY_EVICTIONS = 50
 

@@ -76,12 +76,14 @@ function SoundboardModal:Create()
     end
 
     modalFrame:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 24, edgeSize = 14,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 }
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    modalFrame:SetBackdropBorderColor(0.85, 0.65, 0.20, 1.0)
+    modalFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.96)
+    modalFrame:SetBackdropBorderColor(0.75, 0.55, 0.20, 0.88)
 
     -- Arrastre de ventana
     modalFrame:RegisterForDrag("LeftButton")

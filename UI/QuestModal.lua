@@ -31,18 +31,18 @@ local function CreateModalButton(parent, text, width, r, g, b)
     btn:SetSize(width, 24)
     btn:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 10,
-        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    btn:SetBackdropColor(r or 0.35, g or 0.10, b or 0.10, 0.90)
-    btn:SetBackdropBorderColor(0.85, 0.65, 0.15, 0.85)
+    btn:SetBackdropColor(r or 0.18, g or 0.08, b or 0.08, 0.95)
+    btn:SetBackdropBorderColor(0.75, 0.58, 0.18, 0.78)
 
     local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints(btn)
-    highlight:SetColorTexture(1.0, 1.0, 1.0, 0.15)
+    highlight:SetColorTexture(1.0, 1.0, 1.0, 0.12)
+    highlight:SetBlendMode("ADD")
     btn:SetHighlightTexture(highlight)
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -57,14 +57,13 @@ local function CreateInputBox(parent, width, height, isNumeric, maxLetters)
     box:SetSize(width, height)
     box:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 10,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    box:SetBackdropColor(0.03, 0.03, 0.04, 0.92)
-    box:SetBackdropBorderColor(0.45, 0.15, 0.15, 0.85)
+    box:SetBackdropColor(0.03, 0.03, 0.04, 0.95)
+    box:SetBackdropBorderColor(0.35, 0.25, 0.15, 0.80)
 
     local edit = CreateFrame("EditBox", nil, box)
     edit:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -4)
@@ -105,15 +104,15 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
     table.insert(UISpecialFrames, "ODD_GuildQuestModalFrame")
 
-    local bg = modalFrame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(modalFrame)
-    bg:SetColorTexture(0.08, 0.04, 0.04, 0.96)
-
     modalFrame:SetBackdrop({
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 16,
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    modalFrame:SetBackdropBorderColor(1.0, 0.72, 0.15, 0.95)
+    modalFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.97)
+    modalFrame:SetBackdropBorderColor(0.95, 0.72, 0.15, 0.92)
 
     local headerFs = modalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     headerFs:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 18, -16)
@@ -388,15 +387,15 @@ local function EnsureCompletionNoticeFrame()
     noticeFrame:SetScript("OnDragStop", noticeFrame.StopMovingOrSizing)
     table.insert(UISpecialFrames, "ODD_QuestCompleteNoticeFrame")
 
-    local bg = noticeFrame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(noticeFrame)
-    bg:SetColorTexture(0.08, 0.04, 0.04, 0.97)
-
     noticeFrame:SetBackdrop({
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 16,
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    noticeFrame:SetBackdropBorderColor(1.0, 0.82, 0.10, 0.98)
+    noticeFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.97)
+    noticeFrame:SetBackdropBorderColor(0.95, 0.78, 0.15, 0.95)
 
     local icon = noticeFrame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(38, 38)
@@ -422,14 +421,13 @@ local function EnsureCompletionNoticeFrame()
     rewardBox:SetPoint("TOPLEFT", bodyFs, "BOTTOMLEFT", 0, -10)
     rewardBox:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 10,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = false,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    rewardBox:SetBackdropColor(0.03, 0.05, 0.03, 0.90)
-    rewardBox:SetBackdropBorderColor(0.85, 0.68, 0.15, 0.75)
+    rewardBox:SetBackdropColor(0.03, 0.06, 0.04, 0.94)
+    rewardBox:SetBackdropBorderColor(0.75, 0.60, 0.15, 0.75)
 
     local rewardFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     rewardFs:SetPoint("TOPLEFT", rewardBox, "TOPLEFT", 10, -8)

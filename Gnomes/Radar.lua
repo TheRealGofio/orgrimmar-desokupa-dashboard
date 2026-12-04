@@ -103,15 +103,13 @@ local function GetAlertButton()
 
     -- SecureActionButtonTemplate permite targetear al hacer clic izquierdo sin provocar taint
     alertButton = CreateFrame("Button", "ODD_GnomeRadarAlertButton", UIParent, "SecureActionButtonTemplate, BackdropTemplate")
-    alertButton:SetSize(410, 84)
+    alertButton:SetSize(404, 74)
     alertButton:SetPoint("TOP", UIParent, "TOP", 0, -140)
     alertButton:SetFrameStrata("HIGH")
     alertButton:SetClampedToScreen(true)
     alertButton:SetMovable(true)
     alertButton:EnableMouse(true)
     alertButton:RegisterForClicks("AnyUp", "AnyDown")
-    -- En WoW, registrar drag en "LeftButton" en un botón seguro intercepta el OnMouseDown y
-    -- rompe la ejecución del macro seguro. Usamos "RightButton" o Shift-Left para arrastrar.
     alertButton:RegisterForDrag("RightButton")
 
     -- Restaurar posición guardada si existe en DB
@@ -140,68 +138,101 @@ local function GetAlertButton()
         end
     end)
 
-    -- Fondo translúcido oscuro con tono adaptable
-    local bg = alertButton:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(alertButton)
-    bg:SetColorTexture(0.12, 0.03, 0.03, 0.92)
-    alertButton.bg = bg
-
-    -- Borde de tooltip de Blizzard
+    -- Diseño limpio obsidiana con borde de 1px y barra lateral de acento
     alertButton:SetBackdrop({
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 14,
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    alertButton:SetBackdropBorderColor(0.85, 0.2, 0.1, 0.9)
+    alertButton:SetBackdropColor(0.09, 0.05, 0.06, 0.95)
+    alertButton:SetBackdropBorderColor(0.88, 0.24, 0.16, 0.95)
+
+    local accentStrip = alertButton:CreateTexture(nil, "ARTWORK")
+    accentStrip:SetPoint("TOPLEFT", alertButton, "TOPLEFT", 1, -1)
+    accentStrip:SetPoint("BOTTOMLEFT", alertButton, "BOTTOMLEFT", 1, 1)
+    accentStrip:SetWidth(3)
+    accentStrip:SetColorTexture(0.95, 0.22, 0.15, 1)
+    alertButton.accentStrip = accentStrip
 
     -- Marco modelo 3D del Gnomo / Némesis (PlayerModel)
     local modelView = CreateFrame("PlayerModel", "ODD_RadarPlayerModel", alertButton)
-    modelView:SetSize(70, 70)
-    modelView:SetPoint("LEFT", alertButton, "LEFT", 7, 0)
-    modelView:EnableMouse(false) -- Permitir que los clics atraviesen al botón principal para targetear
+    modelView:SetSize(60, 60)
+    modelView:SetPoint("LEFT", alertButton, "LEFT", 10, 0)
+    modelView:EnableMouse(false)
     alertButton.ModelView = modelView
 
     -- Icono fallback cuando un Némesis no-gnomo se prueba sin unitToken activo
     local fallbackIcon = alertButton:CreateTexture(nil, "ARTWORK")
-    fallbackIcon:SetSize(58, 58)
+    fallbackIcon:SetSize(48, 48)
     fallbackIcon:SetPoint("CENTER", modelView, "CENTER", 0, 0)
     fallbackIcon:SetTexture("Interface\\Icons\\INV_BannerPVP_01")
+    fallbackIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     fallbackIcon:Hide()
     alertButton.FallbackIcon = fallbackIcon
 
-    -- Barra / Cabecera
+    -- Cabecera
     local title = alertButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    title:SetPoint("TOPLEFT", modelView, "TOPRIGHT", 10, -9)
-    title:SetPoint("RIGHT", alertButton, "RIGHT", -30, 0)
+    title:SetPoint("TOPLEFT", modelView, "TOPRIGHT", 10, -6)
+    title:SetPoint("RIGHT", alertButton, "RIGHT", -28, 0)
     title:SetJustifyH("LEFT")
-    title:SetText("|cFFFF2020¡ALERTA RADAR: GNOMO DETECTADO!|r")
+    title:SetText("|cFFFF4444¡ALERTA RADAR: GNOMO DETECTADO!|r")
     alertButton.title = title
 
     -- Nombre y clase
     local nameFs = alertButton:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    nameFs:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
-    nameFs:SetPoint("RIGHT", alertButton, "RIGHT", -30, 0)
+    nameFs:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    nameFs:SetPoint("RIGHT", alertButton, "RIGHT", -96, 0)
     nameFs:SetJustifyH("LEFT")
     nameFs:SetText("Gnomo")
     alertButton.nameFs = nameFs
 
-    -- Subtexto (Nivel / Némesis / Instrucción clic)
+    -- Subtexto
     local subFs = alertButton:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    subFs:SetPoint("TOPLEFT", nameFs, "BOTTOMLEFT", 0, -3)
-    subFs:SetPoint("RIGHT", alertButton, "RIGHT", -10, 0)
+    subFs:SetPoint("TOPLEFT", nameFs, "BOTTOMLEFT", 0, -4)
+    subFs:SetPoint("RIGHT", alertButton, "RIGHT", -96, 0)
     subFs:SetJustifyH("LEFT")
+    subFs:SetWordWrap(false)
     subFs:SetText("|cFF888888Clic para seleccionar objetivo|r")
     alertButton.subFs = subFs
 
-    -- Botón de cerrar (X) en la esquina superior derecha
-    local closeBtn = CreateFrame("Button", nil, alertButton)
+    -- Pill visual "Seleccionar" (los clics pasan al SecureActionButton padre)
+    local selPill = CreateFrame("Frame", nil, alertButton, "BackdropTemplate")
+    selPill:SetSize(78, 22)
+    selPill:SetPoint("BOTTOMRIGHT", alertButton, "BOTTOMRIGHT", -10, 10)
+    selPill:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    selPill:SetBackdropColor(0.36, 0.10, 0.10, 0.95)
+    selPill:SetBackdropBorderColor(0.85, 0.35, 0.25, 0.95)
+    local selFs = selPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    selFs:SetPoint("CENTER", selPill, "CENTER", 0, 0)
+    selFs:SetText("Seleccionar")
+
+    -- Botón de cerrar (X)
+    local closeBtn = CreateFrame("Button", nil, alertButton, "BackdropTemplate")
     closeBtn:SetSize(18, 18)
-    closeBtn:SetPoint("TOPRIGHT", alertButton, "TOPRIGHT", -5, -5)
-    local closeBg = closeBtn:CreateTexture(nil, "BACKGROUND")
-    closeBg:SetAllPoints()
-    closeBg:SetColorTexture(0.5, 0.1, 0.1, 0.8)
+    closeBtn:SetPoint("TOPRIGHT", alertButton, "TOPRIGHT", -6, -6)
+    closeBtn:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    closeBtn:SetBackdropColor(0.24, 0.08, 0.08, 0.90)
+    closeBtn:SetBackdropBorderColor(0.65, 0.22, 0.22, 0.85)
     local closeFs = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     closeFs:SetPoint("CENTER", closeBtn, "CENTER", 0, 0)
-    closeFs:SetText("X")
+    closeFs:SetText("x")
     closeBtn:SetScript("OnClick", function()
         alertButton:Hide()
     end)
@@ -288,16 +319,19 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome, te
     -- Cálculo del color de dificultad según el nivel (Gris, Verde, Amarillo, Naranja, Rojo)
     local diffHex, diffR, diffG, diffB = GetDifficultyColorHex(level)
 
-    -- Cabecera y borde según tipo de amenaza
+    -- Cabecera, borde y barra lateral según tipo de amenaza
     if nemInfo and nemInfo.isGuild then
-        btn.title:SetText("|cFFFF2020¡RADAR: NÉMESIS DE HERMANDAD!|r")
-        btn:SetBackdropBorderColor(1.0, 0.15, 0.10, 0.98)
+        btn.title:SetText("|cFFFF4444¡NÉMESIS DE HERMANDAD CERCA!|r")
+        btn:SetBackdropBorderColor(0.95, 0.22, 0.16, 0.98)
+        if btn.accentStrip then btn.accentStrip:SetColorTexture(1.0, 0.22, 0.15, 1) end
     elseif nemInfo and nemInfo.isPersonal and not isGnome then
-        btn.title:SetText("|cFFFF2020¡RADAR: TU NÉMESIS!|r")
-        btn:SetBackdropBorderColor(1.0, 0.15, 0.10, 0.98)
+        btn.title:SetText("|cFFFF4444¡TU NÉMESIS CERCA!|r")
+        btn:SetBackdropBorderColor(0.95, 0.22, 0.16, 0.98)
+        if btn.accentStrip then btn.accentStrip:SetColorTexture(1.0, 0.22, 0.15, 1) end
     else
         btn.title:SetText(string.format("|c%s¡ALERTA RADAR: GNOMO DETECTADO!|r", diffHex))
         btn:SetBackdropBorderColor(diffR, diffG, diffB, 0.95)
+        if btn.accentStrip then btn.accentStrip:SetColorTexture(diffR, diffG, diffB, 1) end
     end
 
     -- Nombre con el color oficial de clase de WoW
@@ -308,11 +342,11 @@ function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome, te
 
     if nemInfo and nemInfo.isGuild then
         local rep = (nemInfo.guild and nemInfo.guild.reportedBy) or "Hermandad"
-        btn.subFs:SetText(string.format("|cFFFF8000[Por: %s]|r %s %s • |cFF00FF00Clic para target|r", rep, levelColored, localizedClass))
+        btn.subFs:SetText(string.format("|cFFFF8000[Por: %s]|r %s %s", rep, levelColored, localizedClass))
     elseif nemInfo and nemInfo.isPersonal then
-        btn.subFs:SetText(string.format("|cFFFF0000[¡TU NÉMESIS!]|r %s %s • |cFF00FF00Clic para target|r", levelColored, localizedClass))
+        btn.subFs:SetText(string.format("|cFFFF0000[¡TU NÉMESIS!]|r %s %s", levelColored, localizedClass))
     else
-        btn.subFs:SetText(string.format("%s %s • |cFF00FF00Clic para target|r", levelColored, localizedClass))
+        btn.subFs:SetText(string.format("%s %s", levelColored, localizedClass))
     end
 
     -- Actualizar macro seguro para targetearlo con clic izquierdo

@@ -6,79 +6,115 @@ local MedalsTab = {}
 ODD.UI.MedalsTab = MedalsTab
 
 local medalsScrollChild = nil
-local medalRows = {}
+local medalCards = {}
 local statsSummaryLabel = nil
+local globalProgBar = nil
+local filterButtons = {}
+local currentFilter = "all" -- "all" | "done" | "pending"
 
 function MedalsTab:Refresh()
     if not medalsScrollChild or not ODD.Achievements or not ODD.Achievements.Medals then return end
 
-    local medals = ODD.Achievements.Medals:GetPlayerMedals()
+    for key, btn in pairs(filterButtons) do
+        ODD.UI.Components:SetNativeButtonActive(btn, key == currentFilter, btn.rawText, "FFFFFFFF")
+    end
+
+    local allMedals = ODD.Achievements.Medals:GetPlayerMedals()
     local completedCount = 0
     local earnedPoints = 0
     local totalPoints = 0
-    for _, m in ipairs(medals) do
+    local filtered = {}
+
+    for _, m in ipairs(allMedals) do
         local pts = m.points or 10
         totalPoints = totalPoints + pts
         if m.completed then
             completedCount = completedCount + 1
             earnedPoints = earnedPoints + pts
         end
+        if currentFilter == "all"
+            or (currentFilter == "done" and m.completed)
+            or (currentFilter == "pending" and not m.completed) then
+            table.insert(filtered, m)
+        end
     end
 
     if statsSummaryLabel then
-        statsSummaryLabel:SetText(string.format("Progreso: |cFFFFD100%d / %d|r logros (%.1f%%)   •   Puntos de Logro: |cFF00FFCC%d / %d pts|r",
-            completedCount, #medals, #medals > 0 and (completedCount / #medals * 100) or 0, earnedPoints, totalPoints))
+        statsSummaryLabel:SetText(string.format("Puntos de Logro: |cFFFFD100%d / %d pts|r  •  |cFF00FF66%d / %d|r Medallas Completadas",
+            earnedPoints, totalPoints, completedCount, #allMedals))
+    end
+    if globalProgBar then
+        globalProgBar:SetProgress(earnedPoints, math.max(1, totalPoints), "", 0.85, 0.65, 0.16)
     end
 
-    for _, r in ipairs(medalRows) do r:Hide() end
+    for _, c in ipairs(medalCards) do c:Hide() end
 
-    local rowHeight = 38
-    local currentY = 0
+    local cardW = 352
+    local cardH = 72
+    local gapX = 12
+    local gapY = 8
 
-    for i, m in ipairs(medals) do
-        local row = medalRows[i]
-        if not row then
-            row = CreateFrame("Frame", nil, medalsScrollChild)
-            row:SetSize(760, 34)
+    for i, m in ipairs(filtered) do
+        local card = medalCards[i]
+        if not card then
+            card = CreateFrame("Frame", nil, medalsScrollChild, "BackdropTemplate")
+            card:SetSize(cardW, cardH)
+            card:SetBackdrop({
+                bgFile = "Interface\\Buttons\\WHITE8X8",
+                edgeFile = "Interface\\Buttons\\WHITE8X8",
+                tile = true,
+                tileSize = 8,
+                edgeSize = 1,
+                insets = { left = 1, right = 1, top = 1, bottom = 1 },
+            })
 
-            local bg = row:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(row)
-            row.bg = bg
+            local iconBox = CreateFrame("Frame", nil, card, "BackdropTemplate")
+            iconBox:SetSize(44, 44)
+            iconBox:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
+            iconBox:SetBackdrop({
+                bgFile = "Interface\\Buttons\\WHITE8X8",
+                edgeFile = "Interface\\Buttons\\WHITE8X8",
+                tile = true,
+                tileSize = 8,
+                edgeSize = 1,
+                insets = { left = 1, right = 1, top = 1, bottom = 1 },
+            })
+            iconBox:SetBackdropColor(0.05, 0.05, 0.06, 1)
+            iconBox:SetBackdropBorderColor(0.45, 0.35, 0.16, 0.85)
+            card.iconBox = iconBox
 
-            local icon = row:CreateTexture(nil, "ARTWORK")
-            icon:SetSize(28, 28)
-            icon:SetPoint("LEFT", row, "LEFT", 4, 0)
-            row.icon = icon
+            local icon = iconBox:CreateTexture(nil, "ARTWORK")
+            icon:SetPoint("TOPLEFT", iconBox, "TOPLEFT", 2, -2)
+            icon:SetPoint("BOTTOMRIGHT", iconBox, "BOTTOMRIGHT", -2, 2)
+            icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            card.icon = icon
 
-            local title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            title:SetPoint("TOPLEFT", row, "TOPLEFT", 40, -2)
-            row.title = title
+            local ptsFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            ptsFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -10)
+            card.ptsFs = ptsFs
 
-            local desc = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            desc:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 40, 2)
-            row.desc = desc
+            local title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            title:SetPoint("TOPLEFT", iconBox, "TOPRIGHT", 10, 0)
+            title:SetPoint("RIGHT", ptsFs, "LEFT", -6, 0)
+            title:SetJustifyH("LEFT")
+            title:SetWordWrap(false)
+            card.title = title
 
-            -- Barra de progreso visual para logros en curso
-            local barBg = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-            barBg:SetPoint("RIGHT", row, "RIGHT", -12, 0)
-            barBg:SetSize(140, 14)
-            barBg:SetColorTexture(0.08, 0.08, 0.10, 0.85)
-            row.barBg = barBg
+            local desc = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
+            desc:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+            desc:SetJustifyH("LEFT")
+            desc:SetWordWrap(false)
+            card.desc = desc
 
-            local barFill = row:CreateTexture(nil, "ARTWORK")
-            barFill:SetPoint("LEFT", barBg, "LEFT", 0, 0)
-            barFill:SetSize(0, 14)
-            barFill:SetColorTexture(0.85, 0.45, 0.10, 0.90) -- Naranja/Dorado
-            row.barFill = barFill
+            local progBar = ODD.UI.Components:CreateProgressBar(card, 278, 15)
+            progBar:SetPoint("BOTTOMLEFT", iconBox, "BOTTOMRIGHT", 10, -2)
+            progBar:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+            card.progBar = progBar
 
-            local prog = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            prog:SetPoint("CENTER", barBg, "CENTER", 0, 0)
-            row.prog = prog
-
-            -- Soporte para Shift + Clic (Compartir en chat)
-            row:EnableMouse(true)
-            row:SetScript("OnEnter", function(self)
-                self.bg:SetColorTexture(0.3, 0.3, 0.1, 0.5)
+            card:EnableMouse(true)
+            card:SetScript("OnEnter", function(self)
+                self:SetBackdropColor(0.18, 0.14, 0.10, 0.95)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 if self.medalData then
                     local md = self.medalData
@@ -94,24 +130,21 @@ function MedalsTab:Refresh()
                 end
                 GameTooltip:Show()
             end)
-            row:SetScript("OnLeave", function(self)
-                if self.medalData then
-                    if self.medalData.completed then
-                        self.bg:SetColorTexture(0.1, 0.28, 0.1, 0.45)
-                    else
-                        self.bg:SetColorTexture(0.12, 0.12, 0.12, 0.35)
-                    end
+            card:SetScript("OnLeave", function(self)
+                if self.defaultBg and self.defaultBorder then
+                    self:SetBackdropColor(self.defaultBg[1], self.defaultBg[2], self.defaultBg[3], self.defaultBg[4])
+                    self:SetBackdropBorderColor(self.defaultBorder[1], self.defaultBorder[2], self.defaultBorder[3], self.defaultBorder[4])
                 end
                 GameTooltip:Hide()
             end)
-            row:SetScript("OnMouseUp", function(self, button)
+            card:SetScript("OnMouseUp", function(self)
                 if IsShiftKeyDown() and self.medalData then
                     local md = self.medalData
                     local myPoints = tonumber(md.points) or 10
                     local achId = tostring(md.id or md.key or "ACH")
                     local curProg = tonumber(md.progress) or 0
                     local maxGoal = tonumber(md.maxReq) or 1
-                    
+
                     local t = 0
                     if md.completed then
                         local charDB = ODD.Database and ODD.Database:GetChar()
@@ -119,7 +152,6 @@ function MedalsTab:Refresh()
                         t = tonumber(unlockedTime) or time()
                     end
 
-                    -- Formato interactivo: {ODD:id:pts:time:prog:maxReq} [Nombre]
                     local shareText = string.format("{ODD:%s:%d:%d:%d:%d} [%s]", achId, myPoints, t, curProg, maxGoal, md.name or "Logro")
 
                     local inGuild = IsInGuild and IsInGuild()
@@ -145,71 +177,90 @@ function MedalsTab:Refresh()
                 end
             end)
 
-            medalRows[i] = row
+            medalCards[i] = card
         end
 
-        row.medalData = m
-        row:SetPoint("TOPLEFT", medalsScrollChild, "TOPLEFT", 0, currentY)
-        currentY = currentY - rowHeight
+        local col = (i - 1) % 2
+        local rowIdx = math.floor((i - 1) / 2)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", medalsScrollChild, "TOPLEFT", col * (cardW + gapX), -rowIdx * (cardH + gapY))
+        card.medalData = m
 
-        row.icon:SetTexture(m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-        row.desc:SetText(m.desc)
+        card.icon:SetTexture(m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        card.desc:SetText(m.desc or "")
+        card.ptsFs:SetText(string.format("|cFFFFD100+%d pts|r", m.points or 10))
 
-        local totalBarWidth = 140
-        local pct = math.min(1, math.max(0, (m.maxReq > 0) and (m.progress / m.maxReq) or 0))
+        local goal = (m.maxReq and m.maxReq > 0) and m.maxReq or 1
+        local cur = m.progress or 0
+        local pct = math.min(100, math.floor((cur / goal) * 100))
 
         if m.completed then
-            row.bg:SetColorTexture(0.1, 0.28, 0.1, 0.45)
-            row.title:SetText(string.format("|cFFFFD100%s|r  |cFF00FF00[Completado]|r  |cFF00FFCC(%d pts)|r", m.name, m.points or 10))
-            row.barBg:Show()
-            row.barFill:Show()
-            row.barFill:SetWidth(totalBarWidth)
-            row.barFill:SetColorTexture(0.15, 0.65, 0.15, 0.90) -- Verde completado
-            row.prog:SetText(string.format("|cFFFFFFFF%d / %d|r", m.maxReq, m.maxReq))
-            row.icon:SetDesaturated(false)
+            card.defaultBg = { 0.09, 0.13, 0.10, 0.94 }
+            card.defaultBorder = { 0.72, 0.58, 0.18, 0.95 }
+            card.iconBox:SetBackdropBorderColor(0.85, 0.68, 0.22, 0.95)
+            card.icon:SetDesaturated(false)
+            card.title:SetText(string.format("|cFFFFFFFF%s|r", m.name))
+            card.progBar:SetProgress(goal, goal, string.format("|cFFFFFFFFCompletado (%d/%d)|r", goal, goal), 0.16, 0.65, 0.22)
         else
-            row.bg:SetColorTexture(0.12, 0.12, 0.12, 0.35)
-            row.title:SetText(string.format("|cFFCCCCCC%s|r  |cFF88AACC(%d pts)|r", m.name, m.points or 10))
-            row.barBg:Show()
-            row.barFill:Show()
-            row.barFill:SetWidth(math.floor(totalBarWidth * pct))
-            if m.progress > 0 then
-                row.barFill:SetColorTexture(0.85, 0.45, 0.10, 0.90) -- Naranja en progreso
-                row.prog:SetText(string.format("|cFFFFD100%d / %d|r", m.progress, m.maxReq))
-            else
-                row.barFill:SetWidth(0)
-                row.prog:SetText(string.format("|cFF7777770 / %d|r", m.maxReq))
-            end
-            row.icon:SetDesaturated(true)
+            card.defaultBg = { 0.09, 0.08, 0.10, 0.92 }
+            card.defaultBorder = { 0.24, 0.22, 0.26, 0.85 }
+            card.iconBox:SetBackdropBorderColor(0.30, 0.28, 0.32, 0.85)
+            card.icon:SetDesaturated(true)
+            card.title:SetText(string.format("|cFFCCCCCC%s|r", m.name))
+            card.progBar:SetProgress(cur, goal, string.format("|cFFFFD100%d / %d (%d%%)|r", cur, goal, pct), 0.78, 0.50, 0.14)
         end
 
-        row:Show()
+        card:SetBackdropColor(card.defaultBg[1], card.defaultBg[2], card.defaultBg[3], card.defaultBg[4])
+        card:SetBackdropBorderColor(card.defaultBorder[1], card.defaultBorder[2], card.defaultBorder[3], card.defaultBorder[4])
+        card:Show()
     end
 
-    medalsScrollChild:SetHeight(math.max(1, #medals * rowHeight))
+    local totalRows = math.ceil(#filtered / 2)
+    medalsScrollChild:SetHeight(math.max(1, totalRows * (cardH + gapY)))
 end
 
 function MedalsTab:Create(parent)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetAllPoints(parent)
 
-    ODD.UI.Components:CreateSectionHeader(frame, "Logros y Medallas de Exterminio", -12)
+    ODD.UI.Components:CreateSectionHeader(frame, "Logros de Hermandad", 0, 0)
 
-    local summaryBox = CreateFrame("Frame", nil, frame)
-    summaryBox:SetSize(780, 26)
-    summaryBox:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -34)
+    local function MakeFilter(key, label, width, anchorTo, xOff)
+        local btn = ODD.UI.Components:CreateNativeButton(frame, label, width, 21)
+        btn:SetPoint("TOPRIGHT", anchorTo, "TOPRIGHT", xOff, 2)
+        btn.rawText = label
+        btn:SetScript("OnClick", function()
+            currentFilter = key
+            MedalsTab:Refresh()
+        end)
+        filterButtons[key] = btn
+    end
 
-    statsSummaryLabel = summaryBox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    statsSummaryLabel:SetPoint("LEFT", summaryBox, "LEFT", 0, 0)
+    MakeFilter("pending", "En Curso",    76, frame, 0)
+    MakeFilter("done",    "Completados", 92, frame, -80)
+    MakeFilter("all",     "Todos",       58, frame, -176)
+
+    statsSummaryLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    statsSummaryLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -28)
     statsSummaryLabel:SetText("Cargando logros...")
 
-    local scrollFrame = CreateFrame("ScrollFrame", "ODD_MedalsTabScrollFrame", frame, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetSize(780, 385)
-    scrollFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -66)
+    globalProgBar = ODD.UI.Components:CreateProgressBar(frame, 752, 11)
+    globalProgBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -46)
+
+    local box = ODD.UI.Components:CreateSectionBox(frame, 752, 336, false, 0.90)
+    box:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -64)
+
+    local scrollFrame = CreateFrame("ScrollFrame", "ODD_MedalsTabScrollFrame", box, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetSize(724, 322)
+    scrollFrame:SetPoint("TOPLEFT", box, "TOPLEFT", 6, -7)
 
     medalsScrollChild = CreateFrame("Frame", nil, scrollFrame)
-    medalsScrollChild:SetSize(760, 1)
+    medalsScrollChild:SetSize(716, 1)
     scrollFrame:SetScrollChild(medalsScrollChild)
+
+    local hintFs = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hintFs:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    hintFs:SetText("Shift + Clic en cualquier medalla para compartir tu progreso en el chat de hermandad.")
 
     frame:SetScript("OnShow", function()
         MedalsTab:Refresh()
