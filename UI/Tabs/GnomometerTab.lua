@@ -65,15 +65,12 @@ function GnomometerTab:Refresh()
         for i, entry in ipairs(board) do
             local row = rowFrames[i]
             if not row then
-                row = CreateFrame("Frame", nil, scrollChild, "BackdropTemplate")
+                row = CreateFrame("Frame", nil, scrollChild)
                 row:SetSize(718, 26)
-                row:SetBackdrop({
-                    bgFile = "Interface\\Buttons\\WHITE8X8",
-                    edgeFile = "Interface\\Buttons\\WHITE8X8",
-                    tile = true,
-                    tileSize = 8,
-                    edgeSize = 1,
-                    insets = { left = 1, right = 1, top = 1, bottom = 1 },
+                ODD.UI.Components:ApplyRoundedSurface(row, 6, {
+                    corner = 6,
+                    bgColor = { 0.115, 0.108, 0.138, 0.94 },
+                    borderColor = { 0.30, 0.28, 0.36, 0.50 },
                 })
 
                 local rRank = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

@@ -10,7 +10,7 @@ local modalFrame = nil
 local function EnsureModalFrame()
     if modalFrame then return modalFrame end
 
-    modalFrame = CreateFrame("Frame", "ODD_AchievementModalFrame", UIParent, "BackdropTemplate")
+    modalFrame = CreateFrame("Frame", "ODD_AchievementModalFrame", UIParent)
     modalFrame:SetSize(490, 174)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     modalFrame:SetFrameStrata("DIALOG")
@@ -21,16 +21,11 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStart", modalFrame.StartMoving)
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
 
-    -- Fondo oscuro obsidiana con borde fino dorado 1px
-    modalFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    -- Fondo oscuro obsidiana redondeado (12px) con borde metálico dorado
+    ODD.UI.Components:ApplyRoundedSurface(modalFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.86, 0.70, 0.22, 0.82 },
     })
-    modalFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.97)
-    modalFrame:SetBackdropBorderColor(0.95, 0.78, 0.15, 0.92)
 
     -- Icono del logro con marco sutil
     local iconBorder = modalFrame:CreateTexture(nil, "BORDER")

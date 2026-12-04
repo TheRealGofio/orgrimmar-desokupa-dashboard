@@ -123,15 +123,11 @@ function PvPTab:Refresh()
         for i, item in ipairs(nemList) do
             local row = nemesisRows[i]
             if not row then
-                row = CreateFrame("Frame", nil, nemesisScrollChild, "BackdropTemplate")
+                row = CreateFrame("Frame", nil, nemesisScrollChild)
                 row:SetSize(716, 50)
-                row:SetBackdrop({
-                    bgFile = "Interface\\Buttons\\WHITE8X8",
-                    edgeFile = "Interface\\Buttons\\WHITE8X8",
-                    tile = true,
-                    tileSize = 8,
-                    edgeSize = 1,
-                    insets = { left = 1, right = 1, top = 1, bottom = 1 },
+                ODD.UI.Components:ApplyRoundedSurface(row, 8, {
+                    bgColor = { 0.112, 0.105, 0.132, 0.95 },
+                    borderColor = { 0.30, 0.28, 0.36, 0.55 },
                 })
 
                 local rStatus = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -157,19 +153,16 @@ function PvPTab:Refresh()
                 row.note = rNote
 
                 -- Columna central-derecha: Recompensa / Marcador + Creador
-                local rewardPill = CreateFrame("Frame", nil, row, "BackdropTemplate")
+                local rewardPill = CreateFrame("Frame", nil, row)
                 rewardPill:SetSize(156, 20)
                 rewardPill:SetPoint("TOPLEFT", row, "TOPLEFT", 408, -6)
-                rewardPill:SetBackdrop({
-                    bgFile = "Interface\\Buttons\\WHITE8X8",
-                    edgeFile = "Interface\\Buttons\\WHITE8X8",
-                    tile = true,
-                    tileSize = 8,
-                    edgeSize = 1,
-                    insets = { left = 1, right = 1, top = 1, bottom = 1 },
+                ODD.UI.Components:ApplyRoundedSurface(rewardPill, 6, {
+                    corner = 6,
+                    withGloss = true,
+                    glossAlpha = 0.45,
+                    bgColor = { 0.16, 0.13, 0.07, 0.94 },
+                    borderColor = { 0.55, 0.44, 0.20, 0.72 },
                 })
-                rewardPill:SetBackdropColor(0.16, 0.12, 0.05, 0.92)
-                rewardPill:SetBackdropBorderColor(0.55, 0.42, 0.16, 0.85)
                 row.rewardPill = rewardPill
 
                 local rRewardFs = rewardPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

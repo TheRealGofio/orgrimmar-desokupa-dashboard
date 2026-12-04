@@ -57,30 +57,21 @@ function MedalsTab:Refresh()
     for i, m in ipairs(filtered) do
         local card = medalCards[i]
         if not card then
-            card = CreateFrame("Frame", nil, medalsScrollChild, "BackdropTemplate")
+            card = CreateFrame("Frame", nil, medalsScrollChild)
             card:SetSize(cardW, cardH)
-            card:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Buttons\\WHITE8X8",
-                tile = true,
-                tileSize = 8,
-                edgeSize = 1,
-                insets = { left = 1, right = 1, top = 1, bottom = 1 },
+            ODD.UI.Components:ApplyRoundedSurface(card, 8, {
+                bgColor = { 0.112, 0.105, 0.132, 0.95 },
+                borderColor = { 0.30, 0.28, 0.36, 0.52 },
             })
 
-            local iconBox = CreateFrame("Frame", nil, card, "BackdropTemplate")
+            local iconBox = CreateFrame("Frame", nil, card)
             iconBox:SetSize(44, 44)
             iconBox:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
-            iconBox:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Buttons\\WHITE8X8",
-                tile = true,
-                tileSize = 8,
-                edgeSize = 1,
-                insets = { left = 1, right = 1, top = 1, bottom = 1 },
+            ODD.UI.Components:ApplyRoundedSurface(iconBox, 6, {
+                corner = 6,
+                bgColor = { 0.05, 0.05, 0.07, 1.0 },
+                borderColor = { 0.48, 0.40, 0.24, 0.72 },
             })
-            iconBox:SetBackdropColor(0.05, 0.05, 0.06, 1)
-            iconBox:SetBackdropBorderColor(0.45, 0.35, 0.16, 0.85)
             card.iconBox = iconBox
 
             local icon = iconBox:CreateTexture(nil, "ARTWORK")

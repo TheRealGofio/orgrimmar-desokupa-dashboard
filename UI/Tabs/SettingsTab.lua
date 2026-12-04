@@ -154,15 +154,23 @@ function SettingsTab:Create(parent)
     checkboxes = {}
     local function CreateCheck(label, settingKey, xOff, yOff)
         local btn = CreateFrame("CheckButton", nil, card2)
-        btn:SetSize(22, 22)
+        btn:SetSize(20, 20)
         btn:SetPoint("TOPLEFT", card2, "TOPLEFT", xOff, yOff)
-        btn:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
-        btn:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
-        btn:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight")
+        ODD.UI.Components:ApplyRoundedSurface(btn, 6, {
+            corner = 5,
+            bgColor = { 0.065, 0.060, 0.080, 0.96 },
+            borderColor = { 0.36, 0.34, 0.44, 0.72 },
+        })
         btn:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        local chkTex = btn:GetCheckedTexture()
+        if chkTex then
+            chkTex:ClearAllPoints()
+            chkTex:SetPoint("TOPLEFT", btn, "TOPLEFT", -2, 2)
+            chkTex:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 2, -2)
+        end
 
         local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        text:SetPoint("LEFT", btn, "RIGHT", 6, 0)
+        text:SetPoint("LEFT", btn, "RIGHT", 8, 0)
         text:SetWidth(318)
         text:SetJustifyH("LEFT")
         text:SetWordWrap(false)
@@ -205,11 +213,11 @@ function SettingsTab:Create(parent)
     local function UpdateHUDButtonDisplay()
         local isEnabled = ODD.Database:GetSetting("showHUD") == true
         if isEnabled then
-            ODD.UI.Components:TintNativeButton(hudToggleBtn, { 0.10, 0.42, 0.12, 0.95 }, { 0.22, 0.88, 0.28, 0.95 }, { 0.20, 1.0, 0.30 })
-            hudToggleBtn:SetText("HUD: |cFF00FF66ACTIVADO|r")
+            ODD.UI.Components:TintNativeButton(hudToggleBtn, { 0.10, 0.42, 0.14, 0.96 }, { 0.24, 0.84, 0.30, 0.95 }, { 0.20, 1.0, 0.30 })
+            hudToggleBtn:SetText("|cFFFFFFFFHUD: ACTIVADO|r")
         else
-            ODD.UI.Components:TintNativeButton(hudToggleBtn, { 0.46, 0.10, 0.10, 0.95 }, { 0.88, 0.24, 0.24, 0.95 }, { 1.0, 0.35, 0.28 })
-            hudToggleBtn:SetText("HUD: |cFFFF4444DESACTIVADO|r")
+            ODD.UI.Components:TintNativeButton(hudToggleBtn, { 0.44, 0.11, 0.11, 0.96 }, { 0.82, 0.26, 0.24, 0.92 }, { 1.0, 0.35, 0.28 })
+            hudToggleBtn:SetText("|cFFFFFFFFHUD: DESACTIVADO|r")
         end
     end
 

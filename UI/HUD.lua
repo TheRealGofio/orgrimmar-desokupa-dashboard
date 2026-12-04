@@ -17,8 +17,8 @@ end
 function HUD:Create()
     if hudFrame then return hudFrame end
 
-    -- Tarjeta flotante compacta a juego con el rediseño obsidiana
-    hudFrame = CreateFrame("Frame", "ODD_HUDFrame", UIParent, "BackdropTemplate")
+    -- Tarjeta flotante compacta redondeada a juego con el rediseño obsidiana
+    hudFrame = CreateFrame("Frame", "ODD_HUDFrame", UIParent)
     hudFrame:SetSize(384, 34)
     hudFrame:SetFrameStrata("MEDIUM")
     hudFrame:SetClampedToScreen(true)
@@ -27,16 +27,12 @@ function HUD:Create()
     hudFrame:RegisterForDrag("LeftButton")
     hudFrame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 64)
 
-    hudFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(hudFrame, 8, {
+        withGloss = true,
+        glossAlpha = 0.45,
+        bgColor = { 0.082, 0.075, 0.098, 0.95 },
+        borderColor = { 0.65, 0.50, 0.24, 0.70 },
     })
-    hudFrame:SetBackdropColor(0.07, 0.06, 0.08, 0.94)
-    hudFrame:SetBackdropBorderColor(0.80, 0.60, 0.22, 0.92)
 
     hudFrame:SetScript("OnDragStart", function(self)
         self:StartMoving()

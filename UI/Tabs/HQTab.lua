@@ -144,20 +144,14 @@ function HQTab:RefreshContracts()
 end
 
 local function CreateCleanCard(parent, width, height, x, y, bgRGBA, borderOverride)
-    local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local card = CreateFrame("Frame", nil, parent)
     card:SetSize(width, height)
     card:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    card:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    local bg = bgRGBA or { 0.105, 0.098, 0.125, 0.94 }
+    ODD.UI.Components:ApplyRoundedSurface(card, 8, {
+        bgColor = bg,
+        borderColor = borderOverride or { 0.30, 0.28, 0.35, 0.55 },
     })
-    local bg = bgRGBA or { 0.09, 0.08, 0.10, 0.92 }
-    card:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 0.92)
-    card:SetBackdropBorderColor(0.28, 0.22, 0.20, 0.90)
 
     table.insert(registeredCards, { frame = card, bg = bg, borderOverride = borderOverride })
     return card
@@ -165,15 +159,18 @@ end
 
 function HQTab:UpdateCardColors()
     local palette = ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette()
-    local border = (palette and palette.cardBorder) or { 0.30, 0.22, 0.18, 0.90 }
+    local border = (palette and palette.cardBorder) or { 0.34, 0.30, 0.38, 0.55 }
+    local nr = 0.25 * 0.72 + border[1] * 0.28
+    local ng = 0.23 * 0.72 + border[2] * 0.28
+    local nb = 0.29 * 0.72 + border[3] * 0.28
 
     for _, item in ipairs(registeredCards) do
         local f = item.frame
-        if f and f.SetBackdropBorderColor then
-            local b = item.borderOverride or border
-            f:SetBackdropBorderColor(b[1], b[2], b[3], b[4] or 0.90)
+        if f and f.SetRoundedBorderColor then
+            local b = item.borderOverride or { nr, ng, nb, 0.55 }
+            f:SetRoundedBorderColor(b[1], b[2], b[3], b[4] or 0.55)
             local bg = item.bg
-            f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 0.92)
+            f:SetRoundedColor(bg[1], bg[2], bg[3], bg[4] or 0.94)
         end
     end
 end

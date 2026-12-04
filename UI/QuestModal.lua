@@ -27,17 +27,15 @@ local CLASS_COLORS = {
 }
 
 local function CreateModalButton(parent, text, width, r, g, b)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(width, 24)
-    btn:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(btn, 6, {
+        corner = 6,
+        withGloss = true,
+        glossAlpha = 0.80,
+        bgColor = { r or 0.18, g or 0.10, b or 0.10, 0.96 },
+        borderColor = { 0.68, 0.54, 0.22, 0.78 },
     })
-    btn:SetBackdropColor(r or 0.18, g or 0.08, b or 0.08, 0.95)
-    btn:SetBackdropBorderColor(0.75, 0.58, 0.18, 0.78)
 
     local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints(btn)
@@ -47,23 +45,21 @@ local function CreateModalButton(parent, text, width, r, g, b)
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 0.9)
     fs:SetText(text)
     btn.fs = fs
     return btn
 end
 
 local function CreateInputBox(parent, width, height, isNumeric, maxLetters)
-    local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local box = CreateFrame("Frame", nil, parent)
     box:SetSize(width, height)
-    box:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(box, 6, {
+        corner = 6,
+        bgColor = { 0.05, 0.05, 0.07, 0.96 },
+        borderColor = { 0.34, 0.30, 0.36, 0.75 },
     })
-    box:SetBackdropColor(0.03, 0.03, 0.04, 0.95)
-    box:SetBackdropBorderColor(0.35, 0.25, 0.15, 0.80)
 
     local edit = CreateFrame("EditBox", nil, box)
     edit:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -4)
@@ -91,7 +87,7 @@ end
 local function EnsureModalFrame()
     if modalFrame then return modalFrame end
 
-    modalFrame = CreateFrame("Frame", "ODD_GuildQuestModalFrame", UIParent, "BackdropTemplate")
+    modalFrame = CreateFrame("Frame", "ODD_GuildQuestModalFrame", UIParent)
     modalFrame:SetSize(440, 276)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
     modalFrame:SetFrameStrata("DIALOG")
@@ -104,15 +100,10 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
     table.insert(UISpecialFrames, "ODD_GuildQuestModalFrame")
 
-    modalFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(modalFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.86, 0.68, 0.22, 0.82 },
     })
-    modalFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.97)
-    modalFrame:SetBackdropBorderColor(0.95, 0.72, 0.15, 0.92)
 
     local headerFs = modalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     headerFs:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 18, -16)
@@ -374,7 +365,7 @@ end
 local function EnsureCompletionNoticeFrame()
     if noticeFrame then return noticeFrame end
 
-    noticeFrame = CreateFrame("Frame", "ODD_QuestCompleteNoticeFrame", UIParent, "BackdropTemplate")
+    noticeFrame = CreateFrame("Frame", "ODD_QuestCompleteNoticeFrame", UIParent)
     noticeFrame:SetSize(450, 215)
     noticeFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 110)
     noticeFrame:SetFrameStrata("DIALOG")
@@ -387,15 +378,10 @@ local function EnsureCompletionNoticeFrame()
     noticeFrame:SetScript("OnDragStop", noticeFrame.StopMovingOrSizing)
     table.insert(UISpecialFrames, "ODD_QuestCompleteNoticeFrame")
 
-    noticeFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(noticeFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.86, 0.70, 0.22, 0.85 },
     })
-    noticeFrame:SetBackdropColor(0.06, 0.05, 0.07, 0.97)
-    noticeFrame:SetBackdropBorderColor(0.95, 0.78, 0.15, 0.95)
 
     local icon = noticeFrame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(38, 38)
@@ -416,18 +402,13 @@ local function EnsureCompletionNoticeFrame()
     bodyFs:SetSpacing(3)
     noticeFrame.bodyFs = bodyFs
 
-    local rewardBox = CreateFrame("Frame", nil, noticeFrame, "BackdropTemplate")
+    local rewardBox = CreateFrame("Frame", nil, noticeFrame)
     rewardBox:SetSize(414, 46)
     rewardBox:SetPoint("TOPLEFT", bodyFs, "BOTTOMLEFT", 0, -10)
-    rewardBox:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(rewardBox, 8, {
+        bgColor = { 0.05, 0.08, 0.06, 0.95 },
+        borderColor = { 0.72, 0.58, 0.20, 0.72 },
     })
-    rewardBox:SetBackdropColor(0.03, 0.06, 0.04, 0.94)
-    rewardBox:SetBackdropBorderColor(0.75, 0.60, 0.15, 0.75)
 
     local rewardFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     rewardFs:SetPoint("TOPLEFT", rewardBox, "TOPLEFT", 10, -8)

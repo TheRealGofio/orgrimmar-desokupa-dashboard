@@ -138,23 +138,19 @@ local function GetAlertButton()
         end
     end)
 
-    -- Diseño limpio obsidiana con borde de 1px y barra lateral de acento
-    alertButton:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    -- Diseño limpio obsidiana redondeado (8px) y barra lateral de acento
+    ODD.UI.Components:ApplyRoundedSurface(alertButton, 8, {
+        withGloss = true,
+        glossAlpha = 0.45,
+        bgColor = { 0.09, 0.06, 0.08, 0.96 },
+        borderColor = { 0.85, 0.28, 0.20, 0.88 },
     })
-    alertButton:SetBackdropColor(0.09, 0.05, 0.06, 0.95)
-    alertButton:SetBackdropBorderColor(0.88, 0.24, 0.16, 0.95)
 
     local accentStrip = alertButton:CreateTexture(nil, "ARTWORK")
-    accentStrip:SetPoint("TOPLEFT", alertButton, "TOPLEFT", 1, -1)
-    accentStrip:SetPoint("BOTTOMLEFT", alertButton, "BOTTOMLEFT", 1, 1)
+    accentStrip:SetPoint("TOPLEFT", alertButton, "TOPLEFT", 2, -6)
+    accentStrip:SetPoint("BOTTOMLEFT", alertButton, "BOTTOMLEFT", 2, 6)
     accentStrip:SetWidth(3)
-    accentStrip:SetColorTexture(0.95, 0.22, 0.15, 1)
+    accentStrip:SetColorTexture(0.95, 0.26, 0.18, 1)
     alertButton.accentStrip = accentStrip
 
     -- Marco modelo 3D del Gnomo / Némesis (PlayerModel)
@@ -198,41 +194,32 @@ local function GetAlertButton()
     subFs:SetText("|cFF888888Clic para seleccionar objetivo|r")
     alertButton.subFs = subFs
 
-    -- Pill visual "Seleccionar" (los clics pasan al SecureActionButton padre)
-    local selPill = CreateFrame("Frame", nil, alertButton, "BackdropTemplate")
-    selPill:SetSize(78, 22)
+    -- Pill visual "Seleccionar" redondeada (los clics pasan al SecureActionButton padre)
+    local selPill = CreateFrame("Frame", nil, alertButton)
+    selPill:SetSize(82, 22)
     selPill:SetPoint("BOTTOMRIGHT", alertButton, "BOTTOMRIGHT", -10, 10)
-    selPill:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(selPill, 6, {
+        corner = 6,
+        withGloss = true,
+        glossAlpha = 0.75,
+        bgColor = { 0.34, 0.11, 0.11, 0.96 },
+        borderColor = { 0.80, 0.36, 0.26, 0.90 },
     })
-    selPill:SetBackdropColor(0.36, 0.10, 0.10, 0.95)
-    selPill:SetBackdropBorderColor(0.85, 0.35, 0.25, 0.95)
     local selFs = selPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     selFs:SetPoint("CENTER", selPill, "CENTER", 0, 0)
+    selFs:SetShadowOffset(1, -1)
+    selFs:SetShadowColor(0, 0, 0, 0.9)
     selFs:SetText("Seleccionar")
 
-    -- Botón de cerrar (X)
-    local closeBtn = CreateFrame("Button", nil, alertButton, "BackdropTemplate")
+    -- Botón de cerrar minimalista (x)
+    local closeBtn = CreateFrame("Button", nil, alertButton)
     closeBtn:SetSize(18, 18)
     closeBtn:SetPoint("TOPRIGHT", alertButton, "TOPRIGHT", -6, -6)
-    closeBtn:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
-    })
-    closeBtn:SetBackdropColor(0.24, 0.08, 0.08, 0.90)
-    closeBtn:SetBackdropBorderColor(0.65, 0.22, 0.22, 0.85)
     local closeFs = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     closeFs:SetPoint("CENTER", closeBtn, "CENTER", 0, 0)
-    closeFs:SetText("x")
+    closeFs:SetText("|cFFA29EACx|r")
+    closeBtn:SetScript("OnEnter", function() closeFs:SetText("|cFFFF4D4Dx|r") end)
+    closeBtn:SetScript("OnLeave", function() closeFs:SetText("|cFFA29EACx|r") end)
     closeBtn:SetScript("OnClick", function()
         alertButton:Hide()
     end)

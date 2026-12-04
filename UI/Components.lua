@@ -8,26 +8,139 @@ local sectionHeaders = {}
 local registeredThemedFrames = {}
 local registeredNativeButtons = {}
 
--- Preserva compatibilidad de API evitando florituras gruesas en el nuevo diseño limpio
+local MEDIA_PATH = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\"
+local ROUND_ASSETS = {
+    [12] = { fill = MEDIA_PATH .. "UI_Round12_Fill.tga", border = MEDIA_PATH .. "UI_Round12_Border.tga", uv = 0.25,     corner = 13 },
+    [8]  = { fill = MEDIA_PATH .. "UI_Round8_Fill.tga",  border = MEDIA_PATH .. "UI_Round8_Border.tga",  uv = 0.25,     corner = 9  },
+    [6]  = { fill = MEDIA_PATH .. "UI_Round6_Fill.tga",  border = MEDIA_PATH .. "UI_Round6_Border.tga",  uv = 0.3125,   corner = 6  },
+}
+local GLOSS_TEXTURE = MEDIA_PATH .. "UI_Gloss_Grad.tga"
+
+local function CreateNineSliceLayer(frame, texPath, uv, cSize, drawLayer, subLevel)
+    local t = {}
+    local function mk(x0, x1, y0, y1)
+        local tex = frame:CreateTexture(nil, drawLayer, nil, subLevel or 0)
+        tex:SetTexture(texPath)
+        tex:SetTexCoord(x0, x1, y0, y1)
+        return tex
+    end
+
+    local u1 = 1 - uv
+    t.TL = mk(0,  uv, 0,  uv)
+    t.TR = mk(u1, 1,  0,  uv)
+    t.BL = mk(0,  uv, u1, 1)
+    t.BR = mk(u1, 1,  u1, 1)
+    t.T  = mk(uv, u1, 0,  uv)
+    t.B  = mk(uv, u1, u1, 1)
+    t.L  = mk(0,  uv, uv, u1)
+    t.R  = mk(u1, 1,  uv, u1)
+    t.C  = mk(uv, u1, uv, u1)
+
+    t.TL:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    t.TL:SetSize(cSize, cSize)
+
+    t.TR:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+    t.TR:SetSize(cSize, cSize)
+
+    t.BL:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    t.BL:SetSize(cSize, cSize)
+
+    t.BR:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    t.BR:SetSize(cSize, cSize)
+
+    t.T:SetPoint("TOPLEFT", t.TL, "TOPRIGHT", 0, 0)
+    t.T:SetPoint("BOTTOMRIGHT", t.TR, "BOTTOMLEFT", 0, 0)
+
+    t.B:SetPoint("TOPLEFT", t.BL, "TOPRIGHT", 0, 0)
+    t.B:SetPoint("BOTTOMRIGHT", t.BR, "BOTTOMLEFT", 0, 0)
+
+    t.L:SetPoint("TOPLEFT", t.TL, "BOTTOMLEFT", 0, 0)
+    t.L:SetPoint("BOTTOMRIGHT", t.BL, "TOPRIGHT", 0, 0)
+
+    t.R:SetPoint("TOPLEFT", t.TR, "BOTTOMLEFT", 0, 0)
+    t.R:SetPoint("BOTTOMRIGHT", t.BR, "TOPRIGHT", 0, 0)
+
+    t.C:SetPoint("TOPLEFT", t.TL, "BOTTOMRIGHT", 0, 0)
+    t.C:SetPoint("BOTTOMRIGHT", t.BR, "TOPLEFT", 0, 0)
+
+    return t
+end
+
+local function SetNineSliceColor(sliceGroup, r, g, b, a)
+    if not sliceGroup then return end
+    local cr, cg, cb, ca = r or 1, g or 1, b or 1, a or 1
+    for _, tex in pairs(sliceGroup) do
+        tex:SetVertexColor(cr, cg, cb, ca)
+    end
+end
+
+-- Aplica acabado redondeado suave (9-slice RGBA nativo) y brillo opcional a cualquier Frame/Button
+function Components:ApplyRoundedSurface(frame, radiusTag, opts)
+    if not frame then return frame end
+    opts = opts or {}
+
+    local asset = ROUND_ASSETS[radiusTag] or ROUND_ASSETS[8]
+    local cSize = opts.corner or asset.corner
+    if frame.SetBackdrop then
+        pcall(frame.SetBackdrop, frame, nil)
+    end
+
+    local fillSlices = nil
+    if opts.noFill ~= true then
+        fillSlices = CreateNineSliceLayer(frame, asset.fill, asset.uv, cSize, "BACKGROUND", -4)
+    end
+    local borderSlices = nil
+    if opts.noBorder ~= true then
+        borderSlices = CreateNineSliceLayer(frame, asset.border, asset.uv, cSize, "BORDER", 1)
+    end
+
+    frame._oddRoundedFill = fillSlices
+    frame._oddRoundedBorder = borderSlices
+    frame._oddRoundedCorner = cSize
+
+    if opts.withGloss and not frame._oddGlossTex then
+        local gloss = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+        gloss:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
+        gloss:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
+        gloss:SetTexture(GLOSS_TEXTURE)
+        gloss:SetVertexColor(1, 1, 1, opts.glossAlpha or 0.72)
+        frame._oddGlossTex = gloss
+    end
+
+    function frame:SetRoundedColor(r, g, b, a)
+        SetNineSliceColor(self._oddRoundedFill, r, g, b, a)
+    end
+    function frame:SetRoundedBorderColor(r, g, b, a)
+        SetNineSliceColor(self._oddRoundedBorder, r, g, b, a)
+    end
+
+    -- Compatibilidad transparente con código que invoca SetBackdropColor / SetBackdropBorderColor
+    frame.SetBackdropColor = frame.SetRoundedColor
+    frame.SetBackdropBorderColor = frame.SetRoundedBorderColor
+
+    local bg = opts.bgColor or { 0.105, 0.098, 0.125, 0.94 }
+    local bd = opts.borderColor or { 0.30, 0.28, 0.35, 0.55 }
+    frame:SetRoundedColor(bg[1], bg[2], bg[3], bg[4])
+    frame:SetRoundedBorderColor(bd[1], bd[2], bd[3], bd[4])
+
+    return frame
+end
+
+-- Preserva compatibilidad evitando florituras gruesas en el nuevo diseño limpio
 function Components:AttachCornerFlourishes(frame)
     return {}
 end
 
--- Crea un contenedor/tarjeta estilizado en obsidiana oscura con borde nítido de 1px
+-- Crea un contenedor/tarjeta estilizado en obsidiana oscura redondeada (8px)
 function Components:CreateSectionBox(parent, width, height, withFlourishes, bgAlpha)
-    local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local box = CreateFrame("Frame", nil, parent)
     box:SetSize(width, height)
-    box:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+
+    local alpha = bgAlpha or 0.92
+    Components:ApplyRoundedSurface(box, 8, {
+        bgColor = { 0.105, 0.098, 0.125, alpha },
+        borderColor = { 0.30, 0.28, 0.35, 0.52 },
     })
-    local alpha = bgAlpha or 0.88
-    box:SetBackdropColor(0.09, 0.08, 0.10, alpha)
-    box:SetBackdropBorderColor(0.24, 0.21, 0.24, 0.90)
 
     table.insert(registeredThemedFrames, { frame = box, alpha = alpha })
     Components:ApplyThemeToFrame(box, nil, alpha)
@@ -36,33 +149,33 @@ end
 
 -- Registra cualquier frame existente para actualizar sus colores al cambiar de tema
 function Components:RegisterThemedFrame(frame, corners, bgAlpha)
-    local alpha = bgAlpha or 0.88
+    local alpha = bgAlpha or 0.92
     table.insert(registeredThemedFrames, { frame = frame, corners = corners, alpha = alpha })
     Components:ApplyThemeToFrame(frame, corners, alpha)
 end
 
--- Aplica la paleta oscura obsidiana + borde sutil del tema a una caja
+-- Aplica superficie oscura pizarra con matiz sutil del tema en el borde (sin bordes chillones)
 function Components:ApplyThemeToFrame(box, corners, alpha)
     local p = ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette()
-    local borderRGBA, highlightRGB
-    if p and p.cardBorder then
-        borderRGBA = p.cardBorder
-        highlightRGB = p.highlight or { borderRGBA[1], borderRGBA[2], borderRGBA[3] }
-    elseif p and p.tabBorder then
-        borderRGBA = { p.tabBorder[1] * 0.65, p.tabBorder[2] * 0.65, p.tabBorder[3] * 0.65, 0.78 }
-        highlightRGB = p.highlight or { borderRGBA[1], borderRGBA[2], borderRGBA[3] }
-    else
-        borderRGBA = { 0.30, 0.22, 0.18, 0.85 }
-        highlightRGB = { 0.90, 0.72, 0.25 }
-    end
+    local cardRGBA = (p and p.cardBorder) or { 0.34, 0.30, 0.38, 0.52 }
+    -- Mezcla 75% pizarra neutro + 25% acento del tema para evitar marcos chillones en sub-cajas
+    local br = 0.25 * 0.75 + cardRGBA[1] * 0.25
+    local bg = 0.23 * 0.75 + cardRGBA[2] * 0.25
+    local bb = 0.29 * 0.75 + cardRGBA[3] * 0.25
+    local ba = cardRGBA[4] or 0.52
 
-    if box and box.SetBackdropBorderColor then
-        box:SetBackdropBorderColor(borderRGBA[1], borderRGBA[2], borderRGBA[3], borderRGBA[4] or 0.85)
-        box:SetBackdropColor(0.09, 0.08, 0.10, alpha or 0.88)
+    if box then
+        if box.SetRoundedBorderColor then
+            box:SetRoundedBorderColor(br, bg, bb, ba)
+            box:SetRoundedColor(0.105, 0.098, 0.125, alpha or 0.92)
+        elseif box.SetBackdropBorderColor then
+            box:SetBackdropBorderColor(br, bg, bb, ba)
+            box:SetBackdropColor(0.105, 0.098, 0.125, alpha or 0.92)
+        end
     end
-    if corners then
+    if corners and p and p.highlight then
         for _, c in ipairs(corners) do
-            c:SetVertexColor(highlightRGB[1], highlightRGB[2], highlightRGB[3], 0.95)
+            c:SetVertexColor(p.highlight[1], p.highlight[2], p.highlight[3], 0.95)
         end
     end
 end
@@ -71,6 +184,8 @@ end
 function Components:CreateSectionHeader(parent, title, yOffset, xOffset)
     local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("TOPLEFT", parent, "TOPLEFT", xOffset or 0, yOffset or 0)
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 0.85)
     fs:SetText(title)
 
     table.insert(sectionHeaders, fs)
@@ -128,31 +243,38 @@ function Components:ApplyCircularMask(parent, tex)
     return mask
 end
 
--- Barra de progreso limpia reutilizable con borde de 1px y texto centrado
+-- Barra de progreso tipo cápsula redondeada con brillo 3D suave y texto con sombra
 function Components:CreateProgressBar(parent, width, height, r, g, b)
-    local bar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local bar = CreateFrame("Frame", nil, parent)
     bar:SetSize(width or 220, height or 16)
-    bar:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    Components:ApplyRoundedSurface(bar, 6, {
+        corner = 5,
+        bgColor = { 0.065, 0.060, 0.080, 0.96 },
+        borderColor = { 0.28, 0.26, 0.33, 0.72 },
     })
-    bar:SetBackdropColor(0.06, 0.06, 0.08, 0.95)
-    bar:SetBackdropBorderColor(0.24, 0.22, 0.26, 0.90)
 
-    local fill = bar:CreateTexture(nil, "ARTWORK")
+    local fill = CreateFrame("Frame", nil, bar)
     fill:SetPoint("TOPLEFT", bar, "TOPLEFT", 1, -1)
     fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 1, 1)
-    fill:SetWidth(0)
-    fill:SetColorTexture(r or 0.78, g or 0.56, b or 0.20, 0.92)
+    fill:SetWidth(8)
+    Components:ApplyRoundedSurface(fill, 6, {
+        corner = 5,
+        noBorder = true,
+        withGloss = true,
+        glossAlpha = 0.85,
+        bgColor = { r or 0.78, g or 0.56, b or 0.22, 0.95 },
+    })
     fill:Hide()
     bar.fill = fill
 
-    local text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    text:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    local textLayer = CreateFrame("Frame", nil, bar)
+    textLayer:SetAllPoints(bar)
+    textLayer:SetFrameLevel(fill:GetFrameLevel() + 2)
+
+    local text = textLayer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("CENTER", textLayer, "CENTER", 0, 0)
+    text:SetShadowOffset(1, -1)
+    text:SetShadowColor(0, 0, 0, 0.98)
     text:SetText("")
     bar.text = text
 
@@ -165,13 +287,13 @@ function Components:CreateProgressBar(parent, width, height, r, g, b)
         local innerW = math.max(0, totalW - 2)
 
         if fillR and fillG and fillB then
-            self.fill:SetColorTexture(fillR, fillG, fillB, 0.92)
+            self.fill:SetRoundedColor(fillR, fillG, fillB, 0.95)
         end
 
         if pct <= 0 then
             self.fill:Hide()
         else
-            self.fill:SetWidth(math.max(2, math.floor(innerW * pct)))
+            self.fill:SetWidth(math.max(10, math.floor(innerW * pct)))
             self.fill:Show()
         end
 
@@ -183,41 +305,27 @@ function Components:CreateProgressBar(parent, width, height, r, g, b)
     return bar
 end
 
--- Crea un botón biselado 3D limpio de 1px adaptado al tema activo
+-- Crea un botón tipo pill redondeado, esculpido en 3D, con contraste alto y tema coherente
 function Components:CreateNativeButton(parent, text, width, height, globalName, opts)
     opts = opts or {}
     local w = width or 96
     local h = height or 22
 
-    local btn = CreateFrame("Button", globalName, parent, "BackdropTemplate")
+    local btn = CreateFrame("Button", globalName, parent)
     btn:SetSize(w, h)
-    btn:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    Components:ApplyRoundedSurface(btn, opts.radius or 6, {
+        corner = opts.corner or 6,
+        withGloss = true,
+        glossAlpha = 0.82,
+        bgColor = { 0.145, 0.138, 0.172, 0.96 },
+        borderColor = { 0.38, 0.35, 0.44, 0.72 },
     })
-    btn:SetBackdropColor(0.14, 0.12, 0.16, 0.94)
-    btn:SetBackdropBorderColor(0.35, 0.30, 0.34, 0.90)
-
-    local topGloss = btn:CreateTexture(nil, "BORDER")
-    topGloss:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
-    topGloss:SetPoint("BOTTOMRIGHT", btn, "RIGHT", -1, 0)
-    topGloss:SetColorTexture(1, 1, 1, 0.08)
-    btn.topGloss = topGloss
-
-    local bottomShade = btn:CreateTexture(nil, "BORDER")
-    bottomShade:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 1, 1)
-    bottomShade:SetPoint("TOPRIGHT", btn, "BOTTOMRIGHT", -1, 4)
-    bottomShade:SetColorTexture(0, 0, 0, 0.22)
-    btn.bottomShade = bottomShade
 
     local hlFill = btn:CreateTexture(nil, "HIGHLIGHT")
     hlFill:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
     hlFill:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-    hlFill:SetColorTexture(1, 0.82, 0, 0.22)
+    hlFill:SetTexture(ROUND_ASSETS[6].fill)
+    hlFill:SetVertexColor(1, 0.88, 0.55, 0.15)
     if hlFill.SetBlendMode then
         hlFill:SetBlendMode("ADD")
     end
@@ -226,6 +334,8 @@ function Components:CreateNativeButton(parent, text, width, height, globalName, 
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 0.90)
     fs:SetText(text or "")
     btn.fs = fs
 
@@ -243,18 +353,18 @@ function Components:CreateNativeButton(parent, text, width, height, globalName, 
             self.fs:ClearAllPoints()
             self.fs:SetPoint("CENTER", self, "CENTER", 0, 0)
         end
-        if self.topGloss then
-            self.topGloss:SetColorTexture(1, 1, 1, 0.08)
+        if self._oddGlossTex then
+            self._oddGlossTex:SetAlpha(0.82)
         end
     end
 
     btn:SetScript("OnMouseDown", function(self)
         if self.fs then
             self.fs:ClearAllPoints()
-            self.fs:SetPoint("CENTER", self, "CENTER", 1, -1)
+            self.fs:SetPoint("CENTER", self, "CENTER", 0, -1)
         end
-        if self.topGloss then
-            self.topGloss:SetColorTexture(0, 0, 0, 0.16)
+        if self._oddGlossTex then
+            self._oddGlossTex:SetAlpha(0.28)
         end
     end)
     btn:SetScript("OnMouseUp", resetPressVisual)
@@ -274,36 +384,44 @@ end
 -- Pinta fondo, borde y brillo hover de un botón
 function Components:TintNativeButton(btn, fillRGBA, borderRGBA, highlightRGB)
     if not btn then return end
-    if fillRGBA and btn.SetBackdropColor then
-        btn:SetBackdropColor(fillRGBA[1], fillRGBA[2], fillRGBA[3], fillRGBA[4] or 0.94)
+    if fillRGBA then
+        if btn.SetRoundedColor then
+            btn:SetRoundedColor(fillRGBA[1], fillRGBA[2], fillRGBA[3], fillRGBA[4] or 0.96)
+        elseif btn.SetBackdropColor then
+            btn:SetBackdropColor(fillRGBA[1], fillRGBA[2], fillRGBA[3], fillRGBA[4] or 0.96)
+        end
     end
-    if borderRGBA and btn.SetBackdropBorderColor then
-        btn:SetBackdropBorderColor(borderRGBA[1], borderRGBA[2], borderRGBA[3], borderRGBA[4] or 0.90)
+    if borderRGBA then
+        if btn.SetRoundedBorderColor then
+            btn:SetRoundedBorderColor(borderRGBA[1], borderRGBA[2], borderRGBA[3], borderRGBA[4] or 0.85)
+        elseif btn.SetBackdropBorderColor then
+            btn:SetBackdropBorderColor(borderRGBA[1], borderRGBA[2], borderRGBA[3], borderRGBA[4] or 0.85)
+        end
     end
     if highlightRGB and btn.hlFill then
-        btn.hlFill:SetColorTexture(highlightRGB[1], highlightRGB[2], highlightRGB[3], highlightRGB[4] or 0.22)
+        btn.hlFill:SetVertexColor(highlightRGB[1], highlightRGB[2], highlightRGB[3], highlightRGB[4] or 0.16)
     end
 end
 
--- Aplica los colores del tema activo al botón
+-- Aplica los colores del tema activo al botón respetando contraste alto en activos e inactivos
 function Components:ApplyThemeToNativeButton(btn, palette)
     if not btn or btn.skipThemeTint then return end
     palette = palette or (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette())
 
-    local activeFill = (palette and palette.tabActive) or { 0.42, 0.12, 0.12, 0.96 }
+    local activeFill = (palette and palette.tabActive) or { 0.42, 0.16, 0.12, 0.96 }
     local normalFill = (palette and palette.btnNormal) or activeFill
-    local inactiveFill = (palette and palette.btnInactive) or { 0.12, 0.11, 0.14, 0.92 }
-    local border = (palette and (palette.btnBorder or palette.tabBorder)) or { 0.78, 0.58, 0.20, 0.95 }
-    local hl = (palette and palette.highlight) or { 1.0, 0.82, 0.0 }
+    local inactiveFill = (palette and palette.btnInactive) or { 0.145, 0.138, 0.172, 0.96 }
+    local border = (palette and (palette.btnBorder or palette.tabBorder)) or { 0.78, 0.58, 0.24, 0.90 }
+    local hl = (palette and palette.highlight) or { 1.0, 0.88, 0.50 }
 
     if btn.isToggleButton then
         if btn.isThemedActive then
-            Components:TintNativeButton(btn, activeFill, { border[1], border[2], border[3], 1.0 }, hl)
+            Components:TintNativeButton(btn, activeFill, { border[1], border[2], border[3], 0.96 }, hl)
         else
-            Components:TintNativeButton(btn, inactiveFill, { 0.28, 0.25, 0.28, 0.85 }, hl)
+            Components:TintNativeButton(btn, inactiveFill, { 0.34, 0.32, 0.40, 0.68 }, hl)
         end
     else
-        Components:TintNativeButton(btn, normalFill, { border[1] * 0.9, border[2] * 0.9, border[3] * 0.9, 0.95 }, hl)
+        Components:TintNativeButton(btn, normalFill, { border[1] * 0.92, border[2] * 0.92, border[3] * 0.92, 0.88 }, hl)
     end
 end
 
@@ -314,17 +432,10 @@ function Components:SetNativeButtonActive(btn, isActive, label, activeHex)
     btn.isThemedActive = (isActive == true)
 
     if label ~= nil then
-        local colorHex = isActive and (activeHex or "FFFFFFFF") or "FFB8B4BC"
+        local colorHex = isActive and (activeHex or "FFFFFFFF") or "FFD4D0DC"
         btn:SetText(string.format("|c%s%s|r", colorHex, label))
     end
     if not btn.skipThemeTint then
         Components:ApplyThemeToNativeButton(btn)
-    end
-    if isActive then
-        if btn.LockHighlight then btn:LockHighlight() end
-        btn:SetAlpha(1.0)
-    else
-        if btn.UnlockHighlight then btn:UnlockHighlight() end
-        btn:SetAlpha(0.94)
     end
 end

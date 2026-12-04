@@ -25,83 +25,85 @@ local TAB_DEFS = {
     { name = "Settings",   label = "Ajustes",         icon = "Interface\\Icons\\INV_Misc_Gear_01",            creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
 }
 
+local MEDIA_ROUND8_FILL = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\UI_Round8_Fill.tga"
+
 local THEME_PALETTES = {
     classic = {
         name = "Orco Clásico",
-        tabActive = { 0.42, 0.12, 0.12, 0.94 },
-        btnNormal = { 0.34, 0.10, 0.10, 0.92 },
-        btnInactive = { 0.12, 0.10, 0.12, 0.90 },
-        btnBorder = { 0.80, 0.60, 0.22, 0.95 },
-        cardBorder = { 0.28, 0.21, 0.16, 0.90 },
-        tabBorder = { 0.68, 0.24, 0.16, 0.85 },
-        accentHex = "FFFFD100",
-        highlight = { 0.95, 0.78, 0.22 },
+        tabActive = { 0.34, 0.13, 0.11, 0.96 },
+        btnNormal = { 0.28, 0.11, 0.10, 0.96 },
+        btnInactive = { 0.145, 0.138, 0.172, 0.96 },
+        btnBorder = { 0.72, 0.56, 0.26, 0.90 },
+        cardBorder = { 0.48, 0.38, 0.24, 0.52 },
+        tabBorder = { 0.74, 0.50, 0.22, 0.85 },
+        accentHex = "FFF0CE82",
+        highlight = { 0.94, 0.81, 0.51 },
     },
     molten = {
         name = "Hierro y Magma",
-        tabActive = { 0.54, 0.18, 0.05, 0.94 },
-        btnNormal = { 0.44, 0.15, 0.05, 0.92 },
-        btnInactive = { 0.14, 0.10, 0.09, 0.90 },
-        btnBorder = { 0.96, 0.48, 0.14, 0.95 },
-        cardBorder = { 0.36, 0.18, 0.10, 0.90 },
-        tabBorder = { 0.86, 0.36, 0.08, 0.85 },
-        accentHex = "FFFF6B2B",
-        highlight = { 1.0, 0.45, 0.10 },
+        tabActive = { 0.42, 0.16, 0.06, 0.96 },
+        btnNormal = { 0.34, 0.13, 0.06, 0.96 },
+        btnInactive = { 0.145, 0.135, 0.160, 0.96 },
+        btnBorder = { 0.88, 0.46, 0.18, 0.90 },
+        cardBorder = { 0.55, 0.28, 0.14, 0.52 },
+        tabBorder = { 0.84, 0.42, 0.16, 0.85 },
+        accentHex = "FFFF8A47",
+        highlight = { 1.0, 0.56, 0.24 },
     },
     fel = {
         name = "Añublo Vil",
-        tabActive = { 0.11, 0.38, 0.13, 0.94 },
-        btnNormal = { 0.09, 0.30, 0.11, 0.92 },
-        btnInactive = { 0.09, 0.12, 0.10, 0.90 },
-        btnBorder = { 0.24, 0.82, 0.32, 0.95 },
-        cardBorder = { 0.14, 0.32, 0.16, 0.90 },
-        tabBorder = { 0.22, 0.72, 0.24, 0.85 },
-        accentHex = "FF2BFF6E",
-        highlight = { 0.18, 0.96, 0.36 },
+        tabActive = { 0.10, 0.32, 0.13, 0.96 },
+        btnNormal = { 0.09, 0.26, 0.11, 0.96 },
+        btnInactive = { 0.135, 0.148, 0.142, 0.96 },
+        btnBorder = { 0.26, 0.76, 0.34, 0.90 },
+        cardBorder = { 0.20, 0.46, 0.24, 0.52 },
+        tabBorder = { 0.24, 0.70, 0.30, 0.85 },
+        accentHex = "FF54F07C",
+        highlight = { 0.34, 0.94, 0.48 },
     },
     frost = {
         name = "Hielo Rasganorte",
-        tabActive = { 0.10, 0.30, 0.54, 0.94 },
-        btnNormal = { 0.08, 0.24, 0.44, 0.92 },
-        btnInactive = { 0.09, 0.11, 0.16, 0.90 },
-        btnBorder = { 0.28, 0.74, 0.98, 0.95 },
-        cardBorder = { 0.14, 0.28, 0.42, 0.90 },
-        tabBorder = { 0.20, 0.58, 0.86, 0.85 },
-        accentHex = "FF38D0FF",
-        highlight = { 0.25, 0.82, 1.0 },
+        tabActive = { 0.10, 0.25, 0.44, 0.96 },
+        btnNormal = { 0.09, 0.21, 0.38, 0.96 },
+        btnInactive = { 0.135, 0.142, 0.176, 0.96 },
+        btnBorder = { 0.32, 0.68, 0.92, 0.90 },
+        cardBorder = { 0.22, 0.40, 0.56, 0.52 },
+        tabBorder = { 0.28, 0.62, 0.88, 0.85 },
+        accentHex = "FF62D2FF",
+        highlight = { 0.42, 0.84, 1.0 },
     },
     troll = {
         name = "Vudú Trol",
-        tabActive = { 0.38, 0.11, 0.48, 0.94 },
-        btnNormal = { 0.30, 0.09, 0.38, 0.92 },
-        btnInactive = { 0.12, 0.09, 0.15, 0.90 },
-        btnBorder = { 0.76, 0.34, 0.94, 0.95 },
-        cardBorder = { 0.28, 0.15, 0.34, 0.90 },
-        tabBorder = { 0.64, 0.22, 0.80, 0.85 },
-        accentHex = "FFD06BFF",
-        highlight = { 0.84, 0.36, 1.0 },
+        tabActive = { 0.30, 0.11, 0.40, 0.96 },
+        btnNormal = { 0.25, 0.09, 0.34, 0.96 },
+        btnInactive = { 0.145, 0.135, 0.175, 0.96 },
+        btnBorder = { 0.72, 0.38, 0.88, 0.90 },
+        cardBorder = { 0.44, 0.24, 0.52, 0.52 },
+        tabBorder = { 0.66, 0.32, 0.82, 0.85 },
+        accentHex = "FFD88AFF",
+        highlight = { 0.86, 0.54, 1.0 },
     },
     druid = {
         name = "Espíritu Druida",
-        tabActive = { 0.44, 0.24, 0.06, 0.94 },
-        btnNormal = { 0.35, 0.19, 0.05, 0.92 },
-        btnInactive = { 0.13, 0.11, 0.08, 0.90 },
-        btnBorder = { 0.92, 0.54, 0.14, 0.95 },
-        cardBorder = { 0.34, 0.22, 0.10, 0.90 },
-        tabBorder = { 0.78, 0.44, 0.12, 0.85 },
-        accentHex = "FFFF9429",
-        highlight = { 1.0, 0.55, 0.12 },
+        tabActive = { 0.36, 0.20, 0.07, 0.96 },
+        btnNormal = { 0.30, 0.17, 0.06, 0.96 },
+        btnInactive = { 0.150, 0.140, 0.155, 0.96 },
+        btnBorder = { 0.84, 0.52, 0.18, 0.90 },
+        cardBorder = { 0.50, 0.32, 0.16, 0.52 },
+        tabBorder = { 0.78, 0.46, 0.16, 0.85 },
+        accentHex = "FFFFA84A",
+        highlight = { 0.98, 0.66, 0.28 },
     },
     paladin = {
         name = "Luz Sagrada (Paladín)",
-        tabActive = { 0.44, 0.33, 0.08, 0.94 },
-        btnNormal = { 0.35, 0.26, 0.06, 0.92 },
-        btnInactive = { 0.14, 0.12, 0.08, 0.90 },
-        btnBorder = { 0.98, 0.84, 0.26, 0.95 },
-        cardBorder = { 0.36, 0.30, 0.12, 0.90 },
-        tabBorder = { 0.86, 0.72, 0.20, 0.85 },
-        accentHex = "FFFFE252",
-        highlight = { 1.0, 0.88, 0.30 },
+        tabActive = { 0.36, 0.28, 0.09, 0.96 },
+        btnNormal = { 0.30, 0.23, 0.08, 0.96 },
+        btnInactive = { 0.152, 0.144, 0.162, 0.96 },
+        btnBorder = { 0.86, 0.72, 0.28, 0.90 },
+        cardBorder = { 0.52, 0.44, 0.20, 0.52 },
+        tabBorder = { 0.82, 0.68, 0.24, 0.85 },
+        accentHex = "FFFFE478",
+        highlight = { 0.98, 0.88, 0.44 },
     },
 }
 
@@ -113,29 +115,35 @@ end
 local function RefreshShellTheme(palette)
     if not mainFrame then return end
     palette = palette or Dashboard:GetActivePalette()
-    local b = palette.btnBorder or { 0.80, 0.60, 0.22, 0.95 }
-    local hl = palette.highlight or { 0.95, 0.78, 0.22 }
+    local b = palette.btnBorder or { 0.72, 0.56, 0.26, 0.90 }
+    local hl = palette.highlight or { 0.94, 0.81, 0.51 }
 
-    if mainFrame.SetBackdropBorderColor then
-        mainFrame:SetBackdropBorderColor(b[1], b[2], b[3], b[4] or 0.95)
+    -- Borde exterior metálico suave (refinado, no chillón)
+    if mainFrame.SetRoundedBorderColor then
+        mainFrame:SetRoundedBorderColor(b[1] * 0.88, b[2] * 0.88, b[3] * 0.88, 0.65)
+    elseif mainFrame.SetBackdropBorderColor then
+        mainFrame:SetBackdropBorderColor(b[1] * 0.88, b[2] * 0.88, b[3] * 0.88, 0.65)
+    end
+    if mainFrame.crestRing then
+        mainFrame.crestRing:SetVertexColor(b[1], b[2], b[3], 0.85)
     end
     if headerTitleFs then
         headerTitleFs:SetTextColor(hl[1], hl[2], hl[3], 1)
     end
     if headerDivider then
-        headerDivider:SetColorTexture(b[1], b[2], b[3], 0.35)
+        headerDivider:SetColorTexture(0.32, 0.30, 0.38, 0.42)
     end
     if sidebarDivider then
-        sidebarDivider:SetColorTexture(b[1], b[2], b[3], 0.25)
+        sidebarDivider:SetColorTexture(0.32, 0.30, 0.38, 0.36)
     end
-    if hudQuickBtn and ODD.UI.Components and ODD.UI.Components.ApplyThemeToNativeButton then
+    if hudQuickBtn and ODD.UI.Components and ODD.UI.Components.TintNativeButton then
         local showHUD = ODD.Database and ODD.Database:GetSetting("showHUD") == true
         if showHUD then
-            ODD.UI.Components:TintNativeButton(hudQuickBtn, { 0.10, 0.40, 0.14, 0.94 }, { 0.24, 0.84, 0.30, 0.95 }, { 0.20, 1.0, 0.30 })
+            ODD.UI.Components:TintNativeButton(hudQuickBtn, { 0.10, 0.36, 0.14, 0.96 }, { 0.24, 0.82, 0.32, 0.92 }, { 0.22, 1.0, 0.34 })
             hudQuickBtn:SetText("|cFFFFFFFFHUD|r")
         else
-            ODD.UI.Components:ApplyThemeToNativeButton(hudQuickBtn, palette)
-            hudQuickBtn:SetText("HUD")
+            ODD.UI.Components:TintNativeButton(hudQuickBtn, { 0.16, 0.15, 0.19, 0.96 }, { 0.38, 0.36, 0.44, 0.72 }, hl)
+            hudQuickBtn:SetText("|cFFE2DEE8HUD|r")
         end
     end
 end
@@ -179,23 +187,25 @@ local function SwitchTab(tabIndex)
     for i, btn in ipairs(tabButtons) do
         local isAct = (i == tabIndex)
         if isAct then
-            btn:SetBackdropColor(activeFill[1], activeFill[2], activeFill[3], 0.78)
-            btn:SetBackdropBorderColor(border[1], border[2], border[3], 0.95)
+            btn:SetRoundedColor(activeFill[1], activeFill[2], activeFill[3], 0.78)
+            btn:SetRoundedBorderColor(border[1], border[2], border[3], 0.82)
+            if btn._oddGlossTex then btn._oddGlossTex:Show() end
             btn.accentBar:SetColorTexture(hl[1], hl[2], hl[3], 1.0)
             btn.accentBar:Show()
-            btn.labelFs:SetTextColor(1, 0.95, 0.82, 1)
+            btn.labelFs:SetTextColor(1, 0.96, 0.86, 1)
             btn.iconTex:SetDesaturated(false)
             btn.iconTex:SetAlpha(1.0)
         else
-            btn:SetBackdropColor(0.08, 0.07, 0.09, 0.0)
-            btn:SetBackdropBorderColor(0.20, 0.18, 0.22, 0.0)
+            btn:SetRoundedColor(0.08, 0.07, 0.09, 0.0)
+            btn:SetRoundedBorderColor(0.20, 0.18, 0.22, 0.0)
+            if btn._oddGlossTex then btn._oddGlossTex:Hide() end
             btn.accentBar:Hide()
-            btn.labelFs:SetTextColor(0.75, 0.73, 0.78, 1)
+            btn.labelFs:SetTextColor(0.76, 0.74, 0.80, 1)
             btn.iconTex:SetDesaturated(true)
-            btn.iconTex:SetAlpha(0.78)
+            btn.iconTex:SetAlpha(0.76)
         end
         if btn.hlTex then
-            btn.hlTex:SetColorTexture(hl[1], hl[2], hl[3], 0.14)
+            btn.hlTex:SetVertexColor(hl[1], hl[2], hl[3], 0.12)
         end
     end
     Dashboard:UpdateHeaderOnline()
@@ -241,8 +251,8 @@ end
 function Dashboard:Create()
     if mainFrame then return mainFrame end
 
-    -- Ventana principal obsidiana limpia (980x508) con marco de 1px adaptado al tema
-    mainFrame = CreateFrame("Frame", "ODD_MainDashboardFrame", UIParent, "BackdropTemplate")
+    -- Ventana principal obsidiana suavemente redondeada (980x508)
+    mainFrame = CreateFrame("Frame", "ODD_MainDashboardFrame", UIParent)
     mainFrame:SetSize(980, 508)
     mainFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     mainFrame:SetFrameStrata("HIGH")
@@ -253,16 +263,10 @@ function Dashboard:Create()
     mainFrame:RegisterForDrag("LeftButton")
     mainFrame:SetScript("OnDragStart", mainFrame.StartMoving)
     mainFrame:SetScript("OnDragStop", mainFrame.StopMovingOrSizing)
-    mainFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 2,
-        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    ODD.UI.Components:ApplyRoundedSurface(mainFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.65, 0.50, 0.24, 0.65 },
     })
-    mainFrame:SetBackdropColor(0.07, 0.06, 0.08, 0.96)
-    mainFrame:SetBackdropBorderColor(0.80, 0.60, 0.22, 0.95)
     mainFrame:Hide()
 
     function Dashboard:ApplyScale(customScale)
@@ -295,60 +299,67 @@ function Dashboard:Create()
     -- CABECERA SUPERIOR UNIFICADA (54px)
     -- ========================================================
     local headerBar = CreateFrame("Frame", nil, mainFrame)
-    headerBar:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 2, -2)
-    headerBar:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", -2, -2)
+    headerBar:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 4, -2)
+    headerBar:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", -4, -2)
     headerBar:SetHeight(52)
     Dashboard:EnableFrameDrag(headerBar)
 
-    local headerBg = headerBar:CreateTexture(nil, "BACKGROUND")
-    headerBg:SetAllPoints(headerBar)
-    headerBg:SetColorTexture(0.09, 0.07, 0.10, 0.95)
-
     headerDivider = mainFrame:CreateTexture(nil, "BORDER")
-    headerDivider:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", 0, 0)
-    headerDivider:SetPoint("TOPRIGHT", headerBar, "BOTTOMRIGHT", 0, 0)
+    headerDivider:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", 6, 0)
+    headerDivider:SetPoint("TOPRIGHT", headerBar, "BOTTOMRIGHT", -6, 0)
     headerDivider:SetHeight(1)
-    headerDivider:SetColorTexture(0.80, 0.60, 0.22, 0.35)
+    headerDivider:SetColorTexture(0.32, 0.30, 0.38, 0.42)
 
-    -- Emblema Horda en la cabecera
-    local crestFrame = CreateFrame("Frame", nil, headerBar, "BackdropTemplate")
-    crestFrame:SetSize(36, 36)
+    -- Emblema circular Horda en la cabecera (sin caja cuadrada)
+    local crestFrame = CreateFrame("Frame", nil, headerBar)
+    crestFrame:SetSize(38, 38)
     crestFrame:SetPoint("LEFT", headerBar, "LEFT", 14, 0)
-    crestFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
-    })
-    crestFrame:SetBackdropColor(0.24, 0.06, 0.06, 0.95)
-    crestFrame:SetBackdropBorderColor(0.80, 0.60, 0.22, 0.90)
 
-    local crestTex = crestFrame:CreateTexture(nil, "ARTWORK")
-    crestTex:SetSize(30, 30)
+    local crestRing = crestFrame:CreateTexture(nil, "BORDER")
+    crestRing:SetAllPoints(crestFrame)
+    crestRing:SetColorTexture(0.72, 0.56, 0.26, 0.85)
+    ODD.UI.Components:ApplyCircularMask(crestFrame, crestRing)
+    mainFrame.crestRing = crestRing
+
+    local crestBg = crestFrame:CreateTexture(nil, "ARTWORK", nil, 0)
+    crestBg:SetSize(34, 34)
+    crestBg:SetPoint("CENTER", crestFrame, "CENTER", 0, 0)
+    crestBg:SetColorTexture(0.18, 0.05, 0.06, 0.98)
+    ODD.UI.Components:ApplyCircularMask(crestFrame, crestBg)
+
+    local crestTex = crestFrame:CreateTexture(nil, "ARTWORK", nil, 1)
+    crestTex:SetSize(32, 32)
     crestTex:SetPoint("CENTER", crestFrame, "CENTER", 0, -1)
     crestTex:SetTexture("Interface\\TargetingFrame\\UI-PVP-Horde")
     crestTex:SetTexCoord(0.06, 0.62, 0.04, 0.60)
+    ODD.UI.Components:ApplyCircularMask(crestFrame, crestTex)
 
     headerTitleFs = headerBar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     headerTitleFs:SetPoint("TOPLEFT", crestFrame, "TOPRIGHT", 12, -2)
+    headerTitleFs:SetShadowOffset(1, -1)
+    headerTitleFs:SetShadowColor(0, 0, 0, 0.90)
     headerTitleFs:SetText("ORGRIMMAR DESOKUPA")
 
     local subFs = headerBar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     subFs:SetPoint("TOPLEFT", headerTitleFs, "BOTTOMLEFT", 0, -2)
     subFs:SetText("Cuartel General de Hermandad")
 
-    -- Botón cerrar limpio a la derecha
-    local closeBtn = ODD.UI.Components:CreateNativeButton(headerBar, "X", 26, 24, "ODD_MainCloseBtn")
+    -- Botón cerrar minimalista sin caja (×) igual que en el mockup
+    local closeBtn = CreateFrame("Button", "ODD_MainCloseBtn", headerBar)
+    closeBtn:SetSize(24, 24)
     closeBtn:SetPoint("RIGHT", headerBar, "RIGHT", -12, 0)
+    local closeFs = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    closeFs:SetPoint("CENTER", closeBtn, "CENTER", 0, 0)
+    closeFs:SetText("|cFFA29EACx|r")
+    closeBtn:SetScript("OnEnter", function() closeFs:SetText("|cFFFF4D4Dx|r") end)
+    closeBtn:SetScript("OnLeave", function() closeFs:SetText("|cFFA29EACx|r") end)
     closeBtn:SetScript("OnClick", function()
         mainFrame:Hide()
     end)
     mainFrame.CloseButton = closeBtn
 
-    -- Botón rápido HUD en cabecera
-    hudQuickBtn = ODD.UI.Components:CreateNativeButton(headerBar, "HUD", 56, 24, "ODD_HeaderQuickHUDBtn", { skipThemeTint = true })
+    -- Botón rápido HUD en cabecera (píldora 3D redondeada)
+    hudQuickBtn = ODD.UI.Components:CreateNativeButton(headerBar, "HUD", 58, 24, "ODD_HeaderQuickHUDBtn", { skipThemeTint = true })
     hudQuickBtn:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
     hudQuickBtn:SetScript("OnClick", function()
         if ODD.UI and ODD.UI.HUD then
@@ -360,51 +371,46 @@ function Dashboard:Create()
         end
     end)
 
-    -- Pill de miembros en línea
-    local onlinePill = CreateFrame("Frame", nil, headerBar, "BackdropTemplate")
+    -- Pill redondeada de miembros en línea
+    local onlinePill = CreateFrame("Frame", nil, headerBar)
     onlinePill:SetSize(112, 24)
     onlinePill:SetPoint("RIGHT", hudQuickBtn, "LEFT", -8, 0)
-    onlinePill:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    ODD.UI.Components:ApplyRoundedSurface(onlinePill, 6, {
+        corner = 6,
+        withGloss = true,
+        glossAlpha = 0.45,
+        bgColor = { 0.08, 0.14, 0.11, 0.92 },
+        borderColor = { 0.22, 0.56, 0.34, 0.62 },
     })
-    onlinePill:SetBackdropColor(0.06, 0.12, 0.08, 0.90)
-    onlinePill:SetBackdropBorderColor(0.18, 0.48, 0.24, 0.85)
 
     local dot = onlinePill:CreateTexture(nil, "ARTWORK")
     dot:SetSize(8, 8)
     dot:SetPoint("LEFT", onlinePill, "LEFT", 10, 0)
-    dot:SetColorTexture(0.15, 0.95, 0.35, 1)
+    dot:SetColorTexture(0.18, 0.92, 0.42, 1)
     if ODD.UI.Components.ApplyCircularMask then
         ODD.UI.Components:ApplyCircularMask(onlinePill, dot)
     end
 
     onlineTextFs = onlinePill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     onlineTextFs:SetPoint("LEFT", dot, "RIGHT", 6, 0)
-    onlineTextFs:SetText("|cFF00FF66En línea|r")
+    onlineTextFs:SetShadowOffset(1, -1)
+    onlineTextFs:SetShadowColor(0, 0, 0, 0.9)
+    onlineTextFs:SetText("|cFF44FF88En línea|r")
 
     -- ========================================================
-    -- BARRA LATERAL IZQUIERDA (196px) + CONTENEDOR DE CONTENIDO (752x480)
+    -- BARRA LATERAL IZQUIERDA (194px) + CONTENEDOR DE CONTENIDO
     -- ========================================================
     local sidebarFrame = CreateFrame("Frame", "ODD_DashboardSidebar", mainFrame)
     sidebarFrame:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", 0, -1)
-    sidebarFrame:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 2, 2)
-    sidebarFrame:SetWidth(194)
+    sidebarFrame:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 4, 8)
+    sidebarFrame:SetWidth(190)
     Dashboard:EnableFrameDrag(sidebarFrame)
-
-    local sidebarBg = sidebarFrame:CreateTexture(nil, "BACKGROUND")
-    sidebarBg:SetAllPoints(sidebarFrame)
-    sidebarBg:SetColorTexture(0.05, 0.04, 0.06, 0.92)
 
     sidebarDivider = mainFrame:CreateTexture(nil, "BORDER")
     sidebarDivider:SetPoint("TOPLEFT", sidebarFrame, "TOPRIGHT", 0, 0)
-    sidebarDivider:SetPoint("BOTTOMLEFT", sidebarFrame, "BOTTOMRIGHT", 0, 0)
+    sidebarDivider:SetPoint("BOTTOMLEFT", sidebarFrame, "BOTTOMRIGHT", 0, 2)
     sidebarDivider:SetWidth(1)
-    sidebarDivider:SetColorTexture(0.80, 0.60, 0.22, 0.25)
+    sidebarDivider:SetColorTexture(0.32, 0.30, 0.38, 0.36)
 
     local contentFrame = CreateFrame("Frame", "ODD_DashboardContentFrame", mainFrame)
     contentFrame:SetPoint("TOPLEFT", sidebarFrame, "TOPRIGHT", 16, -12)
@@ -412,25 +418,24 @@ function Dashboard:Create()
     contentFrame:SetFrameLevel(mainFrame:GetFrameLevel() + 2)
     Dashboard:EnableFrameDrag(contentFrame)
 
-    -- Generar botones verticales en la barra lateral
+    -- Generar botones verticales redondeados en la barra lateral
     local prevBtn = nil
     for i, def in ipairs(TAB_DEFS) do
-        local btn = CreateFrame("Button", "ODD_TabBtn_" .. i, sidebarFrame, "BackdropTemplate")
+        local btn = CreateFrame("Button", "ODD_TabBtn_" .. i, sidebarFrame)
         btn:SetID(i)
-        btn:SetSize(176, 38)
+        btn:SetSize(174, 38)
         btn:SetFrameLevel(sidebarFrame:GetFrameLevel() + 5)
-        btn:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8",
-            tile = true,
-            tileSize = 8,
-            edgeSize = 1,
-            insets = { left = 1, right = 1, top = 1, bottom = 1 },
+        ODD.UI.Components:ApplyRoundedSurface(btn, 8, {
+            corner = 8,
+            withGloss = true,
+            glossAlpha = 0.55,
+            bgColor = { 0.08, 0.07, 0.09, 0.0 },
+            borderColor = { 0.20, 0.18, 0.22, 0.0 },
         })
 
         local accentBar = btn:CreateTexture(nil, "OVERLAY")
-        accentBar:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -3)
-        accentBar:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 1, 3)
+        accentBar:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -5)
+        accentBar:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 2, 5)
         accentBar:SetWidth(3)
         accentBar:Hide()
         btn.accentBar = accentBar
@@ -446,17 +451,22 @@ function Dashboard:Create()
         labelFs:SetPoint("LEFT", iconTex, "RIGHT", 10, 0)
         labelFs:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
         labelFs:SetJustifyH("LEFT")
+        labelFs:SetShadowOffset(1, -1)
+        labelFs:SetShadowColor(0, 0, 0, 0.85)
         labelFs:SetText(def.label)
         btn.labelFs = labelFs
 
         local hlTex = btn:CreateTexture(nil, "HIGHLIGHT")
-        hlTex:SetAllPoints(btn)
-        hlTex:SetColorTexture(1, 0.82, 0, 0.14)
+        hlTex:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
+        hlTex:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
+        hlTex:SetTexture(MEDIA_ROUND8_FILL)
+        hlTex:SetVertexColor(1, 0.88, 0.50, 0.12)
+        if hlTex.SetBlendMode then hlTex:SetBlendMode("ADD") end
         btn:SetHighlightTexture(hlTex)
         btn.hlTex = hlTex
 
         if i == 1 then
-            btn:SetPoint("TOPLEFT", sidebarFrame, "TOPLEFT", 9, -12)
+            btn:SetPoint("TOPLEFT", sidebarFrame, "TOPLEFT", 8, -12)
         else
             btn:SetPoint("TOPLEFT", prevBtn, "BOTTOMLEFT", 0, -5)
         end

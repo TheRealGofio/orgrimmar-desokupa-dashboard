@@ -19,18 +19,13 @@ function Toast:Show(title, subtitle, iconTexture, headerText)
         toastFrame:SetScript("OnDragStart", toastFrame.StartMoving)
         toastFrame:SetScript("OnDragStop", toastFrame.StopMovingOrSizing)
 
-        -- Marco oscuro obsidiana con borde 1px dorado
-        local border = CreateFrame("Frame", nil, toastFrame, "BackdropTemplate")
+        -- Marco oscuro obsidiana redondeado (8px) con borde dorado
+        local border = CreateFrame("Frame", nil, toastFrame)
         border:SetAllPoints(toastFrame)
-        border:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8",
-            tile = false,
-            edgeSize = 1,
-            insets = { left = 1, right = 1, top = 1, bottom = 1 },
+        ODD.UI.Components:ApplyRoundedSurface(border, 8, {
+            bgColor = { 0.082, 0.075, 0.098, 0.96 },
+            borderColor = { 0.86, 0.70, 0.22, 0.80 },
         })
-        border:SetBackdropColor(0.06, 0.05, 0.07, 0.96)
-        border:SetBackdropBorderColor(0.95, 0.78, 0.15, 0.88)
         toastFrame.bg = border
 
         -- Icono del logro

@@ -63,21 +63,15 @@ local activeDropBtn = nil
 local function CreateDropDown()
     if dropDownMenu then return dropDownMenu end
 
-    dropDownMenu = CreateFrame("Frame", "ODD_SBDropDown", UIParent, "BackdropTemplate")
+    dropDownMenu = CreateFrame("Frame", "ODD_SBDropDown", UIParent)
     dropDownMenu:SetSize(200, 220)
     dropDownMenu:SetFrameStrata("TOOLTIP")
     dropDownMenu:SetClampedToScreen(true)
     dropDownMenu:EnableMouse(true)
-    dropDownMenu:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 }
+    ODD.UI.Components:ApplyRoundedSurface(dropDownMenu, 8, {
+        bgColor = { 0.09, 0.085, 0.115, 0.97 },
+        borderColor = { 0.72, 0.56, 0.24, 0.82 },
     })
-    dropDownMenu:SetBackdropColor(0.08, 0.07, 0.10, 0.96)
-    dropDownMenu:SetBackdropBorderColor(0.85, 0.65, 0.20, 1.0)
 
     local dScroll = CreateFrame("ScrollFrame", "ODD_SBDropScroll", dropDownMenu, "UIPanelScrollFrameTemplate")
     dScroll:SetPoint("TOPLEFT", dropDownMenu, "TOPLEFT", 6, -6)
@@ -266,20 +260,14 @@ function SoundboardTab:Create(parent)
     triggerContainer:Hide()
 
     local function CreateTriggerCard(parentBox, titleText, iconTex, prevAnchor, checkKey, soundKey, trigType)
-        local card = CreateFrame("Frame", nil, parentBox, "BackdropTemplate")
+        local card = CreateFrame("Frame", nil, parentBox)
         card:SetHeight(52)
         card:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -8)
         card:SetPoint("RIGHT", parentBox, "RIGHT", -14, 0)
-        card:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8",
-            tile = true,
-            tileSize = 8,
-            edgeSize = 1,
-            insets = { left = 1, right = 1, top = 1, bottom = 1 }
+        ODD.UI.Components:ApplyRoundedSurface(card, 8, {
+            bgColor = { 0.115, 0.108, 0.138, 0.95 },
+            borderColor = { 0.30, 0.28, 0.36, 0.55 },
         })
-        card:SetBackdropColor(0.11, 0.10, 0.13, 0.92)
-        card:SetBackdropBorderColor(0.28, 0.24, 0.28, 0.85)
 
         local icon = card:CreateTexture(nil, "ARTWORK")
         icon:SetSize(28, 28)
@@ -416,33 +404,34 @@ function SoundboardTab:Refresh()
 
     -- Tarjeta Especial #0: Ventana Flotante
     if not popoutTile then
-        popoutTile = CreateFrame("Button", "ODD_SBPopoutTile", scrollChild, "BackdropTemplate")
+        popoutTile = CreateFrame("Button", "ODD_SBPopoutTile", scrollChild)
         popoutTile:SetSize(btnWidth, btnHeight)
-        popoutTile:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8",
-            tile = true,
-            tileSize = 8,
-            edgeSize = 1,
-            insets = { left = 1, right = 1, top = 1, bottom = 1 },
+        ODD.UI.Components:ApplyRoundedSurface(popoutTile, 8, {
+            withGloss = true,
+            glossAlpha = 0.55,
+            bgColor = { 0.18, 0.135, 0.06, 0.95 },
+            borderColor = { 0.86, 0.68, 0.26, 0.85 },
         })
-        popoutTile:SetBackdropColor(0.18, 0.13, 0.05, 0.95)
-        popoutTile:SetBackdropBorderColor(0.95, 0.76, 0.22, 0.95)
+
+        local pRing = popoutTile:CreateTexture(nil, "BORDER")
+        pRing:SetSize(38, 38)
+        pRing:SetPoint("TOP", popoutTile, "TOP", 0, -8)
+        pRing:SetColorTexture(0.92, 0.72, 0.24, 0.88)
+        if ODD.UI.Components.ApplyCircularMask then
+            ODD.UI.Components:ApplyCircularMask(popoutTile, pRing)
+        end
 
         local pCircle = popoutTile:CreateTexture(nil, "ARTWORK")
         pCircle:SetSize(34, 34)
-        pCircle:SetPoint("TOP", popoutTile, "TOP", 0, -10)
-        pCircle:SetColorTexture(0.55, 0.38, 0.08, 0.95)
+        pCircle:SetPoint("CENTER", pRing, "CENTER", 0, 0)
+        pCircle:SetTexture("Interface\\Icons\\INV_Misc_Horn_02")
+        pCircle:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         if ODD.UI.Components.ApplyCircularMask then
             ODD.UI.Components:ApplyCircularMask(popoutTile, pCircle)
         end
 
-        local pBadgeText = popoutTile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        pBadgeText:SetPoint("CENTER", pCircle, "CENTER", 0, 0)
-        pBadgeText:SetText("|cFFFFD100[^]|r")
-
         local pTitle = popoutTile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        pTitle:SetPoint("TOP", pCircle, "BOTTOM", 0, -6)
+        pTitle:SetPoint("TOP", pRing, "BOTTOM", 0, -5)
         pTitle:SetWidth(btnWidth - 14)
         pTitle:SetJustifyH("CENTER")
         pTitle:SetText("|cFFFFD100Ventana Flotante|r")
@@ -457,14 +446,14 @@ function SoundboardTab:Refresh()
             end
         end)
         popoutTile:SetScript("OnEnter", function(self)
-            self:SetBackdropColor(0.28, 0.20, 0.07, 1.0)
+            self:SetRoundedColor(0.26, 0.19, 0.08, 1.0)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText("Abrir Soundboard Flotante", 1, 0.85, 0.2)
             GameTooltip:AddLine("Abre el soundboard en una ventana pequeña y redimensionable.", 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
         popoutTile:SetScript("OnLeave", function(self)
-            self:SetBackdropColor(0.18, 0.13, 0.05, 0.95)
+            self:SetRoundedColor(0.18, 0.135, 0.06, 0.95)
             GameTooltip:Hide()
         end)
     end
@@ -476,18 +465,14 @@ function SoundboardTab:Refresh()
     for i, s in ipairs(filtered) do
         local btn = soundButtons[i]
         if not btn then
-            btn = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
+            btn = CreateFrame("Button", nil, scrollChild)
             btn:SetSize(btnWidth, btnHeight)
-            btn:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Buttons\\WHITE8X8",
-                tile = true,
-                tileSize = 8,
-                edgeSize = 1,
-                insets = { left = 1, right = 1, top = 1, bottom = 1 },
+            ODD.UI.Components:ApplyRoundedSurface(btn, 8, {
+                withGloss = true,
+                glossAlpha = 0.45,
+                bgColor = { 0.115, 0.108, 0.138, 0.95 },
+                borderColor = { 0.30, 0.28, 0.36, 0.55 },
             })
-            btn:SetBackdropColor(0.10, 0.09, 0.12, 0.92)
-            btn:SetBackdropBorderColor(0.25, 0.22, 0.28, 0.85)
 
             local badge = btn:CreateTexture(nil, "ARTWORK")
             badge:SetSize(34, 34)
