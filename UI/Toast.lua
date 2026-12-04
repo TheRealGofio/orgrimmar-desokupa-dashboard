@@ -19,20 +19,14 @@ function Toast:Show(title, subtitle, iconTexture, headerText)
         toastFrame:SetScript("OnDragStart", toastFrame.StartMoving)
         toastFrame:SetScript("OnDragStop", toastFrame.StopMovingOrSizing)
 
-        -- Fondo estilo Horda
-        local bg = toastFrame:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(toastFrame)
-        bg:SetColorTexture(0.12, 0.04, 0.04, 0.92)
-        toastFrame.bg = bg
-
-        -- Borde
-        local border = CreateFrame("Frame", nil, toastFrame, "BackdropTemplate")
+        -- Marco oscuro obsidiana redondeado (8px) con borde dorado
+        local border = CreateFrame("Frame", nil, toastFrame)
         border:SetAllPoints(toastFrame)
-        border:SetBackdrop({
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 16,
+        ODD.UI.Components:ApplyRoundedSurface(border, 8, {
+            bgColor = { 0.082, 0.075, 0.098, 0.96 },
+            borderColor = { 0.86, 0.70, 0.22, 0.80 },
         })
-        border:SetBackdropBorderColor(1, 0.82, 0, 0.8)
+        toastFrame.bg = border
 
         -- Icono del logro
         local icon = toastFrame:CreateTexture(nil, "ARTWORK")

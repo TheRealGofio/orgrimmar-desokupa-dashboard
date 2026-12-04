@@ -10,7 +10,7 @@ local modalFrame = nil
 local function EnsureModalFrame()
     if modalFrame then return modalFrame end
 
-    modalFrame = CreateFrame("Frame", "ODD_AchievementModalFrame", UIParent, "BackdropTemplate")
+    modalFrame = CreateFrame("Frame", "ODD_AchievementModalFrame", UIParent)
     modalFrame:SetSize(490, 174)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     modalFrame:SetFrameStrata("DIALOG")
@@ -21,30 +21,22 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStart", modalFrame.StartMoving)
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
 
-    -- Fondo translúcido oscuro con tono Horda / Forja
-    local bg = modalFrame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(modalFrame)
-    bg:SetColorTexture(0.08, 0.04, 0.04, 0.96)
-    modalFrame.bg = bg
-
-    -- Borde dorado de logro de WoW
-    modalFrame:SetBackdrop({
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 16,
+    -- Fondo oscuro obsidiana redondeado (12px) con borde metálico dorado
+    ODD.UI.Components:ApplyRoundedSurface(modalFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.86, 0.70, 0.22, 0.82 },
     })
-    modalFrame:SetBackdropBorderColor(1, 0.82, 0, 0.95)
 
-    -- Icono del logro con marco
+    -- Icono del logro con marco sutil
+    local iconBorder = modalFrame:CreateTexture(nil, "BORDER")
+    iconBorder:SetSize(54, 54)
+    iconBorder:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 15, -15)
+    iconBorder:SetColorTexture(0.95, 0.78, 0.15, 0.45)
+
     local icon = modalFrame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(52, 52)
-    icon:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 16, -16)
+    icon:SetPoint("CENTER", iconBorder, "CENTER", 0, 0)
     modalFrame.icon = icon
-
-    -- Borde sutil del icono
-    local iconBorder = modalFrame:CreateTexture(nil, "OVERLAY")
-    iconBorder:SetSize(56, 56)
-    iconBorder:SetPoint("CENTER", icon, "CENTER", 0, 0)
-    iconBorder:SetColorTexture(0.3, 0.2, 0.05, 0.6)
 
     -- Cabecera dorada estilo Retail: "LOGRO DE HERMANDAD"
     local headerFs = modalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

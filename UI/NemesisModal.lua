@@ -25,26 +25,21 @@ local CLASS_COLORS = {
 }
 
 local function CreateModalButton(parent, text, width, r, g, b)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(width, 24)
-    btn:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 10,
-        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    ODD.UI.Components:ApplyRoundedSurface(btn, 6, {
+        corner = 6,
+        withGloss = true,
+        glossAlpha = 0.50,
+        bgColor = { r or 0.18, g or 0.10, b or 0.10, 0.96 },
+        borderColor = { 0.58, 0.46, 0.24, 0.75 },
     })
-    btn:SetBackdropColor(r or 0.35, g or 0.10, b or 0.10, 0.90)
-    btn:SetBackdropBorderColor(0.85, 0.65, 0.15, 0.85)
-
-    local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
-    highlight:SetAllPoints(btn)
-    highlight:SetColorTexture(1.0, 1.0, 1.0, 0.15)
-    btn:SetHighlightTexture(highlight)
+    ODD.UI.Components:AttachRoundedHover(btn, 6, 6, { 1.0, 0.90, 0.65, 0.10 })
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 0.9)
     fs:SetText(text)
     btn.fs = fs
     return btn
@@ -53,7 +48,7 @@ end
 local function EnsureModalFrame()
     if modalFrame then return modalFrame end
 
-    modalFrame = CreateFrame("Frame", "ODD_NemesisModalFrame", UIParent, "BackdropTemplate")
+    modalFrame = CreateFrame("Frame", "ODD_NemesisModalFrame", UIParent)
     modalFrame:SetSize(460, 290)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 50)
     modalFrame:SetFrameStrata("DIALOG")
@@ -66,16 +61,10 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
     table.insert(UISpecialFrames, "ODD_NemesisModalFrame")
 
-    local bg = modalFrame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(modalFrame)
-    bg:SetColorTexture(0.08, 0.04, 0.04, 0.96)
-    modalFrame.bg = bg
-
-    modalFrame:SetBackdrop({
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 16,
+    ODD.UI.Components:ApplyRoundedSurface(modalFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.82, 0.26, 0.20, 0.80 },
     })
-    modalFrame:SetBackdropBorderColor(0.90, 0.20, 0.15, 0.95)
 
     -- Cabecera
     local headerFs = modalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -108,20 +97,14 @@ local function EnsureModalFrame()
     noteLabel:SetText("Información / ¿Qué te hizo? (máx. 100 caracteres):")
     modalFrame.noteLabel = noteLabel
 
-    -- Caja oscura con EditBox multilínea
-    local inputBox = CreateFrame("Frame", nil, modalFrame, "BackdropTemplate")
+    -- Caja oscura redondeada con EditBox multilínea
+    local inputBox = CreateFrame("Frame", nil, modalFrame)
     inputBox:SetSize(424, 110)
     inputBox:SetPoint("TOPLEFT", noteLabel, "BOTTOMLEFT", 0, -6)
-    inputBox:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 10,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    ODD.UI.Components:ApplyRoundedSurface(inputBox, 8, {
+        bgColor = { 0.05, 0.05, 0.07, 0.96 },
+        borderColor = { 0.34, 0.28, 0.34, 0.72 },
     })
-    inputBox:SetBackdropColor(0.03, 0.03, 0.04, 0.90)
-    inputBox:SetBackdropBorderColor(0.45, 0.15, 0.15, 0.80)
     modalFrame.inputBox = inputBox
 
     local editBox = CreateFrame("EditBox", "ODD_NemesisNoteEditBox", inputBox)

@@ -5,8 +5,7 @@ local L = addonTable.L
 local PvPTab = {}
 ODD.UI.PvPTab = PvPTab
 
-local statLabels = {}
-local bgSummaryLabel = nil
+local summaryLabel = nil
 local nemesisScrollChild = nil
 local nemesisRows = {}
 local currentNemesisMode = "personal" -- "personal" | "guild" | "quests"
@@ -14,10 +13,21 @@ local currentNemesisFilter = "wanted" -- "wanted", "avenged", "all"
 local modeButtons = {}
 local filterButtons = {}
 local clearDoneBtn = nil
-local countLabel = nil
-local colLabels = {}
 
--- Colores de clase estándar
+function PvPTab:SetMode(mode)
+    if mode == "personal" or mode == "guild" or mode == "quests" then
+        currentNemesisMode = mode
+        self:Refresh()
+    end
+end
+
+function PvPTab:SetFilter(filter)
+    if filter == "wanted" or filter == "avenged" or filter == "all" then
+        currentNemesisFilter = filter
+        self:Refresh()
+    end
+end
+
 local CLASS_COLORS = {
     ["WARRIOR"]     = "FFC79C6E",
     ["PALADIN"]     = "FFF58CBA",
@@ -50,30 +60,9 @@ local function TruncatePreview(str, maxBytes)
 end
 
 function PvPTab:Refresh()
-    if not bgSummaryLabel then return end
+    if not summaryLabel then return end
 
-    -- 1. Estadísticas oficiales de honor
     local stats = ODD.PvP.Tracker:GetLocalStats()
-    if statLabels.today then
-        if stats.todayHonor > 0 then
-            statLabels.today:SetText(string.format("Hoy: |cFFFFD100%d HK|r (%d Honor)", stats.todayHK, stats.todayHonor))
-        else
-            statLabels.today:SetText(string.format("Hoy: |cFFFFD100%d HK|r", stats.todayHK))
-        end
-    end
-    if statLabels.yesterday then
-        if stats.yesterdayHonor > 0 then
-            statLabels.yesterday:SetText(string.format("Ayer: |cFFFFD100%d HK|r (%d Honor)", stats.yesterdayHK, stats.yesterdayHonor))
-        else
-            statLabels.yesterday:SetText(string.format("Ayer: |cFFFFD100%d HK|r", stats.yesterdayHK))
-        end
-    end
-    if statLabels.lifetime then
-        local rankStr = (stats.rank and stats.rank > 0) and string.format("Rango %d (%s)", stats.rank, stats.rankName or "") or (stats.rankName or "Civil")
-        statLabels.lifetime:SetText(string.format("Histórico: |cFFFFD100%d HK|r |cFF888888[%s]|r", stats.lifetimeHK, rankStr))
-    end
-
-    -- 2. Resumen de Campos de Batalla
     local charDB = ODD.Database:GetChar()
     local matches = (charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.matches) or {}
     local wins, losses = 0, 0
@@ -82,41 +71,24 @@ function PvPTab:Refresh()
     end
     local total = wins + losses
     local winRate = total > 0 and math.floor((wins / total) * 100) or 0
-    bgSummaryLabel:SetText(string.format("Campos de Batalla: |cFF00FF00%d Victorias|r - |cFFFF0000%d Derrotas|r (Ratio: %d%%)", wins, losses, winRate))
 
-    -- 3. Contadores y botones de modo/filtro
+    local honorPart = stats.todayHonor > 0 and string.format("%d HK (%d Honor)", stats.todayHK, stats.todayHonor) or string.format("%d HK", stats.todayHK)
+    summaryLabel:SetText(string.format("Hoy: |cFFFFD100%s|r  |  Ayer: |cFFFFD100%d HK|r  |  BGs: |cFF00FF66%dV|r - |cFFFF4444%dD|r (%d%%)",
+        honorPart, stats.yesterdayHK or 0, wins, losses, winRate))
+
     local allPersonal = ODD.PvP.Tracker:GetNemesisList("all")
-    local allGuild = ODD.PvP.Tracker:GetGuildNemesisList("all")
     local wantedGuild = ODD.PvP.Tracker:GetGuildNemesisList("wanted")
-    local allQuests = (ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:GetQuestsList("all")) or {}
     local activeQuests = (ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:GetQuestsList("active")) or {}
-
-    if countLabel then
-        countLabel:SetText(string.format("Míos: |cFFFFD100%d|r • Guild: |cFF00FFCC%d|r • Misiones: |cFFFF8000%d|r", #allPersonal, #allGuild, #activeQuests))
-    end
 
     local btnHelper = ODD.UI.Components
     if modeButtons.personal then
-        btnHelper:SetNativeButtonActive(modeButtons.personal, currentNemesisMode == "personal", "Mis Némesis", "FFFFFFFF")
+        btnHelper:SetNativeButtonActive(modeButtons.personal, currentNemesisMode == "personal", string.format("Mis Némesis (%d)", #allPersonal), "FFFFFFFF")
     end
     if modeButtons.guild then
         btnHelper:SetNativeButtonActive(modeButtons.guild, currentNemesisMode == "guild", string.format("Hermandad (%d)", #wantedGuild), "FFFFFFFF")
     end
     if modeButtons.quests then
         btnHelper:SetNativeButtonActive(modeButtons.quests, currentNemesisMode == "quests", string.format("Misiones (%d)", #activeQuests), "FFFFFFFF")
-    end
-
-    if colLabels.score then
-        if currentNemesisMode == "quests" then
-            colLabels.score:SetText("Progreso")
-        elseif currentNemesisMode == "guild" then
-            colLabels.score:SetText("Reportado por")
-        else
-            colLabels.score:SetText("Marcador Personal")
-        end
-    end
-    if colLabels.loc then
-        colLabels.loc:SetText(currentNemesisMode == "quests" and "Recompensa" or "Info / Encuentro")
     end
 
     for key, btn in pairs(filterButtons) do
@@ -133,85 +105,114 @@ function PvPTab:Refresh()
         clearDoneBtn:SetText(currentNemesisMode == "quests" and "Limpiar Hechas" or "Limpiar Veng.")
     end
 
-    -- 4. Tabla de Némesis o Misiones de Caza
     if nemesisScrollChild then
         for _, r in ipairs(nemesisRows) do r:Hide() end
 
         local nemList
         if currentNemesisMode == "quests" then
-            nemList = allQuests and ODD.Guild.NemesisQuests:GetQuestsList(currentNemesisFilter) or {}
+            nemList = (ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:GetQuestsList(currentNemesisFilter)) or {}
         elseif currentNemesisMode == "guild" then
             nemList = ODD.PvP.Tracker:GetGuildNemesisList(currentNemesisFilter)
         else
             nemList = ODD.PvP.Tracker:GetNemesisList(currentNemesisFilter)
         end
 
-        local rowHeight = 28
+        local rowHeight = 56
         local currentY = 0
 
         for i, item in ipairs(nemList) do
             local row = nemesisRows[i]
             if not row then
                 row = CreateFrame("Frame", nil, nemesisScrollChild)
-                row:SetSize(740, 26)
-
-                local bg = row:CreateTexture(nil, "BACKGROUND")
-                bg:SetAllPoints(row)
-                row.bg = bg
+                row:SetSize(716, 50)
+                ODD.UI.Components:ApplyRoundedSurface(row, 8, {
+                    bgColor = { 0.112, 0.105, 0.132, 0.95 },
+                    borderColor = { 0.30, 0.28, 0.36, 0.55 },
+                })
 
                 local rStatus = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                rStatus:SetPoint("LEFT", row, "LEFT", 6, 0)
+                rStatus:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -8)
                 row.status = rStatus
 
-                local rName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                rName:SetPoint("LEFT", row, "LEFT", 86, 0)
-                rName:SetWidth(182)
+                local rName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                rName:SetPoint("LEFT", rStatus, "RIGHT", 8, 0)
+                rName:SetWidth(290)
                 rName:SetJustifyH("LEFT")
                 rName:SetWordWrap(false)
                 row.name = rName
 
+                local progBar = ODD.UI.Components:CreateProgressBar(row, 340, 14)
+                progBar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 12, 8)
+                row.progBar = progBar
+
+                local rNote = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                rNote:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 12, 8)
+                rNote:SetWidth(380)
+                rNote:SetJustifyH("LEFT")
+                rNote:SetWordWrap(false)
+                row.note = rNote
+
+                -- Columna central-derecha: Recompensa / Marcador + Creador
+                local rewardPill = CreateFrame("Frame", nil, row)
+                rewardPill:SetSize(156, 20)
+                rewardPill:SetPoint("TOPLEFT", row, "TOPLEFT", 408, -6)
+                ODD.UI.Components:ApplyRoundedSurface(rewardPill, 6, {
+                    corner = 6,
+                    withGloss = true,
+                    glossAlpha = 0.45,
+                    bgColor = { 0.16, 0.13, 0.07, 0.94 },
+                    borderColor = { 0.55, 0.44, 0.20, 0.72 },
+                })
+                row.rewardPill = rewardPill
+
+                local rRewardFs = rewardPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                rRewardFs:SetPoint("CENTER", rewardPill, "CENTER", 0, 0)
+                rRewardFs:SetWidth(146)
+                rRewardFs:SetWordWrap(false)
+                row.rewardFs = rRewardFs
+
+                local rMeta = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                rMeta:SetPoint("TOP", rewardPill, "BOTTOM", 0, -4)
+                rMeta:SetWidth(156)
+                rMeta:SetJustifyH("CENTER")
+                rMeta:SetWordWrap(false)
+                row.meta = rMeta
+
                 local rScore = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                rScore:SetPoint("LEFT", row, "LEFT", 272, 0)
-                rScore:SetWidth(155)
-                rScore:SetJustifyH("LEFT")
-                rScore:SetWordWrap(false)
+                rScore:SetPoint("LEFT", row, "LEFT", 408, 0)
+                rScore:SetWidth(156)
+                rScore:SetJustifyH("CENTER")
                 row.score = rScore
 
-                local rZone = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-                rZone:SetPoint("LEFT", row, "LEFT", 432, 0)
-                rZone:SetPoint("RIGHT", row, "RIGHT", -100, 0)
-                rZone:SetJustifyH("LEFT")
-                rZone:SetWordWrap(false)
-                row.zone = rZone
-
-                -- Botón acción contextual (Guild en personal, +Misión en hermandad)
-                local shareBtn = ODD.UI.Components:CreateNativeButton(row, "|cFF00FFCCGuild|r", 62, 20)
-                shareBtn:SetPoint("RIGHT", row, "RIGHT", -32, 0)
+                -- Botones de acción a la derecha
+                local shareBtn = ODD.UI.Components:CreateNativeButton(row, "Guild", 64, 24)
+                shareBtn:SetPoint("RIGHT", row, "RIGHT", -38, 0)
                 shareBtn:SetScript("OnEnter", function(self)
                     local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    if p and p.nemMode == "guild" then
+                    if p and p.nemMode == "quests" then
+                        GameTooltip:SetText("Ver detalles de la misión", 1, 0.82, 0)
+                    elseif p and p.nemMode == "guild" then
                         GameTooltip:SetText("Crear Misión de Caza", 1, 0.82, 0)
-                        GameTooltip:AddLine("Define cuántas veces matar a este némesis y la recompensa para la hermandad.", 1, 1, 1, true)
+                        GameTooltip:AddLine("Define cuántas veces matar a este némesis y la recompensa.", 1, 1, 1, true)
                     else
                         GameTooltip:SetText("Compartir con la Hermandad", 0, 1, 0.8)
-                        GameTooltip:AddLine("Envía este Némesis y su nota a la lista compartida de hermandad.", 1, 1, 1, true)
+                        GameTooltip:AddLine("Envía este Némesis y su nota a la lista compartida.", 1, 1, 1, true)
                     end
                     GameTooltip:Show()
                 end)
                 shareBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 row.shareBtn = shareBtn
 
-                -- Botón descartar / confirmar pago / eliminar
-                local delBtn = ODD.UI.Components:CreateNativeButton(row, "|cFFFF4444X|r", 24, 20)
-                delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+                local delBtn = ODD.UI.Components:CreateNativeButton(row, "|cFFFF6666X|r", 24, 24)
+                delBtn:SetPoint("RIGHT", row, "RIGHT", -8, 0)
                 delBtn:SetScript("OnEnter", function(self)
                     local p = self:GetParent()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     if p and p.nemMode == "quests" and p.nemData and ODD.Guild and ODD.Guild.NemesisQuests then
                         if ODD.Guild.NemesisQuests:CanLocalPlayerClosePaid(p.nemData) then
                             GameTooltip:SetText("Confirmar Pago y Cerrar (Toda la Guild)", 0.2, 1, 0.2)
-                            GameTooltip:AddLine("Has completado esta misión: al recibir el pago y cerrarla se eliminará para toda la hermandad.", 1, 1, 1, true)
+                            GameTooltip:AddLine("Has completado esta misión: al recibir el pago se cerrará para toda la hermandad.", 1, 1, 1, true)
                         elseif ODD.Guild.NemesisQuests:CanLocalPlayerCancelGlobally(p.nemData) then
                             GameTooltip:SetText("Cancelar Misión (Toda la Guild)", 1, 0.25, 0.25)
                             GameTooltip:AddLine("Eres el creador: al eliminarla se cancelará para toda la hermandad.", 1, 1, 1, true)
@@ -227,10 +228,15 @@ function PvPTab:Refresh()
                 delBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 row.delBtn = delBtn
 
-                -- Fila clickable para ver detalles / editar
+                local confirmPayBtn = ODD.UI.Components:CreateNativeButton(row, "|cFF00FF66Confirmar Pago|r", 112, 24, nil, { skipThemeTint = true })
+                confirmPayBtn:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+                ODD.UI.Components:TintNativeButton(confirmPayBtn, { 0.10, 0.36, 0.12, 0.96 }, { 0.22, 0.85, 0.30, 0.95 }, { 0.20, 1.0, 0.35 })
+                confirmPayBtn:Hide()
+                row.confirmPayBtn = confirmPayBtn
+
                 row:EnableMouse(true)
                 row:SetScript("OnEnter", function(self)
-                    self.bg:SetColorTexture(0.28, 0.14, 0.14, 0.65)
+                    self:SetBackdropColor(0.18, 0.12, 0.14, 0.96)
                     local nd = self.nemData
                     if not nd then return end
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -270,7 +276,7 @@ function PvPTab:Refresh()
                 end)
                 row:SetScript("OnLeave", function(self)
                     if self.defaultBg then
-                        self.bg:SetColorTexture(self.defaultBg[1], self.defaultBg[2], self.defaultBg[3], self.defaultBg[4])
+                        self:SetBackdropColor(self.defaultBg[1], self.defaultBg[2], self.defaultBg[3], self.defaultBg[4])
                     end
                     GameTooltip:Hide()
                 end)
@@ -297,78 +303,111 @@ function PvPTab:Refresh()
             row:SetPoint("TOPLEFT", nemesisScrollChild, "TOPLEFT", 0, currentY)
             currentY = currentY - rowHeight
 
-            if i % 2 == 0 then
-                row.defaultBg = { 0.12, 0.12, 0.12, 0.4 }
-            else
-                row.defaultBg = { 0.16, 0.16, 0.16, 0.4 }
-            end
-            row.bg:SetColorTexture(row.defaultBg[1], row.defaultBg[2], row.defaultBg[3], row.defaultBg[4])
+            row.defaultBg = { 0.10, 0.09, 0.12, 0.90 }
+            row:SetBackdropColor(row.defaultBg[1], row.defaultBg[2], row.defaultBg[3], row.defaultBg[4])
 
             if currentNemesisMode == "quests" then
                 local isDone = (item.status == "COMPLETED")
-                row.status:SetText(isDone and "|cFF00FF00[HECHA]|r" or "|cFFFF8000[ACTIVA]|r")
+                if isDone then
+                    row:SetBackdropBorderColor(0.20, 0.68, 0.25, 0.90)
+                    row.status:SetText("|cFF00FF66[COMPLETADA]|r")
+                else
+                    row:SetBackdropBorderColor(0.65, 0.44, 0.16, 0.85)
+                    row.status:SetText("|cFFFF9933[ACTIVA]|r")
+                end
 
                 local cColor = CLASS_COLORS[item.enemyClass] or "FFFFFFFF"
                 local raceStr = (item.enemyRace and item.enemyRace ~= "UNKNOWN") and string.format(" (%s)", item.enemyRace) or ""
-                row.name:SetText(string.format("|c%s%s|r%s", cColor, item.enemyName or "Enemigo", raceStr))
+                row.name:SetText(string.format("|c%s%s|r|cFFAAAAAA%s|r", cColor, item.enemyName or "Enemigo", raceStr))
 
                 local curK = item.currentKills or 0
                 local goalK = item.targetKills or 1
+                row.note:Hide()
+                row.progBar:Show()
                 if isDone then
-                    row.score:SetText(string.format("|cFF00FF00%d / %d|r (Por: %s)", curK, goalK, TruncatePreview(item.completedBy or "Horda", 10)))
+                    row.progBar:SetProgress(goalK, goalK, string.format("|cFFFFFFFF%d / %d|r", curK, goalK), 0.14, 0.65, 0.22)
                 else
-                    row.score:SetText(string.format("Matar: |cFFFFD100%d / %d|r", curK, goalK))
+                    row.progBar:SetProgress(curK, goalK, string.format("|cFFFFFFFF%d / %d|r", curK, goalK), 0.78, 0.56, 0.20)
                 end
 
-                row.zone:SetText(string.format("|cFF00FFCC%s|r", TruncatePreview(item.reward or "Gloria", 28)))
-                row.shareBtn:Hide()
-
-                local canClosePaid = ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:CanLocalPlayerClosePaid(item)
-                if canClosePaid then
-                    row.delBtn:SetWidth(78)
-                    row.delBtn:SetText("|cFF00FF00Confirmar|r")
+                row.score:Hide()
+                row.rewardPill:Show()
+                row.rewardFs:SetText(string.format("|cFFFFD100%s|r", TruncatePreview(item.reward or "Gloria Horda", 24)))
+                row.meta:Show()
+                if isDone then
+                    row.meta:SetText(string.format("Por: |cFF00FF66%s|r", Ambiguate(item.completedBy or "Horda", "none")))
                 else
-                    row.delBtn:SetWidth(24)
-                    row.delBtn:SetText("|cFFFF4444X|r")
+                    row.meta:SetText(string.format("Por: |cFFCCCCCC%s|r", Ambiguate(item.createdBy or "Compañero", "none")))
                 end
 
                 local qId = item.id
-                row.delBtn:SetScript("OnClick", function()
-                    if qId and ODD.Guild and ODD.Guild.NemesisQuests then
-                        ODD.Guild.NemesisQuests:RemoveQuest(qId)
-                    end
-                end)
+                local canClosePaid = ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests:CanLocalPlayerClosePaid(item)
+                if canClosePaid then
+                    row.shareBtn:Hide()
+                    row.delBtn:Hide()
+                    row.confirmPayBtn:Show()
+                    row.confirmPayBtn:SetScript("OnClick", function()
+                        if qId and ODD.Guild and ODD.Guild.NemesisQuests then
+                            ODD.Guild.NemesisQuests:RemoveQuest(qId)
+                        end
+                    end)
+                else
+                    row.confirmPayBtn:Hide()
+                    row.shareBtn:SetWidth(44)
+                    row.shareBtn:SetText("Ver")
+                    row.shareBtn:Show()
+                    row.shareBtn:SetScript("OnClick", function()
+                        if qId and ODD.UI and ODD.UI.QuestModal and ODD.UI.QuestModal.ShowView then
+                            ODD.UI.QuestModal:ShowView(qId)
+                        end
+                    end)
+                    row.delBtn:Show()
+                    row.delBtn:SetScript("OnClick", function()
+                        if qId and ODD.Guild and ODD.Guild.NemesisQuests then
+                            ODD.Guild.NemesisQuests:RemoveQuest(qId)
+                        end
+                    end)
+                end
             else
                 local isWanted = (item.status == "WANTED")
-                row.status:SetText(isWanted and "|cFFFF0000[BUSCADO]|r" or "|cFF00FF00[VENGADO]|r")
+                if isWanted then
+                    row:SetBackdropBorderColor(0.65, 0.22, 0.18, 0.85)
+                    row.status:SetText("|cFFFF4444[BUSCADO]|r")
+                else
+                    row:SetBackdropBorderColor(0.20, 0.58, 0.25, 0.80)
+                    row.status:SetText("|cFF00FF66[VENGADO]|r")
+                end
 
                 local cColor = CLASS_COLORS[item.class] or "FFFFFFFF"
                 local raceStr = (item.race and item.race ~= "UNKNOWN") and string.format(" (%s)", item.race) or ""
-                row.name:SetText(string.format("|c%s%s|r%s", cColor, item.name or "Desconocido", raceStr))
+                row.name:SetText(string.format("|c%s%s|r|cFFAAAAAA%s|r", cColor, item.name or "Desconocido", raceStr))
 
-                row.delBtn:SetWidth(24)
-                row.delBtn:SetText("|cFFFF4444X|r")
-
-                if currentNemesisMode == "guild" then
-                    local rep = item.reportedBy or "Compañero"
-                    row.score:SetText(string.format("|cFFFFD100%s|r", rep))
-                    row.shareBtn:SetText("|cFFFFD100+Misión|r")
-                    row.shareBtn:Show()
-                else
-                    local deaths = item.deathsTo or 0
-                    local kills = item.killsOn or 0
-                    row.score:SetText(string.format("Muertes: |cFFFF2020%d|r • Veng.: |cFF00FF00%d|r", deaths, kills))
-                    row.shareBtn:SetText("|cFF00FFCCGuild|r")
-                    row.shareBtn:Show()
-                end
+                row.progBar:Hide()
+                row.rewardPill:Hide()
+                row.meta:Hide()
+                row.confirmPayBtn:Hide()
+                row.score:Show()
 
                 if item.note and item.note ~= "" then
-                    row.zone:SetText(string.format("|cFF00FFCC[Info]|r |cFFDDDDDD%s|r", TruncatePreview(item.note, 26)))
+                    row.note:SetText(string.format("|cFF00FFCC[Info]|r %s", TruncatePreview(item.note, 48)))
                 else
                     local dTs = item.lastEncounter or item.updatedAt
-                    local dateStr = dTs and date("%d/%m", dTs) or ""
-                    row.zone:SetText(string.format("%s (%s)", item.zone or "Mundo Abierto", dateStr))
+                    local dateStr = dTs and date("%d/%m %H:%M", dTs) or ""
+                    row.note:SetText(string.format("%s  •  %s", item.zone or "Mundo Abierto", dateStr))
                 end
+                row.note:Show()
+
+                if currentNemesisMode == "guild" then
+                    row.score:SetText(string.format("Rep.: |cFFFFD100%s|r", Ambiguate(item.reportedBy or "Compañero", "none")))
+                    row.shareBtn:SetWidth(66)
+                    row.shareBtn:SetText("+Misión")
+                else
+                    row.score:SetText(string.format("Muertes: |cFFFF4444%d|r  •  Veng.: |cFF00FF66%d|r", item.deathsTo or 0, item.killsOn or 0))
+                    row.shareBtn:SetWidth(66)
+                    row.shareBtn:SetText("Guild")
+                end
+                row.shareBtn:Show()
+                row.delBtn:Show()
 
                 local targetGuid = item.guid
                 local rowItem = item
@@ -403,36 +442,14 @@ function PvPTab:Create(parent)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetAllPoints(parent)
 
-    ODD.UI.Components:CreateSectionHeader(frame, L["TAB_PVP"] .. " - Honor y Objetivos Prioritarios", -12)
+    local header = ODD.UI.Components:CreateSectionHeader(frame, "Némesis —", 0, 0)
 
-    -- Panel de Estadísticas de Honor con borde de tema y florituras
-    local honorBox = ODD.UI.Components:CreateSectionBox(frame, 760, 42, true, 0.45)
-    honorBox:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -38)
+    summaryLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    summaryLabel:SetPoint("LEFT", header, "RIGHT", 8, 0)
+    summaryLabel:SetText("Cargando honor...")
 
-    statLabels.today = honorBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    statLabels.today:SetPoint("LEFT", honorBox, "LEFT", 16, 0)
-    statLabels.today:SetText("Hoy: Cargando...")
-
-    statLabels.yesterday = honorBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    statLabels.yesterday:SetPoint("LEFT", honorBox, "LEFT", 260, 0)
-    statLabels.yesterday:SetText("Ayer: Cargando...")
-
-    statLabels.lifetime = honorBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    statLabels.lifetime:SetPoint("LEFT", honorBox, "LEFT", 500, 0)
-    statLabels.lifetime:SetText("Histórico: Cargando...")
-
-    -- Resumen de Victorias / Derrotas de Campos de Batalla
-    bgSummaryLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    bgSummaryLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -88)
-    bgSummaryLabel:SetText("Campos de Batalla: 0 Victorias - 0 Derrotas")
-
-    countLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    countLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -88)
-    countLabel:SetText("")
-
-    -- Botón rápido nativo para añadir al enemigo actualmente seleccionado como Némesis
-    local addTargetBtn = ODD.UI.Components:CreateNativeButton(frame, "+ Añadir Objetivo", 132, 22)
-    addTargetBtn:SetPoint("RIGHT", countLabel, "LEFT", -10, 0)
+    local addTargetBtn = ODD.UI.Components:CreateNativeButton(frame, "+ Añadir Objetivo", 126, 22)
+    addTargetBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 2)
     addTargetBtn:SetScript("OnClick", function()
         if UnitExists("target") and UnitIsPlayer("target") and UnitIsEnemy("player", "target") then
             local guid = ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
@@ -450,17 +467,17 @@ function PvPTab:Create(parent)
     end)
 
     -- ========================================================
-    -- SELECTOR DE LISTA (MIS NÉMESIS vs HERMANDAD vs MISIONES) Y FILTROS
+    -- SUB-PESTAÑAS Y FILTROS
     -- ========================================================
-    local modePersonalBtn = ODD.UI.Components:CreateNativeButton(frame, "Mis Némesis", 94, 22)
-    modePersonalBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -114)
+    local modePersonalBtn = ODD.UI.Components:CreateNativeButton(frame, "Mis Némesis (0)", 106, 22)
+    modePersonalBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -32)
     modePersonalBtn:SetScript("OnClick", function()
         currentNemesisMode = "personal"
         PvPTab:Refresh()
     end)
     modeButtons.personal = modePersonalBtn
 
-    local modeGuildBtn = ODD.UI.Components:CreateNativeButton(frame, "Hermandad (0)", 110, 22)
+    local modeGuildBtn = ODD.UI.Components:CreateNativeButton(frame, "Hermandad (0)", 104, 22)
     modeGuildBtn:SetPoint("LEFT", modePersonalBtn, "RIGHT", 4, 0)
     modeGuildBtn:SetScript("OnClick", function()
         currentNemesisMode = "guild"
@@ -468,7 +485,7 @@ function PvPTab:Create(parent)
     end)
     modeButtons.guild = modeGuildBtn
 
-    local modeQuestsBtn = ODD.UI.Components:CreateNativeButton(frame, "Misiones (0)", 102, 22)
+    local modeQuestsBtn = ODD.UI.Components:CreateNativeButton(frame, "Misiones (0)", 94, 22)
     modeQuestsBtn:SetPoint("LEFT", modeGuildBtn, "RIGHT", 4, 0)
     modeQuestsBtn:SetScript("OnClick", function()
         currentNemesisMode = "quests"
@@ -476,35 +493,33 @@ function PvPTab:Create(parent)
     end)
     modeButtons.quests = modeQuestsBtn
 
-    -- Botones nativos de Filtrado y Limpieza
     local filterBox = CreateFrame("Frame", nil, frame)
-    filterBox:SetSize(423, 22)
-    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -114)
+    filterBox:SetSize(374, 22)
+    filterBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -32)
 
-    local fLbl = filterBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    fLbl:SetPoint("LEFT", filterBox, "LEFT", 0, 0)
-    fLbl:SetText("Ver:")
-
-    local prevFilterControl = fLbl
-    local function MakeFilterBtn(key, labelText, gap, width)
+    local prevCtrl = nil
+    local function MakeFilterBtn(key, labelText, width)
         local btn = ODD.UI.Components:CreateNativeButton(filterBox, labelText, width, 20)
-        btn:SetPoint("LEFT", prevFilterControl, "RIGHT", gap, 0)
+        if not prevCtrl then
+            btn:SetPoint("LEFT", filterBox, "LEFT", 0, 0)
+        else
+            btn:SetPoint("LEFT", prevCtrl, "RIGHT", 3, 0)
+        end
         btn.rawText = labelText
         btn:SetScript("OnClick", function()
             currentNemesisFilter = key
             PvPTab:Refresh()
         end)
         filterButtons[key] = btn
-        prevFilterControl = btn
-        return btn
+        prevCtrl = btn
     end
 
-    MakeFilterBtn("wanted", "Buscados", 4, 70)
-    MakeFilterBtn("avenged", "Vengados", 3, 70)
-    MakeFilterBtn("all", "Todos", 3, 50)
+    MakeFilterBtn("wanted", "Buscados", 66)
+    MakeFilterBtn("avenged", "Vengados", 66)
+    MakeFilterBtn("all", "Todos", 48)
 
-    clearDoneBtn = ODD.UI.Components:CreateNativeButton(filterBox, "Limpiar Veng.", 100, 20)
-    clearDoneBtn:SetPoint("LEFT", prevFilterControl, "RIGHT", 6, 0)
+    clearDoneBtn = ODD.UI.Components:CreateNativeButton(filterBox, "Limpiar Veng.", 96, 20)
+    clearDoneBtn:SetPoint("LEFT", prevCtrl, "RIGHT", 6, 0)
     clearDoneBtn:SetScript("OnClick", function()
         if currentNemesisMode == "quests" then
             if ODD.Guild and ODD.Guild.NemesisQuests then
@@ -519,7 +534,7 @@ function PvPTab:Create(parent)
         end
     end)
 
-    local clearAllBtn = ODD.UI.Components:CreateNativeButton(filterBox, "|cFFFF4444Limpiar Todo|r", 92, 20)
+    local clearAllBtn = ODD.UI.Components:CreateNativeButton(filterBox, "|cFFFF6666Limpiar Todo|r", 86, 20)
     clearAllBtn:SetPoint("LEFT", clearDoneBtn, "RIGHT", 3, 0)
     clearAllBtn:SetScript("OnClick", function()
         if currentNemesisMode == "quests" then
@@ -535,39 +550,18 @@ function PvPTab:Create(parent)
         end
     end)
 
-    -- Marco contenedor con borde para toda la lista de Némesis
-    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 760, 272, true, 0.40)
-    nemContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -5)
+    -- ========================================================
+    -- LISTA DE TARJETAS CON SCROLL (752x354)
+    -- ========================================================
+    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 752, 354, false, 0.92)
+    nemContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -8)
 
-    local headerFrame = CreateFrame("Frame", nil, nemContainer)
-    headerFrame:SetSize(740, 18)
-    headerFrame:SetPoint("TOPLEFT", nemContainer, "TOPLEFT", 6, -6)
-
-    local colStat = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colStat:SetPoint("LEFT", headerFrame, "LEFT", 6, 0)
-    colStat:SetText("Estado")
-
-    local colEnemy = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colEnemy:SetPoint("LEFT", headerFrame, "LEFT", 86, 0)
-    colEnemy:SetText("Némesis / Raza")
-
-    local colScore = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colScore:SetPoint("LEFT", headerFrame, "LEFT", 272, 0)
-    colScore:SetText("Marcador Personal")
-    colLabels.score = colScore
-
-    local colLoc = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colLoc:SetPoint("LEFT", headerFrame, "LEFT", 432, 0)
-    colLoc:SetText("Info / Encuentro")
-    colLabels.loc = colLoc
-
-    -- Tabla de Némesis con Scroll dentro del contenedor estilizado
     local scrollFrame = CreateFrame("ScrollFrame", "ODD_NemesisScrollFrame", nemContainer, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetSize(746, 242)
-    scrollFrame:SetPoint("TOPLEFT", headerFrame, "BOTTOMLEFT", 0, -4)
+    scrollFrame:SetSize(724, 340)
+    scrollFrame:SetPoint("TOPLEFT", nemContainer, "TOPLEFT", 6, -7)
 
     nemesisScrollChild = CreateFrame("Frame", nil, scrollFrame)
-    nemesisScrollChild:SetSize(740, 1)
+    nemesisScrollChild:SetSize(716, 1)
     scrollFrame:SetScrollChild(nemesisScrollChild)
 
     frame:SetScript("OnShow", function()

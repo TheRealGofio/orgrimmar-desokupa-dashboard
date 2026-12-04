@@ -58,7 +58,7 @@ function SoundboardModal:Create()
     local savedW = (globalDB and globalDB.sbModalWidth) or 360
     local savedH = (globalDB and globalDB.sbModalHeight) or 420
 
-    modalFrame = CreateFrame("Frame", "ODD_SoundboardModalFrame", UIParent, "BackdropTemplate")
+    modalFrame = CreateFrame("Frame", "ODD_SoundboardModalFrame", UIParent)
     modalFrame:SetSize(savedW, savedH)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 180, 0)
     modalFrame:SetFrameStrata("HIGH")
@@ -75,13 +75,10 @@ function SoundboardModal:Create()
         modalFrame:SetResizeBounds(280, 260, 700, 800)
     end
 
-    modalFrame:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 24, edgeSize = 14,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 }
+    ODD.UI.Components:ApplyRoundedSurface(modalFrame, 12, {
+        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        borderColor = { 0.72, 0.56, 0.24, 0.78 },
     })
-    modalFrame:SetBackdropBorderColor(0.85, 0.65, 0.20, 1.0)
 
     -- Arrastre de ventana
     modalFrame:RegisterForDrag("LeftButton")
@@ -311,25 +308,20 @@ function SoundboardModal:RefreshList()
         if not btn then
             btn = CreateFrame("Button", nil, contentFrame)
             btn:SetNormalFontObject("GameFontHighlightSmall")
-
-            local bg = btn:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(true)
-            bg:SetColorTexture(0.14, 0.12, 0.12, 0.90)
-            btn.bg = bg
-
-            local border = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-            border:SetAllPoints(true)
-            border:SetBackdrop({
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                edgeSize = 8,
-                insets = { left = 2, right = 2, top = 2, bottom = 2 },
+            ODD.UI.Components:ApplyRoundedSurface(btn, 6, {
+                corner = 6,
+                withGloss = true,
+                glossAlpha = 0.45,
+                bgColor = { 0.115, 0.108, 0.138, 0.95 },
+                borderColor = { 0.34, 0.30, 0.38, 0.65 },
             })
-            border:SetBackdropBorderColor(0.40, 0.25, 0.15, 0.7)
-            btn.border = border
 
             local badge = btn:CreateTexture(nil, "ARTWORK")
             badge:SetSize(22, 22)
             badge:SetPoint("LEFT", btn, "LEFT", 5, 0)
+            if ODD.UI.Components.ApplyCircularMask then
+                ODD.UI.Components:ApplyCircularMask(btn, badge)
+            end
             btn.badge = badge
 
             local badgeText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -356,8 +348,8 @@ function SoundboardModal:RefreshList()
             btn.fav = fav
 
             btn:SetScript("OnEnter", function(self)
-                self.bg:SetColorTexture(0.28, 0.16, 0.12, 0.95)
-                self.border:SetBackdropBorderColor(0.85, 0.65, 0.20, 1.0)
+                self:SetRoundedColor(0.22, 0.16, 0.14, 0.96)
+                self:SetRoundedBorderColor(0.85, 0.65, 0.20, 0.95)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:SetText(self.soundData.name, 1, 0.82, 0)
                 GameTooltip:AddLine("|cFF00FF00Clic:|r Transmitir a Grupo/Banda", 0.5, 1, 0.5)
@@ -365,8 +357,8 @@ function SoundboardModal:RefreshList()
                 GameTooltip:Show()
             end)
             btn:SetScript("OnLeave", function(self)
-                self.bg:SetColorTexture(0.14, 0.12, 0.12, 0.90)
-                self.border:SetBackdropBorderColor(0.40, 0.25, 0.15, 0.7)
+                self:SetRoundedColor(0.115, 0.108, 0.138, 0.95)
+                self:SetRoundedBorderColor(0.34, 0.30, 0.38, 0.65)
                 GameTooltip:Hide()
             end)
 

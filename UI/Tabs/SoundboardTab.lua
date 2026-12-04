@@ -12,23 +12,23 @@ local searchBox = nil
 local popoutTile = nil
 local soundButtons = {}
 local filterTab = "ALL" -- "ALL", "FAV", "TRIGGERS"
-local currentScope = "GUILD" -- "GUILD", "GROUP"
+local currentScope = "GUILD"
 local filterAllBtn, filterFavBtn, filterTrigBtn = nil, nil, nil
 local scopeBtn = nil
 local muteBtn = nil
 local countLabel = nil
 local triggerContainer = nil
+local gridBox = nil
 
--- Paleta armónica de colores para insignias de iniciales
 local BADGE_PALETTES = {
-    { r = 0.85, g = 0.25, b = 0.20 },
-    { r = 0.95, g = 0.65, b = 0.15 },
-    { r = 0.20, g = 0.75, b = 0.40 },
-    { r = 0.25, g = 0.65, b = 0.95 },
-    { r = 0.75, g = 0.40, b = 0.90 },
-    { r = 0.90, g = 0.45, b = 0.65 },
-    { r = 0.80, g = 0.80, b = 0.25 },
-    { r = 0.30, g = 0.85, b = 0.80 },
+    { r = 0.80, g = 0.22, b = 0.18 },
+    { r = 0.88, g = 0.56, b = 0.14 },
+    { r = 0.18, g = 0.68, b = 0.36 },
+    { r = 0.22, g = 0.58, b = 0.88 },
+    { r = 0.68, g = 0.34, b = 0.82 },
+    { r = 0.82, g = 0.38, b = 0.58 },
+    { r = 0.72, g = 0.72, b = 0.22 },
+    { r = 0.24, g = 0.78, b = 0.74 },
 }
 
 local function GetBadgeColor(soundId)
@@ -48,19 +48,14 @@ local function GetSoundInitials(name)
         table.insert(words, w)
     end
     if #words >= 2 then
-        local first = words[1]:sub(1, 1):upper()
-        local second = words[2]:sub(1, 1):upper()
-        return first .. second
+        return (words[1]:sub(1, 1) .. words[2]:sub(1, 1)):upper()
     elseif #words == 1 then
         return words[1]:sub(1, math.min(2, #words[1])):upper()
-    else
-        return "SB"
     end
+    return "SB"
 end
 
--- ==========================================================
 -- Menú flotante desplegable para seleccionar sonido del trigger
--- ==========================================================
 local dropDownMenu = nil
 local activeDropKey = nil
 local activeDropBtn = nil
@@ -68,18 +63,15 @@ local activeDropBtn = nil
 local function CreateDropDown()
     if dropDownMenu then return dropDownMenu end
 
-    dropDownMenu = CreateFrame("Frame", "ODD_SBDropDown", UIParent, "BackdropTemplate")
+    dropDownMenu = CreateFrame("Frame", "ODD_SBDropDown", UIParent)
     dropDownMenu:SetSize(200, 220)
     dropDownMenu:SetFrameStrata("TOOLTIP")
     dropDownMenu:SetClampedToScreen(true)
     dropDownMenu:EnableMouse(true)
-    dropDownMenu:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 }
+    ODD.UI.Components:ApplyRoundedSurface(dropDownMenu, 8, {
+        bgColor = { 0.09, 0.085, 0.115, 0.97 },
+        borderColor = { 0.72, 0.56, 0.24, 0.82 },
     })
-    dropDownMenu:SetBackdropBorderColor(0.85, 0.65, 0.20, 1.0)
 
     local dScroll = CreateFrame("ScrollFrame", "ODD_SBDropScroll", dropDownMenu, "UIPanelScrollFrameTemplate")
     dScroll:SetPoint("TOPLEFT", dropDownMenu, "TOPLEFT", 6, -6)
@@ -131,8 +123,8 @@ local function OpenSoundDropDown(anchorBtn, dbSettingKey, triggerType)
             btn:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
 
             local txt = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            txt:SetPoint("LEFT", btn, "LEFT", 4, 0)
-            txt:SetPoint("RIGHT", btn, "RIGHT", -4, 0)
+            txt:SetPoint("LEFT", btn, "LEFT", 6, 0)
+            txt:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
             txt:SetJustifyH("LEFT")
             btn.label = txt
 
@@ -174,70 +166,25 @@ local function OpenSoundDropDown(anchorBtn, dbSettingKey, triggerType)
 end
 
 function SoundboardTab:Create(parent)
-    if frame then return frame end
-
-    frame = CreateFrame("Frame", "ODD_SoundboardTabFrame", parent)
+    frame = CreateFrame("Frame", nil, parent)
     frame:SetAllPoints(parent)
 
-    -- Encabezado de la pestaña
-    local header = ODD.UI.Components:CreateSectionHeader(frame, "Soundboard de Hermandad:", -12)
+    ODD.UI.Components:CreateSectionHeader(frame, "Soundboard de Hermandad", 0, 0)
 
-    -- Barra superior de controles: Búsqueda, Filtros, Ámbito y Mute
-    local controlBar = CreateFrame("Frame", nil, frame)
-    controlBar:SetSize(760, 26)
-    controlBar:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
+    countLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    countLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -2)
+    countLabel:SetText("0 clips")
 
-    -- Caja de búsqueda
-    local sBox = CreateFrame("EditBox", nil, controlBar, "InputBoxTemplate")
-    sBox:SetSize(140, 20)
-    sBox:SetPoint("LEFT", controlBar, "LEFT", 6, 0)
-    sBox:SetAutoFocus(false)
-    sBox:SetFontObject("GameFontHighlightSmall")
-    searchBox = sBox
-
-    local sPlaceholder = sBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    sPlaceholder:SetPoint("LEFT", sBox, "LEFT", 4, 0)
-    sPlaceholder:SetText("Buscar sonido...")
-
-    sBox:SetScript("OnTextChanged", function(self)
-        local txt = self:GetText()
-        if txt and txt ~= "" then
-            sPlaceholder:Hide()
-        else
-            sPlaceholder:Show()
-        end
-        SoundboardTab:Refresh()
-    end)
-    sBox:SetScript("OnEscapePressed", function(self)
-        self:SetText("")
-        self:ClearFocus()
+    muteBtn = ODD.UI.Components:CreateNativeButton(frame, "|cFF00FF66Sonido ON|r", 88, 22)
+    muteBtn:SetPoint("RIGHT", countLabel, "LEFT", -8, 0)
+    muteBtn:SetScript("OnClick", function()
+        local isMuted = ODD.Database:GetSetting("muteSoundboard") or false
+        ODD.Database:SetSetting("muteSoundboard", not isMuted)
+        SoundboardTab:RefreshControls()
     end)
 
-    -- Pestañas internas nativas: Todos / Favoritos / Eventos
-    filterAllBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Todos", 62, 20)
-    filterAllBtn:SetPoint("LEFT", sBox, "RIGHT", 10, 0)
-    filterAllBtn:SetScript("OnClick", function()
-        filterTab = "ALL"
-        SoundboardTab:Refresh()
-    end)
-
-    filterFavBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Favoritos", 78, 20)
-    filterFavBtn:SetPoint("LEFT", filterAllBtn, "RIGHT", 4, 0)
-    filterFavBtn:SetScript("OnClick", function()
-        filterTab = "FAV"
-        SoundboardTab:Refresh()
-    end)
-
-    filterTrigBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Eventos", 74, 20)
-    filterTrigBtn:SetPoint("LEFT", filterFavBtn, "RIGHT", 4, 0)
-    filterTrigBtn:SetScript("OnClick", function()
-        filterTab = "TRIGGERS"
-        SoundboardTab:Refresh()
-    end)
-
-    -- Indicador nativo de ámbito: Solo Grupo / Banda
-    scopeBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Canal: Grupo/Raid", 128, 20)
-    scopeBtn:SetPoint("LEFT", filterTrigBtn, "RIGHT", 10, 0)
+    scopeBtn = ODD.UI.Components:CreateNativeButton(frame, "|cFF00CCFFCanal: Grupo/Raid|r", 122, 22)
+    scopeBtn:SetPoint("RIGHT", muteBtn, "LEFT", -6, 0)
     scopeBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Canal de Transmisión", 1, 0.82, 0)
@@ -247,53 +194,84 @@ function SoundboardTab:Create(parent)
     end)
     scopeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- Botón nativo de Mute rápido
-    muteBtn = ODD.UI.Components:CreateNativeButton(controlBar, "Sonido ON", 94, 20)
-    muteBtn:SetPoint("LEFT", scopeBtn, "RIGHT", 8, 0)
-    muteBtn:SetScript("OnClick", function()
-        local isMuted = ODD.Database:GetSetting("muteSoundboard") or false
-        ODD.Database:SetSetting("muteSoundboard", not isMuted)
-        SoundboardTab:RefreshControls()
+    -- Barra de búsqueda y pestañas internas
+    local sBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    sBox:SetSize(250, 22)
+    sBox:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -32)
+    sBox:SetAutoFocus(false)
+    sBox:SetFontObject("GameFontHighlightSmall")
+    searchBox = sBox
+
+    local sPlaceholder = sBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    sPlaceholder:SetPoint("LEFT", sBox, "LEFT", 6, 0)
+    sPlaceholder:SetText("Buscar sonido...")
+
+    sBox:SetScript("OnTextChanged", function(self)
+        local txt = self:GetText()
+        if txt and txt ~= "" then sPlaceholder:Hide() else sPlaceholder:Show() end
+        SoundboardTab:Refresh()
+    end)
+    sBox:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
     end)
 
-    -- Contador de sonidos mostrados
-    countLabel = controlBar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    countLabel:SetPoint("RIGHT", controlBar, "RIGHT", -10, 0)
-    countLabel:SetText("")
+    filterTrigBtn = ODD.UI.Components:CreateNativeButton(frame, "Eventos", 74, 22)
+    filterTrigBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -32)
+    filterTrigBtn:SetScript("OnClick", function()
+        filterTab = "TRIGGERS"
+        SoundboardTab:Refresh()
+    end)
 
-    -- ScrollFrame y contenedor de sonidos
-    scrollFrame = CreateFrame("ScrollFrame", "ODD_SoundboardScrollFrame", frame, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", controlBar, "BOTTOMLEFT", 0, -8)
-    scrollFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 8)
+    filterFavBtn = ODD.UI.Components:CreateNativeButton(frame, "Favoritos", 78, 22)
+    filterFavBtn:SetPoint("RIGHT", filterTrigBtn, "LEFT", -4, 0)
+    filterFavBtn:SetScript("OnClick", function()
+        filterTab = "FAV"
+        SoundboardTab:Refresh()
+    end)
 
-    scrollChild = CreateFrame("Frame", "ODD_SoundboardScrollChild", scrollFrame)
-    scrollChild:SetSize(740, 1)
+    filterAllBtn = ODD.UI.Components:CreateNativeButton(frame, "Todos", 62, 22)
+    filterAllBtn:SetPoint("RIGHT", filterFavBtn, "LEFT", -4, 0)
+    filterAllBtn:SetScript("OnClick", function()
+        filterTab = "ALL"
+        SoundboardTab:Refresh()
+    end)
+
+    -- Contenedor limpio de cuadrícula (752x336)
+    gridBox = ODD.UI.Components:CreateSectionBox(frame, 752, 336, false, 0.90)
+    gridBox:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -64)
+
+    scrollFrame = CreateFrame("ScrollFrame", "ODD_SoundboardScrollFrame", gridBox, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetSize(724, 322)
+    scrollFrame:SetPoint("TOPLEFT", gridBox, "TOPLEFT", 6, -7)
+
+    scrollChild = CreateFrame("Frame", nil, scrollFrame)
+    scrollChild:SetSize(716, 1)
     scrollFrame:SetScrollChild(scrollChild)
 
-    -- ==========================================================
-    -- PANEL DE AJUSTES DE EVENTOS / TRIGGERS AUTOMÁTICOS
-    -- ==========================================================
-    triggerContainer = CreateFrame("Frame", "ODD_SBTriggerContainer", frame)
-    triggerContainer:SetPoint("TOPLEFT", controlBar, "BOTTOMLEFT", 0, -8)
-    triggerContainer:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -26, 8)
+    -- Pie informativo
+    local footerTip = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    footerTip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    footerTip:SetText("Clic: Reproducir en Grupo/Banda  •  Shift + Clic: Crear macro en barra de acción")
+
+    -- Vista de Eventos / Triggers Automáticos (752x336)
+    triggerContainer = ODD.UI.Components:CreateSectionBox(frame, 752, 336, false, 0.90)
+    triggerContainer:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -64)
     triggerContainer:Hide()
 
-    local function CreateTriggerCard(parent, titleText, iconTex, prevAnchor, checkKey, soundKey, trigType)
-        local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        card:SetHeight(48)
+    local function CreateTriggerCard(parentBox, titleText, iconTex, prevAnchor, checkKey, soundKey, trigType)
+        local card = CreateFrame("Frame", nil, parentBox)
+        card:SetHeight(52)
         card:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -8)
-        card:SetPoint("RIGHT", parent, "RIGHT", -6, 0)
-        card:SetBackdrop({
-            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 10,
-            insets = { left = 2, right = 2, top = 2, bottom = 2 }
+        card:SetPoint("RIGHT", parentBox, "RIGHT", -14, 0)
+        ODD.UI.Components:ApplyRoundedSurface(card, 8, {
+            bgColor = { 0.115, 0.108, 0.138, 0.95 },
+            borderColor = { 0.30, 0.28, 0.36, 0.55 },
         })
-        card:SetBackdropBorderColor(0.40, 0.25, 0.15, 0.7)
 
         local icon = card:CreateTexture(nil, "ARTWORK")
         icon:SetSize(28, 28)
-        icon:SetPoint("LEFT", card, "LEFT", 10, 0)
+        icon:SetPoint("LEFT", card, "LEFT", 12, 0)
         icon:SetTexture(iconTex)
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
@@ -310,28 +288,9 @@ function SoundboardTab:Create(parent)
         lbl:SetPoint("LEFT", chk, "RIGHT", 6, 0)
         lbl:SetText(titleText)
 
-        local btnSound = CreateFrame("Button", nil, card)
-        btnSound:SetSize(180, 24)
-        btnSound:SetPoint("RIGHT", card, "RIGHT", -10, 0)
-        btnSound:SetNormalFontObject("GameFontHighlightSmall")
-
-        local btnBg = btnSound:CreateTexture(nil, "BACKGROUND")
-        btnBg:SetAllPoints(true)
-        btnBg:SetColorTexture(0.18, 0.14, 0.12, 0.9)
-        btnSound.bg = btnBg
-
-        local btnBorder = CreateFrame("Frame", nil, btnSound, "BackdropTemplate")
-        btnBorder:SetAllPoints(true)
-        btnBorder:SetBackdrop({
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 10,
-            insets = { left = 2, right = 2, top = 2, bottom = 2 }
-        })
-        btnBorder:SetBackdropBorderColor(0.6, 0.4, 0.2, 0.8)
-
         local currentSId = ODD.Database:GetSetting(soundKey)
-        btnSound:SetText(string.format("%s >", ODD.Soundboard:GetSoundDisplayName(currentSId, trigType)))
-
+        local btnSound = ODD.UI.Components:CreateNativeButton(card, string.format("%s >", ODD.Soundboard:GetSoundDisplayName(currentSId, trigType)), 188, 24)
+        btnSound:SetPoint("RIGHT", card, "RIGHT", -12, 0)
         btnSound:SetScript("OnClick", function(self)
             OpenSoundDropDown(self, soundKey, trigType)
         end)
@@ -341,16 +300,15 @@ function SoundboardTab:Create(parent)
     end
 
     local trigHeader = triggerContainer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    trigHeader:SetPoint("TOPLEFT", triggerContainer, "TOPLEFT", 6, -2)
+    trigHeader:SetPoint("TOPLEFT", triggerContainer, "TOPLEFT", 14, -12)
     trigHeader:SetText("Disparadores Automáticos (Sonidos en Eventos del Juego):")
 
     local cardLevel = CreateTriggerCard(triggerContainer, "Subida de Nivel (Ding!)", "Interface\\Icons\\Spell_Holy_PrayerOfFortitude", trigHeader, "sbTriggerLevelUp", "sbTriggerLevelUpSound", "levelUp")
-    local cardBoss = CreateTriggerCard(triggerContainer, "Victoria en Jefe de Mazmorra / Banda", "Interface\\Icons\\INV_Misc_Head_Dragon_01", cardLevel, "sbTriggerBossKill", "sbTriggerBossKillSound", "bossKill")
-    local cardDead = CreateTriggerCard(triggerContainer, "Muerte del Personaje / Wipe", "Interface\\Icons\\Ability_Creature_Cursed_02", cardBoss, "sbTriggerDeath", "sbTriggerDeathSound", "death")
-    local cardLoot = CreateTriggerCard(triggerContainer, "Botín / Drop de Objeto Raro o Épico", "Interface\\Icons\\INV_Box_01", cardDead, "sbTriggerLoot", "sbTriggerLootSound", "loot")
+    local cardBoss  = CreateTriggerCard(triggerContainer, "Victoria en Jefe de Mazmorra / Banda", "Interface\\Icons\\INV_Misc_Head_Dragon_01", cardLevel, "sbTriggerBossKill", "sbTriggerBossKillSound", "bossKill")
+    local cardDead  = CreateTriggerCard(triggerContainer, "Muerte del Personaje / Wipe", "Interface\\Icons\\Ability_Creature_Cursed_02", cardBoss, "sbTriggerDeath", "sbTriggerDeathSound", "death")
+    local cardLoot  = CreateTriggerCard(triggerContainer, "Botín / Drop de Objeto Raro o Épico", "Interface\\Icons\\INV_Box_01", cardDead, "sbTriggerLoot", "sbTriggerLootSound", "loot")
 
-    cardLoot:SetHeight(60)
-
+    cardLoot:SetHeight(64)
     local chkGreens = CreateFrame("CheckButton", nil, cardLoot, "UICheckButtonTemplate")
     chkGreens:SetSize(18, 18)
     chkGreens:SetPoint("TOPLEFT", cardLoot.chk, "BOTTOMLEFT", 0, -2)
@@ -363,10 +321,10 @@ function SoundboardTab:Create(parent)
     lblGreens:SetText("|cFF1EFF00Incluir poco común (verde)|r")
 
     local note = triggerContainer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", cardLoot, "BOTTOMLEFT", 6, -14)
-    note:SetPoint("RIGHT", triggerContainer, "RIGHT", -10, 0)
+    note:SetPoint("TOPLEFT", cardLoot, "BOTTOMLEFT", 4, -12)
+    note:SetPoint("RIGHT", triggerContainer, "RIGHT", -14, 0)
     note:SetJustifyH("LEFT")
-    note:SetText("Nota: Estos eventos disparan el sonido configurado en tu cliente y lo transmiten silenciosamente a tu Grupo o Banda si estás en uno.")
+    note:SetText("Nota: Estos eventos reproducen el sonido elegido y lo transmiten silenciosamente a tu Grupo o Banda.")
 
     self:RefreshControls()
     self:Refresh()
@@ -384,16 +342,12 @@ function SoundboardTab:RefreshControls()
     end
 
     if scopeBtn then
-        scopeBtn:SetText("Canal: |cFF00CCFFGrupo/Raid|r")
+        scopeBtn:SetText("|cFF00CCFFCanal: Grupo/Raid|r")
     end
 
     if muteBtn then
         local isMuted = (ODD.Soundboard and ODD.Soundboard:IsMuted()) or false
-        if isMuted then
-            muteBtn:SetText("|cFFFF4444Silenciado|r")
-        else
-            muteBtn:SetText("|cFF00FF00Sonido ON|r")
-        end
+        muteBtn:SetText(isMuted and "|cFFFF4444Silenciado|r" or "|cFF00FF66Sonido ON|r")
     end
 end
 
@@ -404,14 +358,14 @@ function SoundboardTab:Refresh()
     self:RefreshControls()
 
     if filterTab == "TRIGGERS" then
-        if scrollFrame then scrollFrame:Hide() end
+        if gridBox then gridBox:Hide() end
         if searchBox then searchBox:Hide() end
         if triggerContainer then triggerContainer:Show() end
-        if countLabel then countLabel:SetText("") end
+        if countLabel then countLabel:SetText("Eventos") end
         return
     else
         if triggerContainer then triggerContainer:Hide() end
-        if scrollFrame then scrollFrame:Show() end
+        if gridBox then gridBox:Show() end
         if searchBox then searchBox:Show() end
     end
 
@@ -423,7 +377,6 @@ function SoundboardTab:Refresh()
         local isFav = ODD.Soundboard:IsFavorite(s.id)
         local matchTab = (filterTab == "ALL") or (filterTab == "FAV" and isFav)
         local matchSearch = true
-
         if searchText ~= "" then
             local n = s.name:lower()
             local d = (s.desc or ""):lower()
@@ -432,184 +385,165 @@ function SoundboardTab:Refresh()
                 matchSearch = false
             end
         end
-
         if matchTab and matchSearch then
             table.insert(filtered, s)
         end
     end
 
     if countLabel then
-        countLabel:SetText(string.format("Sonidos: |cFFFFD100%d|r de %d", #filtered, #sounds))
+        countLabel:SetText(string.format("|cFFFFD100%d|r / %d clips", #filtered, #sounds))
     end
 
-    for _, b in ipairs(soundButtons) do
-        b:Hide()
-    end
+    for _, b in ipairs(soundButtons) do b:Hide() end
 
     local cols = 4
-    local btnWidth = 178
-    local btnHeight = 36
-    local gapX = 10
-    local gapY = 6
+    local btnWidth = 171
+    local btnHeight = 82
+    local gapX = 9
+    local gapY = 9
 
-    -- Tarjeta Especial #1: Botón Destacado de Ventana Flotante / Popout
+    -- Tarjeta Especial #0: Ventana Flotante
     if not popoutTile then
-        popoutTile = CreateFrame("Button", "ODD_SBPopoutTile", scrollChild, "BackdropTemplate")
+        popoutTile = CreateFrame("Button", "ODD_SBPopoutTile", scrollChild)
         popoutTile:SetSize(btnWidth, btnHeight)
-
-        local pBg = popoutTile:CreateTexture(nil, "BACKGROUND")
-        pBg:SetAllPoints(true)
-        pBg:SetColorTexture(0.20, 0.14, 0.04, 0.95) -- Tono ámbar/oro oscuro destacado
-        popoutTile.bg = pBg
-
-        popoutTile:SetBackdrop({
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 10,
-            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        ODD.UI.Components:ApplyRoundedSurface(popoutTile, 8, {
+            withGloss = true,
+            glossAlpha = 0.55,
+            bgColor = { 0.18, 0.135, 0.06, 0.95 },
+            borderColor = { 0.86, 0.68, 0.26, 0.85 },
         })
-        popoutTile:SetBackdropBorderColor(1.0, 0.82, 0.0, 0.9) -- Borde dorado brillante
 
-        local pBadge = popoutTile:CreateTexture(nil, "ARTWORK")
-        pBadge:SetSize(24, 24)
-        pBadge:SetPoint("LEFT", popoutTile, "LEFT", 7, 0)
-        pBadge:SetColorTexture(0.40, 0.30, 0.05, 1.0)
+        local pRing = popoutTile:CreateTexture(nil, "BORDER")
+        pRing:SetSize(38, 38)
+        pRing:SetPoint("TOP", popoutTile, "TOP", 0, -8)
+        pRing:SetColorTexture(0.92, 0.72, 0.24, 0.88)
+        if ODD.UI.Components.ApplyCircularMask then
+            ODD.UI.Components:ApplyCircularMask(popoutTile, pRing)
+        end
 
-        local pBadgeText = popoutTile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        pBadgeText:SetPoint("CENTER", pBadge, "CENTER", 0, 0)
-        pBadgeText:SetFont("Fonts\\FRIZQT__.TTF", 10, "OUTLINE")
-        pBadgeText:SetTextColor(1, 0.85, 0.1, 1)
-        pBadgeText:SetText("[^]")
+        local pCircle = popoutTile:CreateTexture(nil, "ARTWORK")
+        pCircle:SetSize(34, 34)
+        pCircle:SetPoint("CENTER", pRing, "CENTER", 0, 0)
+        pCircle:SetTexture("Interface\\Icons\\INV_Misc_Horn_02")
+        pCircle:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        if ODD.UI.Components.ApplyCircularMask then
+            ODD.UI.Components:ApplyCircularMask(popoutTile, pCircle)
+        end
 
         local pTitle = popoutTile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        pTitle:SetPoint("LEFT", pBadge, "RIGHT", 7, 0)
-        pTitle:SetPoint("RIGHT", popoutTile, "RIGHT", -6, 0)
-        pTitle:SetJustifyH("LEFT")
+        pTitle:SetPoint("TOP", pRing, "BOTTOM", 0, -5)
+        pTitle:SetWidth(btnWidth - 14)
+        pTitle:SetJustifyH("CENTER")
         pTitle:SetText("|cFFFFD100Ventana Flotante|r")
+
+        local pSub = popoutTile:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        pSub:SetPoint("TOP", pTitle, "BOTTOM", 0, -2)
+        pSub:SetText("Abrir mini-panel")
 
         popoutTile:SetScript("OnClick", function()
             if ODD.UI and ODD.UI.SoundboardModal then
                 ODD.UI.SoundboardModal:Toggle()
             end
         end)
-
         popoutTile:SetScript("OnEnter", function(self)
-            self.bg:SetColorTexture(0.35, 0.25, 0.08, 1.0)
-            self:SetBackdropBorderColor(1.0, 0.95, 0.3, 1.0)
+            self:SetRoundedColor(0.26, 0.19, 0.08, 1.0)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText("Abrir Soundboard Flotante", 1, 0.85, 0.2)
-            GameTooltip:AddLine("Abre el soundboard en una ventana pequeña, independiente y redimensionable.", 0.8, 0.8, 0.8, true)
-            GameTooltip:AddLine("|cFF00FF00Clic:|r Abrir ventana independiente", 0.5, 1, 0.5)
+            GameTooltip:AddLine("Abre el soundboard en una ventana pequeña y redimensionable.", 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
         popoutTile:SetScript("OnLeave", function(self)
-            self.bg:SetColorTexture(0.20, 0.14, 0.04, 0.95)
-            self:SetBackdropBorderColor(1.0, 0.82, 0.0, 0.9)
+            self:SetRoundedColor(0.18, 0.135, 0.06, 0.95)
             GameTooltip:Hide()
         end)
     end
 
-    -- Posicionar la tarjeta de Ventana Flotante en la posición 0 (primera casilla de la cuadrícula)
     popoutTile:ClearAllPoints()
-    popoutTile:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 4, -4)
+    popoutTile:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 2, -2)
     popoutTile:Show()
 
-    -- Los sonidos empiezan a colocarse a partir del índice 1 (segunda casilla)
     for i, s in ipairs(filtered) do
         local btn = soundButtons[i]
         if not btn then
             btn = CreateFrame("Button", nil, scrollChild)
             btn:SetSize(btnWidth, btnHeight)
-
-            local bg = btn:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(true)
-            bg:SetColorTexture(0.14, 0.12, 0.12, 0.85)
-            btn.bg = bg
-
-            local border = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-            border:SetAllPoints(true)
-            border:SetFrameLevel(btn:GetFrameLevel()) -- Mantener a nivel de fondo para no tapar el texto
-            border:SetBackdrop({
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                edgeSize = 10,
-                insets = { left = 2, right = 2, top = 2, bottom = 2 },
+            ODD.UI.Components:ApplyRoundedSurface(btn, 8, {
+                withGloss = true,
+                glossAlpha = 0.45,
+                bgColor = { 0.115, 0.108, 0.138, 0.95 },
+                borderColor = { 0.30, 0.28, 0.36, 0.55 },
             })
-            btn.border = border
-            if ODD.UI and ODD.UI.Components and ODD.UI.Components.RegisterThemedFrame then
-                ODD.UI.Components:RegisterThemedFrame(border, nil, 0.0)
-            end
 
             local badge = btn:CreateTexture(nil, "ARTWORK")
-            badge:SetSize(24, 24)
-            badge:SetPoint("LEFT", btn, "LEFT", 7, 0)
+            badge:SetSize(34, 34)
+            badge:SetPoint("TOP", btn, "TOP", 0, -10)
+            if ODD.UI.Components.ApplyCircularMask then
+                ODD.UI.Components:ApplyCircularMask(btn, badge)
+            end
             btn.badge = badge
 
-            local badgeText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local badgeText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             badgeText:SetPoint("CENTER", badge, "CENTER", 0, 0)
-            badgeText:SetFont("Fonts\\FRIZQT__.TTF", 10, "OUTLINE")
             btn.badgeText = badgeText
 
             local title = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            title:SetPoint("LEFT", badge, "RIGHT", 7, 0)
-            title:SetPoint("RIGHT", btn, "RIGHT", -26, 0)
-            title:SetJustifyH("LEFT")
+            title:SetPoint("TOP", badge, "BOTTOM", 0, -6)
+            title:SetWidth(btnWidth - 14)
+            title:SetJustifyH("CENTER")
             title:SetWordWrap(false)
-            title:SetFont("Fonts\\FRIZQT__.TTF", 11, "OUTLINE") -- Tipografía nítida y brillante con reborde
             btn.title = title
 
-            local fav = CreateFrame("Button", nil, btn)
-            fav:SetSize(20, 20)
-            fav:SetPoint("RIGHT", btn, "RIGHT", -4, 0)
+            local sub = btn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            sub:SetPoint("TOP", title, "BOTTOM", 0, -2)
+            sub:SetWidth(btnWidth - 12)
+            sub:SetJustifyH("CENTER")
+            sub:SetWordWrap(false)
+            sub:SetText("Clic / Shift+Clic macro")
 
+            local fav = CreateFrame("Button", nil, btn)
+            fav:SetSize(16, 16)
+            fav:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -6, -6)
             local favIcon = fav:CreateTexture(nil, "OVERLAY")
-            favIcon:SetSize(14, 14)
-            favIcon:SetPoint("CENTER", fav, "CENTER", 0, 0)
+            favIcon:SetAllPoints(true)
             favIcon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
             fav.icon = favIcon
             btn.fav = fav
 
             btn:SetScript("OnEnter", function(self)
-                self.bg:SetColorTexture(0.20, 0.20, 0.22, 0.95)
-                local p = ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette()
-                if p and p.highlight then
-                    self.border:SetBackdropBorderColor(p.highlight[1], p.highlight[2], p.highlight[3], 1.0)
-                else
-                    self.border:SetBackdropBorderColor(1.0, 0.82, 0.0, 1.0)
-                end
+                self:SetBackdropColor(0.18, 0.15, 0.14, 0.96)
+                self:SetBackdropBorderColor(0.85, 0.68, 0.22, 0.95)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:SetText(self.soundData.name, 1, 0.82, 0)
                 if self.soundData.desc and self.soundData.desc ~= "" then
                     GameTooltip:AddLine(self.soundData.desc, 0.8, 0.8, 0.8, true)
                 end
-                GameTooltip:AddLine("|cFF00FF00Clic:|r Reproducir y transmitir a Grupo/Banda", 0.5, 1, 0.5)
-                GameTooltip:AddLine("|cFFFFFF00Shift + Clic:|r Crear macro en tus barras de acción", 1, 0.82, 0)
+                GameTooltip:AddLine("|cFF00FF00Clic:|r Reproducir en Grupo/Banda", 0.5, 1, 0.5)
+                GameTooltip:AddLine("|cFFFFFF00Shift + Clic:|r Crear macro", 1, 0.82, 0)
                 GameTooltip:Show()
             end)
             btn:SetScript("OnLeave", function(self)
-                self.bg:SetColorTexture(0.14, 0.12, 0.12, 0.85)
-                if ODD.UI and ODD.UI.Components and ODD.UI.Components.ApplyThemeToFrame then
-                    ODD.UI.Components:ApplyThemeToFrame(self.border, nil, 0.65)
-                end
+                self:SetBackdropColor(0.10, 0.09, 0.12, 0.92)
+                self:SetBackdropBorderColor(0.25, 0.22, 0.28, 0.85)
                 GameTooltip:Hide()
             end)
 
             soundButtons[i] = btn
         end
 
-        -- Desplazamos un espacio (i en lugar de i-1) porque la posición 0 la ocupa popoutTile
         local slotIndex = i
         local col = slotIndex % cols
         local row = math.floor(slotIndex / cols)
-        local posX = col * (btnWidth + gapX) + 4
-        local posY = -row * (btnHeight + gapY) - 4
+        local posX = col * (btnWidth + gapX) + 2
+        local posY = -row * (btnHeight + gapY) - 2
 
+        btn:ClearAllPoints()
         btn:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", posX, posY)
         btn.soundData = s
 
         local color = GetBadgeColor(s.id)
-        btn.badge:SetColorTexture(color.r * 0.25, color.g * 0.25, color.b * 0.25, 0.9)
-        btn.badgeText:SetTextColor(color.r, color.g, color.b, 1)
+        btn.badge:SetColorTexture(color.r * 0.65, color.g * 0.65, color.b * 0.65, 0.95)
+        btn.badgeText:SetTextColor(1, 1, 1, 1)
         btn.badgeText:SetText(GetSoundInitials(s.name))
-
         btn.title:SetText(string.format("|cFFFFFFFF%s|r", s.name))
 
         local isFav = ODD.Soundboard:IsFavorite(s.id)
@@ -621,28 +555,19 @@ function SoundboardTab:Refresh()
 
         btn.fav:SetScript("OnClick", function()
             local nowFav = ODD.Soundboard:ToggleFavorite(s.id)
-            if nowFav then
-                btn.fav.icon:SetVertexColor(1, 0.85, 0.1, 1.0)
-            else
-                btn.fav.icon:SetVertexColor(0.35, 0.35, 0.35, 0.45)
-            end
+            btn.fav.icon:SetVertexColor(nowFav and 1 or 0.35, nowFav and 0.85 or 0.35, nowFav and 0.1 or 0.35, nowFav and 1.0 or 0.45)
             if filterTab == "FAV" then
                 SoundboardTab:Refresh()
             end
         end)
-
         btn.fav:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if ODD.Soundboard:IsFavorite(s.id) then
-                GameTooltip:SetText("Quitar de Favoritos", 1, 0.3, 0.3)
-            else
-                GameTooltip:SetText("Añadir a Favoritos", 1, 0.85, 0.2)
-            end
+            GameTooltip:SetText(ODD.Soundboard:IsFavorite(s.id) and "Quitar de Favoritos" or "Añadir a Favoritos", 1, 0.85, 0.2)
             GameTooltip:Show()
         end)
         btn.fav:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-        btn:SetScript("OnClick", function(self)
+        btn:SetScript("OnClick", function()
             if IsShiftKeyDown and IsShiftKeyDown() then
                 if ODD.Soundboard and ODD.Soundboard.CreateSoundMacro then
                     ODD.Soundboard:CreateSoundMacro(s.id)
@@ -659,6 +584,5 @@ function SoundboardTab:Refresh()
 
     local totalSlots = #filtered + 1
     local totalRows = math.ceil(totalSlots / cols)
-    local totalHeight = totalRows * (btnHeight + gapY) + 20
-    scrollChild:SetHeight(math.max(totalHeight, 300))
+    scrollChild:SetHeight(math.max(300, totalRows * (btnHeight + gapY) + 12))
 end
