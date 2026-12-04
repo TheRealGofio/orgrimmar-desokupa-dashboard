@@ -305,7 +305,50 @@ function Components:CreateProgressBar(parent, width, height, r, g, b)
     return bar
 end
 
--- Crea un botón tipo pill redondeado, esculpido en 3D, con contraste alto y tema coherente
+-- Añade hover 9-slice exacto con la misma curvatura que el botón o sección (sin deformar esquinas)
+function Components:AttachRoundedHover(frame, radiusTag, cornerDraw, hoverRGBA)
+    if not frame then return frame end
+    local asset = ROUND_ASSETS[radiusTag] or ROUND_ASSETS[6]
+    local cSize = cornerDraw or asset.corner
+
+    local hoverSlices = CreateNineSliceLayer(frame, asset.fill, asset.uv, cSize, "ARTWORK", 2)
+    local hc = hoverRGBA or { 1, 0.90, 0.60, 0.10 }
+    for _, tex in pairs(hoverSlices) do
+        if tex.SetBlendMode then
+            tex:SetBlendMode("ADD")
+        end
+        tex:SetVertexColor(hc[1], hc[2], hc[3], hc[4] or 0.10)
+        tex:Hide()
+    end
+    frame._oddRoundedHover = hoverSlices
+
+    function frame:SetRoundedHoverColor(r, g, b, a)
+        if not self._oddRoundedHover then return end
+        for _, tex in pairs(self._oddRoundedHover) do
+            tex:SetVertexColor(r or 1, g or 0.9, b or 0.6, a or 0.10)
+        end
+    end
+
+    frame:HookScript("OnEnter", function(self)
+        if self._oddRoundedHover then
+            for _, tex in pairs(self._oddRoundedHover) do
+                tex:Show()
+            end
+        end
+    end)
+    local function hideHover(self)
+        if self._oddRoundedHover then
+            for _, tex in pairs(self._oddRoundedHover) do
+                tex:Hide()
+            end
+        end
+    end
+    frame:HookScript("OnLeave", hideHover)
+    frame:HookScript("OnHide", hideHover)
+    return frame
+end
+
+-- Crea un botón tipo pill redondeado mate con contraste equilibrado y tema coherente
 function Components:CreateNativeButton(parent, text, width, height, globalName, opts)
     opts = opts or {}
     local w = width or 96
@@ -316,21 +359,11 @@ function Components:CreateNativeButton(parent, text, width, height, globalName, 
     Components:ApplyRoundedSurface(btn, opts.radius or 6, {
         corner = opts.corner or 6,
         withGloss = true,
-        glossAlpha = 0.82,
+        glossAlpha = 0.55,
         bgColor = { 0.145, 0.138, 0.172, 0.96 },
-        borderColor = { 0.38, 0.35, 0.44, 0.72 },
+        borderColor = { 0.36, 0.34, 0.42, 0.72 },
     })
-
-    local hlFill = btn:CreateTexture(nil, "HIGHLIGHT")
-    hlFill:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
-    hlFill:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-    hlFill:SetTexture(ROUND_ASSETS[6].fill)
-    hlFill:SetVertexColor(1, 0.88, 0.55, 0.15)
-    if hlFill.SetBlendMode then
-        hlFill:SetBlendMode("ADD")
-    end
-    btn:SetHighlightTexture(hlFill)
-    btn.hlFill = hlFill
+    Components:AttachRoundedHover(btn, opts.radius or 6, opts.corner or 6, { 1, 0.88, 0.55, 0.10 })
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
@@ -354,7 +387,7 @@ function Components:CreateNativeButton(parent, text, width, height, globalName, 
             self.fs:SetPoint("CENTER", self, "CENTER", 0, 0)
         end
         if self._oddGlossTex then
-            self._oddGlossTex:SetAlpha(0.82)
+            self._oddGlossTex:SetAlpha(0.55)
         end
     end
 
@@ -364,7 +397,7 @@ function Components:CreateNativeButton(parent, text, width, height, globalName, 
             self.fs:SetPoint("CENTER", self, "CENTER", 0, -1)
         end
         if self._oddGlossTex then
-            self._oddGlossTex:SetAlpha(0.28)
+            self._oddGlossTex:SetAlpha(0.20)
         end
     end)
     btn:SetScript("OnMouseUp", resetPressVisual)
@@ -398,8 +431,8 @@ function Components:TintNativeButton(btn, fillRGBA, borderRGBA, highlightRGB)
             btn:SetBackdropBorderColor(borderRGBA[1], borderRGBA[2], borderRGBA[3], borderRGBA[4] or 0.85)
         end
     end
-    if highlightRGB and btn.hlFill then
-        btn.hlFill:SetVertexColor(highlightRGB[1], highlightRGB[2], highlightRGB[3], highlightRGB[4] or 0.16)
+    if highlightRGB and btn.SetRoundedHoverColor then
+        btn:SetRoundedHoverColor(highlightRGB[1], highlightRGB[2], highlightRGB[3], highlightRGB[4] or 0.10)
     end
 end
 

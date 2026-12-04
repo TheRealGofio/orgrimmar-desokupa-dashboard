@@ -20,92 +20,90 @@ local ICON_MEDIA = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\"
 local TAB_DEFS = {
     { name = "HQ",         label = "Cuartel General", icon = ICON_MEDIA .. "UI_Icon_HQ.tga",         creator = function(p) return ODD.UI.HQTab:Create(p) end },
     { name = "Gnomometer", label = "Gnomómetro",      icon = ICON_MEDIA .. "UI_Icon_Gnomes.tga",     creator = function(p) return ODD.UI.GnomometerTab:Create(p) end },
-    { name = "PvP",        label = "Frente PvP",      icon = ICON_MEDIA .. "UI_Icon_PvP.tga",        creator = function(p) return ODD.UI.PvPTab:Create(p) end },
+    { name = "PvP",        label = "Némesis",         icon = ICON_MEDIA .. "UI_Icon_PvP.tga",        creator = function(p) return ODD.UI.PvPTab:Create(p) end },
     { name = "Medals",     label = "Logros",          icon = ICON_MEDIA .. "UI_Icon_Medals.tga",     creator = function(p) return ODD.UI.MedalsTab:Create(p) end },
     { name = "Roster",     label = "Miembros",        icon = ICON_MEDIA .. "UI_Icon_Roster.tga",     creator = function(p) return ODD.UI.RosterTab:Create(p) end },
     { name = "Soundboard", label = "Soundboard",      icon = ICON_MEDIA .. "UI_Icon_Soundboard.tga", creator = function(p) return ODD.UI.SoundboardTab:Create(p) end },
     { name = "Settings",   label = "Ajustes",         icon = ICON_MEDIA .. "UI_Icon_Settings.tga",   creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
 }
 
-local MEDIA_ROUND8_FILL = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\UI_Round8_Fill.tga"
-
 local THEME_PALETTES = {
     classic = {
         name = "Orco Clásico",
-        tabActive = { 0.34, 0.13, 0.11, 0.96 },
-        btnNormal = { 0.28, 0.11, 0.10, 0.96 },
-        btnInactive = { 0.145, 0.138, 0.172, 0.96 },
-        btnBorder = { 0.72, 0.56, 0.26, 0.90 },
-        cardBorder = { 0.48, 0.38, 0.24, 0.52 },
-        tabBorder = { 0.74, 0.50, 0.22, 0.85 },
-        accentHex = "FFF0CE82",
-        highlight = { 0.94, 0.81, 0.51 },
+        tabActive = { 0.25, 0.11, 0.10, 0.96 },
+        btnNormal = { 0.22, 0.10, 0.09, 0.96 },
+        btnInactive = { 0.140, 0.134, 0.165, 0.96 },
+        btnBorder = { 0.62, 0.48, 0.24, 0.85 },
+        cardBorder = { 0.42, 0.34, 0.22, 0.50 },
+        tabBorder = { 0.62, 0.44, 0.22, 0.80 },
+        accentHex = "FFE6C87E",
+        highlight = { 0.90, 0.78, 0.48 },
     },
     molten = {
         name = "Hierro y Magma",
-        tabActive = { 0.42, 0.16, 0.06, 0.96 },
-        btnNormal = { 0.34, 0.13, 0.06, 0.96 },
-        btnInactive = { 0.145, 0.135, 0.160, 0.96 },
-        btnBorder = { 0.88, 0.46, 0.18, 0.90 },
-        cardBorder = { 0.55, 0.28, 0.14, 0.52 },
-        tabBorder = { 0.84, 0.42, 0.16, 0.85 },
-        accentHex = "FFFF8A47",
-        highlight = { 1.0, 0.56, 0.24 },
+        tabActive = { 0.32, 0.14, 0.07, 0.96 },
+        btnNormal = { 0.27, 0.12, 0.06, 0.96 },
+        btnInactive = { 0.140, 0.132, 0.155, 0.96 },
+        btnBorder = { 0.74, 0.40, 0.18, 0.85 },
+        cardBorder = { 0.48, 0.26, 0.14, 0.50 },
+        tabBorder = { 0.72, 0.38, 0.16, 0.80 },
+        accentHex = "FFF08D50",
+        highlight = { 0.94, 0.55, 0.28 },
     },
     fel = {
         name = "Añublo Vil",
-        tabActive = { 0.10, 0.32, 0.13, 0.96 },
-        btnNormal = { 0.09, 0.26, 0.11, 0.96 },
-        btnInactive = { 0.135, 0.148, 0.142, 0.96 },
-        btnBorder = { 0.26, 0.76, 0.34, 0.90 },
-        cardBorder = { 0.20, 0.46, 0.24, 0.52 },
-        tabBorder = { 0.24, 0.70, 0.30, 0.85 },
-        accentHex = "FF54F07C",
-        highlight = { 0.34, 0.94, 0.48 },
+        tabActive = { 0.09, 0.24, 0.11, 0.96 },
+        btnNormal = { 0.08, 0.20, 0.10, 0.96 },
+        btnInactive = { 0.130, 0.142, 0.138, 0.96 },
+        btnBorder = { 0.24, 0.62, 0.30, 0.85 },
+        cardBorder = { 0.18, 0.40, 0.22, 0.50 },
+        tabBorder = { 0.22, 0.58, 0.28, 0.80 },
+        accentHex = "FF5CE07E",
+        highlight = { 0.38, 0.86, 0.48 },
     },
     frost = {
         name = "Hielo Rasganorte",
-        tabActive = { 0.10, 0.25, 0.44, 0.96 },
-        btnNormal = { 0.09, 0.21, 0.38, 0.96 },
-        btnInactive = { 0.135, 0.142, 0.176, 0.96 },
-        btnBorder = { 0.32, 0.68, 0.92, 0.90 },
-        cardBorder = { 0.22, 0.40, 0.56, 0.52 },
-        tabBorder = { 0.28, 0.62, 0.88, 0.85 },
-        accentHex = "FF62D2FF",
-        highlight = { 0.42, 0.84, 1.0 },
+        tabActive = { 0.09, 0.20, 0.34, 0.96 },
+        btnNormal = { 0.08, 0.17, 0.29, 0.96 },
+        btnInactive = { 0.130, 0.138, 0.168, 0.96 },
+        btnBorder = { 0.28, 0.56, 0.78, 0.85 },
+        cardBorder = { 0.20, 0.36, 0.48, 0.50 },
+        tabBorder = { 0.26, 0.52, 0.74, 0.80 },
+        accentHex = "FF6EC8F0",
+        highlight = { 0.46, 0.78, 0.94 },
     },
     troll = {
         name = "Vudú Trol",
-        tabActive = { 0.30, 0.11, 0.40, 0.96 },
-        btnNormal = { 0.25, 0.09, 0.34, 0.96 },
-        btnInactive = { 0.145, 0.135, 0.175, 0.96 },
-        btnBorder = { 0.72, 0.38, 0.88, 0.90 },
-        cardBorder = { 0.44, 0.24, 0.52, 0.52 },
-        tabBorder = { 0.66, 0.32, 0.82, 0.85 },
-        accentHex = "FFD88AFF",
-        highlight = { 0.86, 0.54, 1.0 },
+        tabActive = { 0.22, 0.10, 0.30, 0.96 },
+        btnNormal = { 0.19, 0.09, 0.25, 0.96 },
+        btnInactive = { 0.140, 0.130, 0.168, 0.96 },
+        btnBorder = { 0.58, 0.34, 0.72, 0.85 },
+        cardBorder = { 0.38, 0.22, 0.44, 0.50 },
+        tabBorder = { 0.54, 0.30, 0.68, 0.80 },
+        accentHex = "FFD08CE8",
+        highlight = { 0.80, 0.54, 0.92 },
     },
     druid = {
         name = "Espíritu Druida",
-        tabActive = { 0.36, 0.20, 0.07, 0.96 },
-        btnNormal = { 0.30, 0.17, 0.06, 0.96 },
-        btnInactive = { 0.150, 0.140, 0.155, 0.96 },
-        btnBorder = { 0.84, 0.52, 0.18, 0.90 },
-        cardBorder = { 0.50, 0.32, 0.16, 0.52 },
-        tabBorder = { 0.78, 0.46, 0.16, 0.85 },
-        accentHex = "FFFFA84A",
-        highlight = { 0.98, 0.66, 0.28 },
+        tabActive = { 0.27, 0.16, 0.07, 0.96 },
+        btnNormal = { 0.23, 0.14, 0.06, 0.96 },
+        btnInactive = { 0.145, 0.136, 0.150, 0.96 },
+        btnBorder = { 0.68, 0.44, 0.18, 0.85 },
+        cardBorder = { 0.44, 0.28, 0.14, 0.50 },
+        tabBorder = { 0.64, 0.40, 0.16, 0.80 },
+        accentHex = "FFF0A454",
+        highlight = { 0.92, 0.64, 0.30 },
     },
     paladin = {
         name = "Luz Sagrada (Paladín)",
-        tabActive = { 0.36, 0.28, 0.09, 0.96 },
-        btnNormal = { 0.30, 0.23, 0.08, 0.96 },
-        btnInactive = { 0.152, 0.144, 0.162, 0.96 },
-        btnBorder = { 0.86, 0.72, 0.28, 0.90 },
-        cardBorder = { 0.52, 0.44, 0.20, 0.52 },
-        tabBorder = { 0.82, 0.68, 0.24, 0.85 },
-        accentHex = "FFFFE478",
-        highlight = { 0.98, 0.88, 0.44 },
+        tabActive = { 0.26, 0.21, 0.08, 0.96 },
+        btnNormal = { 0.22, 0.17, 0.07, 0.96 },
+        btnInactive = { 0.146, 0.140, 0.156, 0.96 },
+        btnBorder = { 0.70, 0.58, 0.26, 0.85 },
+        cardBorder = { 0.46, 0.38, 0.20, 0.50 },
+        tabBorder = { 0.68, 0.56, 0.24, 0.80 },
+        accentHex = "FFF2D874",
+        highlight = { 0.92, 0.82, 0.44 },
     },
 }
 
@@ -204,8 +202,8 @@ local function SwitchTab(tabIndex)
             btn.labelFs:SetTextColor(0.76, 0.74, 0.80, 1)
             btn.iconTex:SetVertexColor(0.76, 0.74, 0.80, 0.86)
         end
-        if btn.hlTex then
-            btn.hlTex:SetVertexColor(hl[1], hl[2], hl[3], 0.12)
+        if btn.SetRoundedHoverColor then
+            btn:SetRoundedHoverColor(hl[1], hl[2], hl[3], 0.09)
         end
     end
     Dashboard:UpdateHeaderOnline()
@@ -428,10 +426,11 @@ function Dashboard:Create()
         ODD.UI.Components:ApplyRoundedSurface(btn, 8, {
             corner = 8,
             withGloss = true,
-            glossAlpha = 0.55,
+            glossAlpha = 0.40,
             bgColor = { 0.08, 0.07, 0.09, 0.0 },
             borderColor = { 0.20, 0.18, 0.22, 0.0 },
         })
+        ODD.UI.Components:AttachRoundedHover(btn, 8, 8, { 1, 0.88, 0.50, 0.09 })
 
         local accentBar = btn:CreateTexture(nil, "OVERLAY")
         accentBar:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -5)
@@ -455,15 +454,6 @@ function Dashboard:Create()
         labelFs:SetShadowColor(0, 0, 0, 0.85)
         labelFs:SetText(def.label)
         btn.labelFs = labelFs
-
-        local hlTex = btn:CreateTexture(nil, "HIGHLIGHT")
-        hlTex:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
-        hlTex:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-        hlTex:SetTexture(MEDIA_ROUND8_FILL)
-        hlTex:SetVertexColor(1, 0.88, 0.50, 0.12)
-        if hlTex.SetBlendMode then hlTex:SetBlendMode("ADD") end
-        btn:SetHighlightTexture(hlTex)
-        btn.hlTex = hlTex
 
         if i == 1 then
             btn:SetPoint("TOPLEFT", sidebarFrame, "TOPLEFT", 8, -12)

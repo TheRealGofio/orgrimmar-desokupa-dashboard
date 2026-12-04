@@ -442,7 +442,7 @@ function PvPTab:Create(parent)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetAllPoints(parent)
 
-    local header = ODD.UI.Components:CreateSectionHeader(frame, "Frente PvP —", 0, 0)
+    local header = ODD.UI.Components:CreateSectionHeader(frame, "Némesis —", 0, 0)
 
     summaryLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     summaryLabel:SetPoint("LEFT", header, "RIGHT", 8, 0)

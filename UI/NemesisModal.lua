@@ -30,16 +30,11 @@ local function CreateModalButton(parent, text, width, r, g, b)
     ODD.UI.Components:ApplyRoundedSurface(btn, 6, {
         corner = 6,
         withGloss = true,
-        glossAlpha = 0.80,
+        glossAlpha = 0.50,
         bgColor = { r or 0.18, g or 0.10, b or 0.10, 0.96 },
-        borderColor = { 0.65, 0.50, 0.22, 0.78 },
+        borderColor = { 0.58, 0.46, 0.24, 0.75 },
     })
-
-    local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
-    highlight:SetAllPoints(btn)
-    highlight:SetColorTexture(1.0, 1.0, 1.0, 0.12)
-    highlight:SetBlendMode("ADD")
-    btn:SetHighlightTexture(highlight)
+    ODD.UI.Components:AttachRoundedHover(btn, 6, 6, { 1.0, 0.90, 0.65, 0.10 })
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("CENTER", btn, "CENTER", 0, 0)

@@ -29,13 +29,13 @@ function SettingsTab:Create(parent)
     themeLabel:SetText("Tema del Marco:")
 
     local themeOptions = {
-        { key = "classic", name = "Orco Clásico", fill = { 0.44, 0.12, 0.12, 0.95 }, border = { 0.85, 0.58, 0.18, 1 }, hl = { 1, 0.82, 0 }, w = 88 },
-        { key = "molten",  name = "Magma",        fill = { 0.54, 0.18, 0.05, 0.95 }, border = { 0.98, 0.48, 0.14, 1 }, hl = { 1, 0.45, 0.1 }, w = 58 },
-        { key = "fel",     name = "Vil",          fill = { 0.11, 0.38, 0.13, 0.95 }, border = { 0.24, 0.82, 0.32, 1 }, hl = { 0.2, 1, 0.35 }, w = 44 },
-        { key = "frost",   name = "Rasganorte",   fill = { 0.10, 0.30, 0.54, 0.95 }, border = { 0.28, 0.74, 0.98, 1 }, hl = { 0.25, 0.82, 1 }, w = 84 },
-        { key = "troll",   name = "Vudú",         fill = { 0.38, 0.11, 0.48, 0.95 }, border = { 0.76, 0.34, 0.94, 1 }, hl = { 0.84, 0.36, 1 }, w = 52 },
-        { key = "druid",   name = "Druida",       fill = { 0.44, 0.24, 0.06, 0.95 }, border = { 0.92, 0.54, 0.14, 1 }, hl = { 1, 0.55, 0.12 }, w = 62 },
-        { key = "paladin", name = "Paladín",      fill = { 0.44, 0.33, 0.08, 0.95 }, border = { 0.98, 0.84, 0.26, 1 }, hl = { 1, 0.88, 0.3 }, w = 64 },
+        { key = "classic", name = "Orco Clásico", fill = { 0.25, 0.11, 0.10, 0.96 }, border = { 0.62, 0.48, 0.24, 0.90 }, hl = { 0.90, 0.78, 0.48, 0.10 }, w = 88 },
+        { key = "molten",  name = "Magma",        fill = { 0.32, 0.14, 0.07, 0.96 }, border = { 0.74, 0.40, 0.18, 0.90 }, hl = { 0.94, 0.55, 0.28, 0.10 }, w = 58 },
+        { key = "fel",     name = "Vil",          fill = { 0.09, 0.24, 0.11, 0.96 }, border = { 0.24, 0.62, 0.30, 0.90 }, hl = { 0.38, 0.86, 0.48, 0.10 }, w = 44 },
+        { key = "frost",   name = "Rasganorte",   fill = { 0.09, 0.20, 0.34, 0.96 }, border = { 0.28, 0.56, 0.78, 0.90 }, hl = { 0.46, 0.78, 0.94, 0.10 }, w = 84 },
+        { key = "troll",   name = "Vudú",         fill = { 0.22, 0.10, 0.30, 0.96 }, border = { 0.58, 0.34, 0.72, 0.90 }, hl = { 0.80, 0.54, 0.92, 0.10 }, w = 52 },
+        { key = "druid",   name = "Druida",       fill = { 0.27, 0.16, 0.07, 0.96 }, border = { 0.68, 0.44, 0.18, 0.90 }, hl = { 0.92, 0.64, 0.30, 0.10 }, w = 62 },
+        { key = "paladin", name = "Paladín",      fill = { 0.26, 0.21, 0.08, 0.96 }, border = { 0.70, 0.58, 0.26, 0.90 }, hl = { 0.92, 0.82, 0.44, 0.10 }, w = 64 },
     }
 
     local function UpdateThemeDisplay()
@@ -45,13 +45,11 @@ function SettingsTab:Create(parent)
             if b then
                 local isSel = (opt.key == curKey)
                 if isSel then
-                    ODD.UI.Components:TintNativeButton(b, opt.fill, opt.border, opt.hl)
+                    ODD.UI.Components:TintNativeButton(b, opt.fill, { opt.border[1] * 1.15, opt.border[2] * 1.15, opt.border[3] * 1.15, 0.98 }, opt.hl)
                     b:SetText("|cFFFFFFFF" .. opt.name .. "|r")
-                    if b.LockHighlight then b:LockHighlight() end
                 else
-                    ODD.UI.Components:TintNativeButton(b, { opt.fill[1] * 0.45, opt.fill[2] * 0.45, opt.fill[3] * 0.45, 0.88 }, { opt.border[1] * 0.55, opt.border[2] * 0.55, opt.border[3] * 0.55, 0.75 }, opt.hl)
-                    b:SetText("|cFFD0D0D0" .. opt.name .. "|r")
-                    if b.UnlockHighlight then b:UnlockHighlight() end
+                    ODD.UI.Components:TintNativeButton(b, { opt.fill[1] * 0.52, opt.fill[2] * 0.52, opt.fill[3] * 0.52, 0.92 }, { opt.border[1] * 0.55, opt.border[2] * 0.55, opt.border[3] * 0.55, 0.62 }, opt.hl)
+                    b:SetText("|cFFD0CCD8" .. opt.name .. "|r")
                 end
             end
         end
