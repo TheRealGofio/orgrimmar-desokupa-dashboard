@@ -15,14 +15,16 @@ local headerDivider = nil
 local sidebarDivider = nil
 local hudQuickBtn = nil
 
+local ICON_MEDIA = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\"
+
 local TAB_DEFS = {
-    { name = "HQ",         label = "Cuartel General", icon = "Interface\\Icons\\INV_BannerPVP_01",            creator = function(p) return ODD.UI.HQTab:Create(p) end },
-    { name = "Gnomometer", label = "Gnomómetro",      icon = "Interface\\Icons\\INV_Potion_51",               creator = function(p) return ODD.UI.GnomometerTab:Create(p) end },
-    { name = "PvP",        label = "Frente PvP",      icon = "Interface\\Icons\\Ability_Warrior_SavageBlow",  creator = function(p) return ODD.UI.PvPTab:Create(p) end },
-    { name = "Medals",     label = "Logros",          icon = "Interface\\Icons\\INV_Crown_01",                creator = function(p) return ODD.UI.MedalsTab:Create(p) end },
-    { name = "Roster",     label = "Miembros",        icon = "Interface\\Icons\\INV_Misc_GroupLooking",       creator = function(p) return ODD.UI.RosterTab:Create(p) end },
-    { name = "Soundboard", label = "Soundboard",      icon = "Interface\\Icons\\INV_Misc_Horn_02",            creator = function(p) return ODD.UI.SoundboardTab:Create(p) end },
-    { name = "Settings",   label = "Ajustes",         icon = "Interface\\Icons\\INV_Misc_Gear_01",            creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
+    { name = "HQ",         label = "Cuartel General", icon = ICON_MEDIA .. "UI_Icon_HQ.tga",         creator = function(p) return ODD.UI.HQTab:Create(p) end },
+    { name = "Gnomometer", label = "Gnomómetro",      icon = ICON_MEDIA .. "UI_Icon_Gnomes.tga",     creator = function(p) return ODD.UI.GnomometerTab:Create(p) end },
+    { name = "PvP",        label = "Frente PvP",      icon = ICON_MEDIA .. "UI_Icon_PvP.tga",        creator = function(p) return ODD.UI.PvPTab:Create(p) end },
+    { name = "Medals",     label = "Logros",          icon = ICON_MEDIA .. "UI_Icon_Medals.tga",     creator = function(p) return ODD.UI.MedalsTab:Create(p) end },
+    { name = "Roster",     label = "Miembros",        icon = ICON_MEDIA .. "UI_Icon_Roster.tga",     creator = function(p) return ODD.UI.RosterTab:Create(p) end },
+    { name = "Soundboard", label = "Soundboard",      icon = ICON_MEDIA .. "UI_Icon_Soundboard.tga", creator = function(p) return ODD.UI.SoundboardTab:Create(p) end },
+    { name = "Settings",   label = "Ajustes",         icon = ICON_MEDIA .. "UI_Icon_Settings.tga",   creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
 }
 
 local MEDIA_ROUND8_FILL = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\UI_Round8_Fill.tga"
@@ -193,16 +195,14 @@ local function SwitchTab(tabIndex)
             btn.accentBar:SetColorTexture(hl[1], hl[2], hl[3], 1.0)
             btn.accentBar:Show()
             btn.labelFs:SetTextColor(1, 0.96, 0.86, 1)
-            btn.iconTex:SetDesaturated(false)
-            btn.iconTex:SetAlpha(1.0)
+            btn.iconTex:SetVertexColor(hl[1], hl[2], hl[3], 1.0)
         else
             btn:SetRoundedColor(0.08, 0.07, 0.09, 0.0)
             btn:SetRoundedBorderColor(0.20, 0.18, 0.22, 0.0)
             if btn._oddGlossTex then btn._oddGlossTex:Hide() end
             btn.accentBar:Hide()
             btn.labelFs:SetTextColor(0.76, 0.74, 0.80, 1)
-            btn.iconTex:SetDesaturated(true)
-            btn.iconTex:SetAlpha(0.76)
+            btn.iconTex:SetVertexColor(0.76, 0.74, 0.80, 0.86)
         end
         if btn.hlTex then
             btn.hlTex:SetVertexColor(hl[1], hl[2], hl[3], 0.12)
@@ -441,10 +441,10 @@ function Dashboard:Create()
         btn.accentBar = accentBar
 
         local iconTex = btn:CreateTexture(nil, "ARTWORK")
-        iconTex:SetSize(22, 22)
-        iconTex:SetPoint("LEFT", btn, "LEFT", 12, 0)
+        iconTex:SetSize(20, 20)
+        iconTex:SetPoint("LEFT", btn, "LEFT", 13, 0)
         iconTex:SetTexture(def.icon)
-        iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        iconTex:SetTexCoord(0, 1, 0, 1)
         btn.iconTex = iconTex
 
         local labelFs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
