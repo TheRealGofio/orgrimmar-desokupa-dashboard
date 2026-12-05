@@ -110,7 +110,63 @@ local MEDAL_DEFS = {
 
     -- 8. Partidas PvP
     { id = "bg_10", name = "Veterano de Batalla", desc = "Participa en 10 Campos de Batalla observados.", icon = "Interface\\Icons\\Achievement_BG_winWSG", reqBG = 10, points = 15 },
+
+    -- 9. Sistema Némesis y Contratos de Hermandad
+    { id = "nemesis_avenged_1", name = "Deuda Saldada", desc = "Venga a tu primer Némesis personal en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_avenged_1.tga", nemStat = "personalAvenged", nemReq = 1, points = 10 },
+    { id = "nemesis_avenged_5", name = "Lista Limpia", desc = "Venga a 5 Némesis personales en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_avenged_5.tga", nemStat = "personalAvenged", nemReq = 5, points = 20 },
+    { id = "nemesis_avenged_15", name = "Sin Cuentas Pendientes", desc = "Venga a 15 Némesis personales en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_avenged_15.tga", nemStat = "personalAvenged", nemReq = 15, points = 35 },
+    { id = "nemesis_high_debt", name = "Cobrando Intereses", desc = "Venga a un Némesis personal que te hubiera matado 3 o más veces.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_high_debt.tga", nemStat = "highDebtAvenged", nemReq = 1, points = 15 },
+    { id = "nemesis_positive_score", name = "No Fue Suerte", desc = "Supera al menos por +2 bajas a un mismo Némesis personal.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_positive_score.tga", nemStat = "positiveScore", nemReq = 1, points = 20 },
+    { id = "nemesis_fast_revenge", name = "Sin Tiempo para Enfriarse", desc = "Véngate de un Némesis personal en menos de 30 minutos tras caer ante él.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_fast_revenge.tga", nemStat = "fastRevenge", nemReq = 1, points = 20 },
+    { id = "nemesis_patient", name = "Memoria de Elefante", desc = "Véngate de un Némesis personal tras esperar al menos 24 horas desde tu derrota.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_patient.tga", nemStat = "patientRevenge", nemReq = 1, points = 25 },
+
+    { id = "nemesis_share_1", name = "El Chivato Oficial", desc = "Comparte tu primer Némesis con la hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_share_1.tga", nemStat = "sharedCount", nemReq = 1, points = 5 },
+    { id = "nemesis_share_5", name = "Red de Vigilancia", desc = "Comparte 5 Némesis distintos con la hermandad.", icon = "Interface\\Icons\\INV_Misc_Spyglass_02", nemStat = "sharedCount", nemReq = 5, points = 15 },
+    { id = "nemesis_guild_avenged_1", name = "Justiciero de la Horda", desc = "Abate a un Némesis de hermandad reportado por un compañero.", icon = "Interface\\Icons\\INV_BannerPVP_01", nemStat = "guildAvenged", nemReq = 1, points = 10 },
+    { id = "nemesis_guild_avenged_5", name = "Patrulla de Venganza", desc = "Abate a 5 Némesis de hermandad reportados por compañeros.", icon = "Interface\\Icons\\INV_BannerPVP_03", nemStat = "guildAvenged", nemReq = 5, points = 25 },
+    { id = "nemesis_guild_avenged_15", name = "Brazo Armado de Orgrimmar", desc = "Abate a 15 Némesis de hermandad reportados por compañeros.", icon = "Interface\\Icons\\INV_BannerPVP_02", nemStat = "guildAvenged", nemReq = 15, points = 40 },
+    { id = "nemesis_teamwork", name = "Trabajo en Equipo", desc = "Un compañero abate en mundo abierto a un Némesis tuyo compartido.", icon = "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", nemStat = "teamworkAvenged", nemReq = 1, points = 15 },
+
+    { id = "nemesis_gnome", name = "¿Gnomo y Encima Némesis?", desc = "Abate en mundo abierto a un Némesis que sea Gnomo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_gnome.tga", nemStat = "gnomeNemesisAvenged", nemReq = 1, points = 20 },
+    { id = "nemesis_stealth", name = "Cazador de Sombras", desc = "Véngate en mundo abierto de un Némesis Pícaro o Druida.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_stealth.tga", nemStat = "stealthAvenged", nemReq = 1, points = 15 },
+    { id = "nemesis_radar_eye", name = "Ojo del Radar", desc = "Abate a un Némesis dentro de los 60 segundos posteriores a la alerta del Radar.", icon = "Interface\\Icons\\Ability_EyeOfTheOwl", nemStat = "radarNemesisKills", nemReq = 1, points = 10 },
+    { id = "nemesis_races_3", name = "Enemigo Público de Azeroth", desc = "Abate a Némesis de al menos 3 razas distintas de la Alianza.", icon = "Interface\\Icons\\INV_Misc_Map08", nemStat = "racesCount", nemReq = 3, points = 25 },
+
+    { id = "nemesis_quest_create_1", name = "Se Busca", desc = "Publica tu primera misión de caza sobre un Némesis de hermandad.", icon = "Interface\\Icons\\INV_Misc_Book_09", nemStat = "questsCreated", nemReq = 1, points = 5 },
+    { id = "nemesis_quest_create_5", name = "Patrocinador de Cacerías", desc = "Publica 5 misiones de caza sobre Némesis de hermandad.", icon = "Interface\\Icons\\Ability_Warrior_BattleShout", nemStat = "questsCreated", nemReq = 5, points = 15 },
+    { id = "nemesis_quest_complete_1", name = "Cazarrecompensas", desc = "Remata tu primera misión de caza de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_complete_1.tga", nemStat = "questsCompleted", nemReq = 1, points = 15 },
+    { id = "nemesis_quest_complete_5", name = "Sicario de Orgrimmar", desc = "Remata 5 misiones de caza de hermandad.", icon = "Interface\\Icons\\INV_Weapon_ShortBlade_12", nemStat = "questsCompleted", nemReq = 5, points = 30 },
+    { id = "nemesis_quest_high_risk", name = "Contrato de Alto Riesgo", desc = "Completa una misión de caza con objetivo de 3 o más bajas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_high_risk.tga", nemStat = "highRiskQuest", nemReq = 1, points = 25 },
+    { id = "nemesis_quest_paid", name = "Palabra de Orco", desc = "Cierra con pago confirmado una misión de caza creada por ti.", icon = "Interface\\Icons\\INV_Misc_Coin_01", nemStat = "paidQuestsAsCreator", nemReq = 1, points = 10 },
 }
+
+local RACE_ALIASES = {
+    gnome = "GNOME", gnomo = "GNOME",
+    human = "HUMAN", humano = "HUMAN",
+    dwarf = "DWARF", enano = "DWARF",
+    nightelf = "NIGHTELF", elfodelanoche = "NIGHTELF",
+    draenei = "DRAENEI",
+    worgen = "WORGEN", huargen = "WORGEN",
+    highelf = "HIGHELF", altoelfo = "HIGHELF",
+}
+
+local function NormalizeAllianceRace(race)
+    if type(race) ~= "string" or race == "" then return nil end
+    local key = race:lower():gsub("[%s_%-]", "")
+    return RACE_ALIASES[key]
+end
+
+local function EnsureNemesisStats()
+    local charDB = ODD.Database and ODD.Database:GetChar()
+    if not charDB or not charDB.observations or not charDB.observations.pvp then
+        return nil, nil
+    end
+    charDB.observations.pvp.nemesisStats = charDB.observations.pvp.nemesisStats or {}
+    local st = charDB.observations.pvp.nemesisStats
+    st.sharedGuids = st.sharedGuids or {}
+    st.racesAvenged = st.racesAvenged or {}
+    return st, charDB
+end
 
 -- Función auxiliar para calcular si un objetivo era nivel 'gris' (sin experiencia/honor)
 local function IsGrayLevel(playerLevel, victimLevel)
@@ -300,6 +356,68 @@ function Medals:GetPlayerMedals()
     local zoneCount = 0
     for _ in pairs(killedZones) do zoneCount = zoneCount + 1 end
 
+    -- Estadísticas del sistema Némesis (acumuladores permanentes + tabla personal activa)
+    local pvpObs = charDB and charDB.observations and charDB.observations.pvp
+    local nemStats = (pvpObs and pvpObs.nemesisStats) or {}
+    local personalNem = (pvpObs and pvpObs.nemesis) or {}
+
+    local tableAvenged = 0
+    local tableHighDebt = false
+    local tablePosScore = false
+    local tableStealth = 0
+    local tableGnome = 0
+    local racesMap = {}
+    if type(nemStats.racesAvenged) == "table" then
+        for rKey, val in pairs(nemStats.racesAvenged) do
+            if val then racesMap[rKey] = true end
+        end
+    end
+
+    for _, rec in pairs(personalNem) do
+        local kOn = tonumber(rec.killsOn) or 0
+        local dTo = tonumber(rec.deathsTo) or 1
+        if rec.status == "AVENGED" then
+            tableAvenged = tableAvenged + 1
+            if dTo >= 3 then tableHighDebt = true end
+        end
+        if kOn >= (dTo + 2) then
+            tablePosScore = true
+        end
+        if kOn > 0 then
+            local cls = type(rec.class) == "string" and rec.class:upper() or ""
+            if cls == "ROGUE" or cls == "DRUID" then
+                tableStealth = tableStealth + 1
+            end
+            local nRace = NormalizeAllianceRace(rec.race)
+            if nRace then
+                racesMap[nRace] = true
+                if nRace == "GNOME" then tableGnome = tableGnome + 1 end
+            end
+        end
+    end
+
+    local racesCount = 0
+    for _ in pairs(racesMap) do racesCount = racesCount + 1 end
+
+    local nemValues = {
+        personalAvenged     = math.max(tonumber(nemStats.personalAvenged) or 0, tableAvenged),
+        guildAvenged        = tonumber(nemStats.guildAvenged) or 0,
+        sharedCount         = tonumber(nemStats.sharedCount) or 0,
+        questsCreated       = tonumber(nemStats.questsCreated) or 0,
+        questsCompleted     = tonumber(nemStats.questsCompleted) or 0,
+        paidQuestsAsCreator = tonumber(nemStats.paidQuestsAsCreator) or 0,
+        stealthAvenged      = math.max(tonumber(nemStats.stealthAvenged) or 0, tableStealth),
+        gnomeNemesisAvenged = math.max(tonumber(nemStats.gnomeNemesisAvenged) or 0, tableGnome),
+        radarNemesisKills   = tonumber(nemStats.radarNemesisKills) or 0,
+        racesCount          = racesCount,
+        fastRevenge         = nemStats.fastRevenge and 1 or 0,
+        patientRevenge      = nemStats.patientRevenge and 1 or 0,
+        highDebtAvenged     = (nemStats.highDebtAvenged or tableHighDebt) and 1 or 0,
+        positiveScore       = (nemStats.positiveScore or tablePosScore) and 1 or 0,
+        highRiskQuest       = nemStats.highRiskQuest and 1 or 0,
+        teamworkAvenged     = nemStats.teamworkAvenged and 1 or 0,
+    }
+
     local results = {}
     for _, def in ipairs(MEDAL_DEFS) do
         local completed = false
@@ -401,6 +519,10 @@ function Medals:GetPlayerMedals()
             progress = bgMatches
             maxReq = def.reqBG
             completed = (bgMatches >= def.reqBG)
+        elseif def.nemStat then
+            progress = nemValues[def.nemStat] or 0
+            maxReq = def.nemReq or 1
+            completed = (progress >= maxReq)
         end
 
         table.insert(results, {
@@ -462,4 +584,97 @@ function Medals:CheckNewAchievements()
             end
         end
     end
+end
+
+local function CommitNemesisStats(self, charDB)
+    _G["ODDCharacterDB"] = charDB
+    self:CheckNewAchievements()
+    if ODD.UI then
+        if ODD.UI.MedalsTab and ODD.UI.MedalsTab.Refresh then ODD.UI.MedalsTab:Refresh() end
+        if ODD.UI.HQTab and ODD.UI.HQTab.Refresh then ODD.UI.HQTab:Refresh() end
+    end
+end
+
+function Medals:RecordNemesisShare(guid)
+    if not guid or guid == "" then return end
+    local st, charDB = EnsureNemesisStats()
+    if not st or st.sharedGuids[guid] then return end
+    st.sharedGuids[guid] = true
+    st.sharedCount = (tonumber(st.sharedCount) or 0) + 1
+    CommitNemesisStats(self, charDB)
+end
+
+function Medals:RecordNemesisTeamwork()
+    local st, charDB = EnsureNemesisStats()
+    if not st or st.teamworkAvenged then return end
+    st.teamworkAvenged = true
+    CommitNemesisStats(self, charDB)
+end
+
+function Medals:RecordNemesisAvenged(ev)
+    if type(ev) ~= "table" then return end
+    local st, charDB = EnsureNemesisStats()
+    if not st then return end
+
+    if ev.personalJustAvenged then
+        st.personalAvenged = (tonumber(st.personalAvenged) or 0) + 1
+        if (tonumber(ev.personalDeathsTo) or 1) >= 3 then
+            st.highDebtAvenged = true
+        end
+        if ev.lastDeathAt and ev.now then
+            local elapsed = ev.now - ev.lastDeathAt
+            if elapsed >= 0 and elapsed <= 1800 then
+                st.fastRevenge = true
+            elseif elapsed >= 86400 then
+                st.patientRevenge = true
+            end
+        end
+    end
+
+    if ev.isPersonal and (tonumber(ev.personalKillsOn) or 0) >= ((tonumber(ev.personalDeathsTo) or 1) + 2) then
+        st.positiveScore = true
+    end
+
+    if ev.isGuildOtherAvenged then
+        st.guildAvenged = (tonumber(st.guildAvenged) or 0) + 1
+    end
+
+    local cls = type(ev.class) == "string" and ev.class:upper() or ""
+    if cls == "ROGUE" or cls == "DRUID" then
+        st.stealthAvenged = (tonumber(st.stealthAvenged) or 0) + 1
+    end
+
+    local normRace = NormalizeAllianceRace(ev.race)
+    if normRace then
+        st.racesAvenged[normRace] = true
+    end
+    if ev.isGnome or normRace == "GNOME" then
+        st.gnomeNemesisAvenged = (tonumber(st.gnomeNemesisAvenged) or 0) + 1
+    end
+
+    if ev.radarAlertAt and ev.now and (ev.now - ev.radarAlertAt) >= 0 and (ev.now - ev.radarAlertAt) <= 60 then
+        st.radarNemesisKills = (tonumber(st.radarNemesisKills) or 0) + 1
+    end
+
+    CommitNemesisStats(self, charDB)
+end
+
+function Medals:RecordNemesisQuest(action, quest)
+    local st, charDB = EnsureNemesisStats()
+    if not st then return end
+
+    if action == "created" then
+        st.questsCreated = (tonumber(st.questsCreated) or 0) + 1
+    elseif action == "completed" then
+        st.questsCompleted = (tonumber(st.questsCompleted) or 0) + 1
+        if quest and (tonumber(quest.targetKills) or 1) >= 3 then
+            st.highRiskQuest = true
+        end
+    elseif action == "paid_as_creator" then
+        st.paidQuestsAsCreator = (tonumber(st.paidQuestsAsCreator) or 0) + 1
+    else
+        return
+    end
+
+    CommitNemesisStats(self, charDB)
 end

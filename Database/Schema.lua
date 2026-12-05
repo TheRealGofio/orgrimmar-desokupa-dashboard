@@ -59,7 +59,26 @@ Schema.DefaultCharacterDB = {
         },
         pvp = {
             matches = {},
-            nemesis = {}, -- [enemyGUID] = { name, class, race, deathsTo = number, killsOn = number, lastEncounter = timestamp, zone = string, status = "WANTED"|"AVENGED", note = string, sharedAt = timestamp }
+            nemesis = {}, -- [enemyGUID] = { name, class, race, deathsTo = number, killsOn = number, lastEncounter = timestamp, lastDeathAt = timestamp, zone = string, status = "WANTED"|"AVENGED", note = string, sharedAt = timestamp }
+            nemesisStats = {
+                personalAvenged = 0,
+                guildAvenged = 0,
+                sharedCount = 0,
+                sharedGuids = {},
+                questsCreated = 0,
+                questsCompleted = 0,
+                paidQuestsAsCreator = 0,
+                stealthAvenged = 0,
+                gnomeNemesisAvenged = 0,
+                radarNemesisKills = 0,
+                fastRevenge = false,
+                patientRevenge = false,
+                highDebtAvenged = false,
+                positiveScore = false,
+                highRiskQuest = false,
+                teamworkAvenged = false,
+                racesAvenged = {},
+            },
         }
     }
 }

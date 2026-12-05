@@ -232,6 +232,10 @@ function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText, opts)
         ODD.Network.Sync:BroadcastGuildQuest(quest, false)
     end
 
+    if not opts.localOnly and not opts.isTest and ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.RecordNemesisQuest then
+        ODD.Achievements.Medals:RecordNemesisQuest("created", quest)
+    end
+
     return quest
 end
 
@@ -291,6 +295,9 @@ function NemesisQuests:OnNemesisKilled(victimGuid, victimName, killerName)
                         q.completedBy = who
                         q.completedAt = now
                         NotifyQuestCompleted(q, who)
+                        if not q.isTest and ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.RecordNemesisQuest then
+                            ODD.Achievements.Medals:RecordNemesisQuest("completed", q)
+                        end
                     else
                         local cCol = CLASS_COLORS[q.enemyClass] or "FFFF4444"
                         local link = BuildQuestChatLink(q.id, "Ver Misión")
@@ -341,6 +348,12 @@ function NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
             authorized = (not existing) or CanActorCancelGlobally(senderName, existing)
         end
         if not authorized then return end
+
+        if entry.status == "PAID_CLOSED" and existing and not existing.isTest and IsLocalCreator(existing) and not IsSamePerson(senderName, existing.createdBy) then
+            if ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.RecordNemesisQuest then
+                ODD.Achievements.Medals:RecordNemesisQuest("paid_as_creator", existing)
+            end
+        end
 
         local targetName = (existing and existing.enemyName) or ODD.API.Forever:SanitizeText(entry.enemyName) or "Némesis"
         globalDB.guildQuests[entry.id] = nil

@@ -254,6 +254,10 @@ local function GetAlertButton()
     return alertButton
 end
 
+function Radar:GetRecentAlertTime(guid)
+    return guid and recentAlerts[guid] or nil
+end
+
 -- Dispara la alerta sonora y visual al detectar un gnomo enemigo o un Némesis
 function Radar:TriggerAlert(guid, name, classFile, level, unitToken, isGnome, testOptions)
     if not ODD.Database or not ODD.Database:GetSetting("enableGnomeRadar") then

@@ -20,9 +20,38 @@ local liveSeenGnomes = {} -- [guid] = "gnome" | "other" para verificación insta
 
 -- Alias de mascotas del jugador para atribuir kills de mascotas (cazador, brujo, etc.)
 local petAliases = {}
+local petEngagedTargets = {}    -- [guid] = timestamp cuando la pet tuvo como objetivo a esta unidad
+local playerEngagedTargets = {} -- [guid] = timestamp cuando el jugador tuvo como objetivo hostil a esta unidad
+local otherKillerCooldown = {}  -- [guid] = timestamp cuando PARTY_KILL confirmó otro atacante distinto
 
 -- Caché de combate a corto plazo para capturar estados previos (comiendo / montura)
 local combatAuraCache = {}
+
+local function SafeBool(fn, ...)
+    if type(fn) ~= "function" then return false end
+    local ok, res = pcall(fn, ...)
+    if ok and res ~= nil and not ODD.API.Forever:IsSecret(res) then
+        return res == true
+    end
+    return false
+end
+
+local function FindUnitTokenByGUID(safeG)
+    if not safeG then return nil end
+    local fixed = { "target", "pettarget", "focus", "mouseover" }
+    for _, tok in ipairs(fixed) do
+        if UnitExists(tok) and ODD.API.Forever:SanitizeGUID(UnitGUID(tok)) == safeG then
+            return tok
+        end
+    end
+    for i = 1, 40 do
+        local np = "nameplate" .. i
+        if UnitExists(np) and ODD.API.Forever:SanitizeGUID(UnitGUID(np)) == safeG then
+            return np
+        end
+    end
+    return nil
+end
 
 -- Contador de bajas en la sesión actual
 Tracker.sessionKills = 0
@@ -84,12 +113,22 @@ local function ExtractUnitLevel(token)
     return "??"
 end
 
--- Actualiza la caché de mascota activa del jugador
+-- Actualiza la caché de mascota activa del jugador y sus invocaciones/guardianes visibles
 local function UpdatePetIdentity()
-    if not UnitExists("pet") then return end
-    local pGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("pet"))
-    if pGUID then
-        petAliases[pGUID] = true
+    if UnitExists("pet") then
+        local pGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("pet"))
+        if pGUID then
+            petAliases[pGUID] = true
+        end
+    end
+    if type(UnitIsOwnerOrControllerOfUnit) == "function" then
+        for i = 1, 40 do
+            local np = "nameplate" .. i
+            if UnitExists(np) and SafeBool(UnitIsOwnerOrControllerOfUnit, "player", np) then
+                local g = ODD.API.Forever:SanitizeGUID(UnitGUID(np))
+                if g then petAliases[g] = true end
+            end
+        end
     end
 end
 
@@ -196,8 +235,8 @@ end
 function Tracker:GetTargetInfo(unitToken, unitGUID)
     local token = unitToken
     local safeG = ODD.API.Forever:SanitizeGUID(unitGUID)
-    if not token and safeG and UnitGUID("target") == safeG then
-        token = "target"
+    if not token and safeG then
+        token = FindUnitTokenByGUID(safeG)
     end
 
     -- 1. Intento por token activo ("target", "mouseover", "focus", "pettarget")
@@ -305,7 +344,7 @@ function Tracker:GetTargetInfo(unitToken, unitGUID)
     return false, "UNVERIFIED", nil, nil, nil
 end
 
--- Comprueba si el atacante es el jugador local o una mascota/tótem propia
+-- Comprueba si el atacante es el jugador local o una mascota/tótem/guardián propio
 function Tracker:IsPlayerOrPet(attackerGUID)
     local playerGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("player"))
     local safeAttacker = ODD.API.Forever:SanitizeGUID(attackerGUID)
@@ -316,8 +355,8 @@ function Tracker:IsPlayerOrPet(attackerGUID)
         return true
     end
 
-    -- Comprobación por mascota activa o historial de mascotas
-    local petGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("pet"))
+    -- Comprobación por mascota activa o historial de mascotas/guardianes
+    local petGUID = UnitExists("pet") and ODD.API.Forever:SanitizeGUID(UnitGUID("pet")) or nil
     if petGUID then
         petAliases[petGUID] = true
     end
@@ -326,23 +365,37 @@ function Tracker:IsPlayerOrPet(attackerGUID)
         return true
     end
 
-    -- Comprobación por token nativo (UnitTokenFromGUID)
+    -- Comprobación por token nativo (UnitTokenFromGUID admite incluso GUIDs restringidos si resuelve token propio)
     if type(UnitTokenFromGUID) == "function" and attackerGUID then
         local ok, token = pcall(UnitTokenFromGUID, attackerGUID)
         if ok and token then
             token = ODD.API.Forever:SanitizeText(token)
-            if token == "player" or token == "pet" then
-                if token == "pet" and safeAttacker then
-                    petAliases[safeAttacker] = true
+            if token then
+                if token == "player" or token == "pet"
+                   or SafeBool(UnitIsUnit, token, "player")
+                   or SafeBool(UnitIsUnit, token, "pet")
+                   or SafeBool(UnitIsOwnerOrControllerOfUnit, "player", token) then
+                    if token ~= "player" and not SafeBool(UnitIsUnit, token, "player") and safeAttacker then
+                        petAliases[safeAttacker] = true
+                    end
+                    return true
                 end
-                return true
             end
-            if type(UnitIsUnit) == "function" then
-                local okSameP, isP = pcall(UnitIsUnit, token, "player")
-                if okSameP and isP == true then return true end
-                local okSamePet, isPet = pcall(UnitIsUnit, token, "pet")
-                if okSamePet and isPet == true then
-                    if safeAttacker then petAliases[safeAttacker] = true end
+        end
+    end
+
+    -- Escaneo auxiliar en placas y mascotas de grupo si UnitTokenFromGUID no resolvió
+    if safeAttacker then
+        local unitMatch = FindUnitTokenByGUID(safeAttacker)
+        if unitMatch and (SafeBool(UnitIsUnit, unitMatch, "pet") or SafeBool(UnitIsOwnerOrControllerOfUnit, "player", unitMatch)) then
+            petAliases[safeAttacker] = true
+            return true
+        end
+        for i = 1, 4 do
+            local pp = "partypet" .. i
+            if UnitExists(pp) and ODD.API.Forever:SanitizeGUID(UnitGUID(pp)) == safeAttacker then
+                if SafeBool(UnitIsUnit, pp, "pet") or SafeBool(UnitIsOwnerOrControllerOfUnit, "player", pp) then
+                    petAliases[safeAttacker] = true
                     return true
                 end
             end
@@ -353,27 +406,45 @@ function Tracker:IsPlayerOrPet(attackerGUID)
 end
 
 -- Procesa un killing blow con verificación estricta de autoría y raza
-function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill)
+function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill, preferredToken)
     local playerGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("player"))
     local safeVictim = ODD.API.Forever:SanitizeGUID(targetGUID)
     local safeAttacker = ODD.API.Forever:SanitizeGUID(attackerGUID)
 
     if not safeVictim then return end
 
-    -- 1. Regla de Autoría (Golpe de gracia estricto, modelo GRS):
+    local now = time()
+
+    -- Si un evento directo previo confirmó otro asesino distinto, no atribuir por UNIT_HEALTH
+    if isDirectKill and otherKillerCooldown[safeVictim] and (now - otherKillerCooldown[safeVictim]) < 5 then
+        return
+    end
+
+    -- 1. Regla de Autoría (Golpe de gracia estricto + soporte completo de mascota/guardián):
     local isAuthorized = false
     local inGroup = IsInGroup and IsInGroup()
 
-    if safeAttacker then
-        isAuthorized = self:IsPlayerOrPet(safeAttacker)
+    if attackerGUID then
+        isAuthorized = self:IsPlayerOrPet(attackerGUID)
+    end
+
+    -- Si PARTY_KILL entregó un GUID legible que NO es nuestro ni de nuestra mascota, marcarlo como otro asesino
+    if not isDirectKill and safeAttacker and not isAuthorized then
+        otherKillerCooldown[safeVictim] = now
+        return
     end
 
     if inGroup then
-        -- En grupo / raid: Si safeAttacker coincide con el jugador o su mascota, está autorizado.
-        -- Si safeAttacker vino vacío o no resuelto por el cliente pero es un kill directo sobre nuestro target (isDirectKill),
-        -- permitimos la autoría para evitar pérdida de bajas por tótems/DoTs o bugs de evento.
+        -- En grupo / raid: Si attackerGUID coincide con el jugador o su mascota, está autorizado.
+        -- Si attackerGUID vino secreto (nil) pero la baja viene de tracking directo o estaba activamente atacado por nuestra pet/target,
+        -- permitimos la autoría para evitar pérdida de bajas por secretos del cliente o mascotas.
         if not isAuthorized then
-            if isDirectKill and safeAttacker == playerGUID then
+            local petRecentlyEngaged = petEngagedTargets[safeVictim] and (now - petEngagedTargets[safeVictim]) <= 15
+            local targetMatches = (ODD.API.Forever:SanitizeGUID(UnitGUID("target")) == safeVictim)
+                or (ODD.API.Forever:SanitizeGUID(UnitGUID("pettarget")) == safeVictim)
+            if isDirectKill and (safeAttacker == playerGUID or petRecentlyEngaged or targetMatches) then
+                isAuthorized = true
+            elseif not isDirectKill and not safeAttacker and (petRecentlyEngaged or targetMatches) then
                 isAuthorized = true
             else
                 return
@@ -381,14 +452,20 @@ function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill)
         end
     else
         -- En solitario (sin grupo):
-        -- Si safeAttacker no se pudo resolver, o el evento viene de UNIT_HEALTH (isDirectKill),
-        -- o la víctima es nuestro objetivo actual, se acepta autoría de jugador solitario.
+        -- PARTY_KILL solo dispara para el jugador/su mascota; y si es UNIT_HEALTH, exige que player o pet lo estuviera enfrentando.
         if not isAuthorized then
-            local targetCurr = ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
-            if isDirectKill or targetCurr == safeVictim then
+            if not isDirectKill then
                 isAuthorized = true
             else
-                isAuthorized = true
+                local targetCurr = ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
+                local petTargetCurr = ODD.API.Forever:SanitizeGUID(UnitGUID("pettarget"))
+                local petRecentlyEngaged = petEngagedTargets[safeVictim] and (now - petEngagedTargets[safeVictim]) <= 20
+                local playerRecentlyEngaged = playerEngagedTargets[safeVictim] and (now - playerEngagedTargets[safeVictim]) <= 12
+                if targetCurr == safeVictim or petTargetCurr == safeVictim or petRecentlyEngaged or playerRecentlyEngaged then
+                    isAuthorized = true
+                else
+                    return
+                end
             end
         end
     end
@@ -403,13 +480,12 @@ function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill)
     end
 
     -- 3. Regla: Deduplicación por cooldown de víctima
-    local now = time()
     if recentKills[safeVictim] and (now - recentKills[safeVictim]) < KILL_COOLDOWN_WINDOW then
         return
     end
 
     -- 4. Regla: Verificación de raza (Gnomo) y lectura de metadata
-    local isGnome, raceInfo, victimName, victimClass, victimLevel = self:GetTargetInfo(nil, safeVictim)
+    local isGnome, raceInfo, victimName, victimClass, victimLevel = self:GetTargetInfo(preferredToken, safeVictim)
     if not isGnome then
         return
     end
@@ -645,16 +721,17 @@ function Tracker:InspectUnit(token)
         liveSeenGnomes[guid] = "other"
     end
 
-    -- Asegurar que es de la facción enemiga (Alianza) y no está muerto para el radar
-    local isEnemy = false
-    if type(UnitIsEnemy) == "function" then
-        local okEn, en = pcall(UnitIsEnemy, "player", token)
-        if okEn and en == true then isEnemy = true end
-    end
-    local isDead = false
-    if type(UnitIsDead) == "function" then
-        local okDead, d = pcall(UnitIsDead, token)
-        if okDead and d == true then isDead = true end
+    local isEnemy = SafeBool(UnitIsEnemy, "player", token)
+    local isDead = SafeBool(UnitIsDead, token) or SafeBool(UnitIsDeadOrGhost, token)
+
+    if isEnemy and not isDead then
+        local now = time()
+        if token == "pettarget" or SafeBool(UnitIsUnit, token, "pettarget") then
+            petEngagedTargets[guid] = now
+        end
+        if (token == "target" or SafeBool(UnitIsUnit, token, "target")) and (SafeBool(UnitAffectingCombat, "player") or SafeBool(UnitAffectingCombat, token)) then
+            playerEngagedTargets[guid] = now
+        end
     end
 
     -- En WoW Forever, los personajes pueden tener nombre y apellido.
@@ -742,7 +819,14 @@ function Tracker:Initialize()
     ODD.Events:Register("UNIT_PET", function(event, unit)
         if unit == "player" then
             UpdatePetIdentity()
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0.25, UpdatePetIdentity)
+            end
         end
+    end)
+    ODD.Events:Register("PLAYER_REGEN_DISABLED", function()
+        UpdatePetIdentity()
+        Tracker:ScanVisible()
     end)
     ODD.Events:Register("UNIT_TARGET", function(event, unit)
         if unit == "player" or unit == "pet" or unit == "target" then
@@ -753,27 +837,35 @@ function Tracker:Initialize()
     -- En WoW Camelot/Forever, PARTY_KILL entrega (event, attackerGUID, targetGUID)
     ODD.Events:Register("PARTY_KILL", function(event, attackerGUID, targetGUID)
         Tracker:ScanVisible()
-        local safeA = ODD.API.Forever:SanitizeGUID(attackerGUID)
-        local safeT = ODD.API.Forever:SanitizeGUID(targetGUID) or ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
-        Tracker:OnKillEvent(safeA, safeT, false)
+        local safeT = ODD.API.Forever:SanitizeGUID(targetGUID)
+        if not safeT then
+            local tG = ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
+            local ptG = ODD.API.Forever:SanitizeGUID(UnitGUID("pettarget"))
+            if ptG and SafeBool(UnitIsEnemy, "player", "pettarget") and (SafeBool(UnitIsDead, "pettarget") or SafeBool(UnitIsDeadOrGhost, "pettarget")) then
+                safeT = ptG
+            elseif tG and SafeBool(UnitIsEnemy, "player", "target") and (SafeBool(UnitIsDead, "target") or SafeBool(UnitIsDeadOrGhost, "target")) then
+                safeT = tG
+            else
+                safeT = tG or ptG
+            end
+        end
+        Tracker:OnKillEvent(attackerGUID, safeT, false, safeT and FindUnitTokenByGUID(safeT) or nil)
     end)
 
-    -- Observador en tiempo real por salud de objetivo (método GRS para bajas en solitario y tótems/DoTs)
+    -- Observador en tiempo real por salud de objetivo (cubre bajas en solitario, mascotas, placas, tótems y DoTs)
     ODD.Events:Register("UNIT_HEALTH", function(event, unit)
-        if unit ~= "target" and unit ~= "pettarget" then return end
-        if not UnitExists(unit) then return end
+        if not unit then return end
+        if unit ~= "target" and unit ~= "pettarget" and unit ~= "focus" and unit ~= "mouseover" and not unit:match("^nameplate%d+$") then
+            return
+        end
+        if not UnitExists(unit) or not SafeBool(UnitIsPlayer, unit) or not SafeBool(UnitIsEnemy, "player", unit) then
+            return
+        end
 
         local guid = ODD.API.Forever:SanitizeGUID(UnitGUID(unit))
         if not guid then return end
 
-        local isDead = false
-        if type(UnitIsDead) == "function" then
-            local okDead, deadVal = pcall(UnitIsDead, unit)
-            if okDead and deadVal ~= nil and not ODD.API.Forever:IsSecret(deadVal) then
-                isDead = (deadVal == true)
-            end
-        end
-
+        local isDead = SafeBool(UnitIsDead, unit) or SafeBool(UnitIsDeadOrGhost, unit)
         local hpZero = false
         local okHp, rawHp = pcall(UnitHealth, unit)
         if okHp and rawHp ~= nil and not ODD.API.Forever:IsSecret(rawHp) then
@@ -783,21 +875,29 @@ function Tracker:Initialize()
             end
         end
 
-        if isDead or hpZero then
-            -- Si estamos en grupo, verificar si el objetivo murió mientras estaba en combate contra nosotros
-            local isAuthorizedGroup = false
-            if IsInGroup and IsInGroup() then
-                -- Si el objetivo muerto era nuestro target directo, o atacaba a nuestra mascota/tótem
-                if UnitIsUnit(unit, "target") or UnitIsUnit(unit, "pettarget") then
-                    isAuthorizedGroup = true
-                end
+        local now = time()
+        if not isDead and not hpZero then
+            if SafeBool(UnitIsUnit, unit, "pettarget") then
+                petEngagedTargets[guid] = now
             end
-            if not (IsInGroup and IsInGroup()) or isAuthorizedGroup then
-                Tracker:OnKillEvent(UnitGUID("player"), guid, true)
-                if UnitIsPlayer(unit) and UnitIsEnemy("player", unit) and ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.CheckNemesisAvenged then
-                    local enemyName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName(unit)) or UnitName(unit)
-                    ODD.PvP.Tracker:CheckNemesisAvenged(guid, enemyName)
-                end
+            if SafeBool(UnitIsUnit, unit, "target") and SafeBool(UnitAffectingCombat, "player") then
+                playerEngagedTargets[guid] = now
+            end
+            return
+        end
+
+        local isTargetMatch = SafeBool(UnitIsUnit, unit, "target") or SafeBool(UnitIsUnit, unit, "pettarget")
+        local wasPetEngaged = petEngagedTargets[guid] and (now - petEngagedTargets[guid]) <= 20
+        local wasPlayerEngaged = playerEngagedTargets[guid] and (now - playerEngagedTargets[guid]) <= 12
+
+        if isTargetMatch or wasPetEngaged or (not (IsInGroup and IsInGroup()) and wasPlayerEngaged) then
+            if otherKillerCooldown[guid] and (now - otherKillerCooldown[guid]) < 5 then
+                return
+            end
+            Tracker:OnKillEvent(UnitGUID("player"), guid, true, unit)
+            if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.CheckNemesisAvenged then
+                local enemyName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName(unit)) or UnitName(unit)
+                ODD.PvP.Tracker:CheckNemesisAvenged(guid, enemyName)
             end
         end
     end)

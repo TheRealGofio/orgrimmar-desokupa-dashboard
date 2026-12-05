@@ -4,6 +4,30 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.2.1] - 2026-12-05
+
+### Español
+
+#### Correcciones de Combate y Mascotas
+- **Bajas atribuidas correctamente a Cazadores y mascotas:** El Gnomómetro y el rastreador Némesis ahora contabilizan las bajas realizadas por tu mascota, bestias invocadas o guardianes tanto en solitario como en grupo, incluso si no tenías al enemigo seleccionado en tu objetivo principal en el momento del golpe final.
+- **Protección frente a bajas compartidas en grupo:** Se mantiene la atribución precisa para evitar contar bajas asestadas directamente por otro compañero de grupo.
+
+#### Nuevos Logros del Sistema Némesis
+- **23 nuevos logros de Némesis y Misiones de Caza:** Añadidos retos de venganza personal (`Deuda Saldada`, `Lista Limpia`, `Sin Cuentas Pendientes`, `Cobrando Intereses`, `No Fue Suerte`, `Sin Tiempo para Enfriarse`, `Memoria de Elefante`), cooperación con la hermandad (`El Chivato Oficial`, `Red de Vigilancia`, `Justiciero de la Horda`, `Patrulla de Venganza`, `Brazo Armado de Orgrimmar`, `Trabajo en Equipo`), raza/clase/Radar (`¿Gnomo y Encima Némesis?`, `Cazador de Sombras`, `Ojo del Radar`, `Enemigo Público de Azeroth`) y contratos de caza (`Se Busca`, `Patrocinador de Cacerías`, `Cazarrecompensas`, `Sicario de Orgrimmar`, `Contrato de Alto Riesgo`, `Palabra de Orco`).
+- **Iconos artesanales en progreso:** Añadidas las primeras 12 ilustraciones propias estilo Warcraft para los nuevos logros de Némesis (el resto irá incorporándose progresivamente).
+
+### English
+
+#### Combat & Pet Tracking Fixes
+- **Proper kill credit for Hunters & pets:** Both Gnomometer and Nemesis tracking now accurately credit kills landed by your pet, summoned beasts, or guardians in both solo and group play—even when the enemy wasn't your active primary target on the killing blow.
+- **Accurate party kill attribution:** Preserves teammate kill ownership so killing blows confirmed for other party members are not double-credited.
+
+#### New Nemesis Achievements
+- **23 new Nemesis & Bounty Hunt achievements:** Added milestones for personal revenge, guild cooperation & shared targets, Radar reaction time, Alliance races, stealth Nemesis hunting, and bounty contracts (`Se Busca`, `Cazarrecompensas`, `Contrato de Alto Riesgo`, `Palabra de Orco`, and more).
+- **Custom hand-painted icons:** Added the first 12 custom Warcraft-style achievement illustrations for the new Nemesis medals (with the remaining icons following in upcoming updates).
+
+---
+
 ## [1.2.0] - 2026-12-04
 
 ### Español

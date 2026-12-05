@@ -72,6 +72,14 @@ local function NormalizeMatchName(name)
     return name:gsub("%-.*$", ""):match("^%s*(.-)%s*$"):lower()
 end
 
+local function IsSamePerson(nameA, nameB)
+    if not nameA or not nameB then return false end
+    if ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer then
+        return ODD.API.Forever:IsSamePlayer(nameA, nameB)
+    end
+    return NormalizeMatchName(nameA) == NormalizeMatchName(nameB)
+end
+
 -- Consulta las estadísticas oficiales de PvP del jugador local
 function PvP:GetLocalStats()
     local todayHK, todayHonor = 0, 0
@@ -344,6 +352,7 @@ function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
         record.race = (enemyRace ~= "Alianza") and enemyRace or record.race
         record.deathsTo = (record.deathsTo or 0) + 1
         record.lastEncounter = now
+        record.lastDeathAt = now
         record.zone = zone
         record.status = "WANTED"
         _G["ODDCharacterDB"] = charDB
@@ -409,6 +418,7 @@ function PvP:AddOrUpdatePersonalNemesis(info)
         end
         if info.incrementDeath then
             existing.deathsTo = (existing.deathsTo or 0) + 1
+            existing.lastDeathAt = now
             existing.status = "WANTED"
         end
     else
@@ -422,6 +432,7 @@ function PvP:AddOrUpdatePersonalNemesis(info)
             killsOn = 0,
             firstEncounter = now,
             lastEncounter = now,
+            lastDeathAt = (cached and cached.timestamp) or now,
             zone = zone,
             status = "WANTED",
             note = cleanNote,
@@ -502,6 +513,10 @@ function PvP:ShareNemesisToGuild(guid, noteOverride, fallbackInfo)
         ODD:Log("|cFF00FFCC[NÉMESIS]|r Guardado en la lista compartida local (no estás en hermandad para emitirlo).")
     end
 
+    if ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.RecordNemesisShare then
+        ODD.Achievements.Medals:RecordNemesisShare(guid)
+    end
+
     return entry
 end
 
@@ -556,6 +571,21 @@ function PvP:IngestGuildNemesis(entry, senderName, isSync)
     _G["ODDDB"] = globalDB
     RefreshPvPUI()
 
+    if status == "AVENGED" and ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.RecordNemesisTeamwork then
+        local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
+        local avenger = entry.avengedBy or senderName
+        if avenger and not IsSamePerson(myName, avenger) then
+            local charDB = ODD.Database and ODD.Database:GetChar()
+            local pvpObs = charDB and charDB.observations and charDB.observations.pvp
+            local hasPersonal = (pvpObs and pvpObs.nemesis and pvpObs.nemesis[entry.guid]) ~= nil
+            local hasShared = (pvpObs and pvpObs.nemesisStats and pvpObs.nemesisStats.sharedGuids and pvpObs.nemesisStats.sharedGuids[entry.guid]) == true
+            local reportedByMe = IsSamePerson(myName, entry.reportedBy) or (existing and IsSamePerson(myName, existing.reportedBy))
+            if hasPersonal or hasShared or reportedByMe then
+                ODD.Achievements.Medals:RecordNemesisTeamwork()
+            end
+        end
+    end
+
     if not isSync and not ODD.Database:GetSetting("muteGuildAnnouncements") then
         local cColor = CLASS_COLORS[enemyClass] or "FFFF4444"
         local enemyColored = string.format("|c%s%s|r", cColor, enemyName)
@@ -589,17 +619,35 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
     local pInfo = ODD.API.Forever:GetPlayerInfo()
     local myName = pInfo.name or UnitName("player") or "Compañero"
 
+    local isPersonal = false
+    local personalJustAvenged = false
+    local personalKillsOn = 0
+    local personalDeathsTo = 0
+    local lastDeathAt = nil
+    local nemClass = victimClass
+    local nemRace = victimRace
+
     -- 1. Comprobar Némesis personal
     local charDB = ODD.Database:GetChar()
     local nemTable = charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis
     if nemTable and nemTable[victimGUID] then
         local record = nemTable[victimGUID]
+        local wasWanted = (record.status ~= "AVENGED")
+        isPersonal = true
         record.killsOn = (record.killsOn or 0) + 1
         record.lastEncounter = now
         record.zone = zone
+        nemClass = nemClass or record.class
+        nemRace = nemRace or record.race
+        personalKillsOn = record.killsOn
+        personalDeathsTo = record.deathsTo or 1
+        lastDeathAt = record.lastDeathAt
 
         if record.killsOn >= (record.deathsTo or 1) then
             record.status = "AVENGED"
+            if wasWanted then
+                personalJustAvenged = true
+            end
             ODD:Log("|cFF00FF00[¡VENGANZA CUMPLIDA!]|r Has eliminado a tu némesis |cFFFFD100%s|r (Marcador: %d - %d).",
                 record.name or victimName or "Enemigo", record.killsOn, record.deathsTo or 1)
         else
@@ -620,9 +668,18 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
     end
 
     -- 3. Comprobar Némesis de Hermandad
+    local isGuildKill = false
+    local isGuildOtherAvenged = false
     if guildNem and guildNem[victimGUID] then
         local gRecord = guildNem[victimGUID]
+        isGuildKill = true
+        if not nemClass or nemClass == "UNKNOWN" then nemClass = gRecord.class end
+        if not nemRace or nemRace == "Alianza" then nemRace = gRecord.race end
+
         if not hasRemainingQuest and gRecord.status ~= "AVENGED" then
+            if gRecord.reportedBy and not IsSamePerson(myName, gRecord.reportedBy) then
+                isGuildOtherAvenged = true
+            end
             gRecord.killsOn = (gRecord.killsOn or 0) + 1
             gRecord.status = "AVENGED"
             gRecord.avengedBy = myName
@@ -649,6 +706,24 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
             _G["ODDDB"] = globalDB
             changed = true
         end
+    end
+
+    if (isPersonal or isGuildKill) and ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.RecordNemesisAvenged then
+        local _, resClass, resRace = ResolveKillerMetadata(victimGUID, resolvedName, nemClass, nemRace)
+        local radarAt = ODD.Gnomes and ODD.Gnomes.Radar and ODD.Gnomes.Radar.GetRecentAlertTime and ODD.Gnomes.Radar:GetRecentAlertTime(victimGUID)
+        ODD.Achievements.Medals:RecordNemesisAvenged({
+            guid = victimGUID,
+            now = now,
+            class = resClass,
+            race = resRace,
+            isPersonal = isPersonal,
+            personalJustAvenged = personalJustAvenged,
+            personalKillsOn = personalKillsOn,
+            personalDeathsTo = personalDeathsTo,
+            lastDeathAt = lastDeathAt,
+            isGuildOtherAvenged = isGuildOtherAvenged,
+            radarAlertAt = radarAt,
+        })
     end
 
     if changed then
