@@ -10,7 +10,7 @@ local hideTimer = nil
 function Toast:Show(title, subtitle, iconTexture, headerText)
     if not toastFrame then
         toastFrame = CreateFrame("Button", "ODD_AchievementToastFrame", UIParent)
-        toastFrame:SetSize(320, 64)
+        toastFrame:SetSize(348, 68)
         toastFrame:SetPoint("TOP", UIParent, "TOP", 0, -140)
         toastFrame:SetFrameStrata("DIALOG")
         toastFrame:SetMovable(true)
@@ -19,41 +19,62 @@ function Toast:Show(title, subtitle, iconTexture, headerText)
         toastFrame:SetScript("OnDragStart", toastFrame.StartMoving)
         toastFrame:SetScript("OnDragStop", toastFrame.StopMovingOrSizing)
 
-        -- Marco oscuro obsidiana redondeado (8px) con borde dorado
-        local border = CreateFrame("Frame", nil, toastFrame)
-        border:SetAllPoints(toastFrame)
-        ODD.UI.Components:ApplyRoundedSurface(border, 8, {
-            bgColor = { 0.082, 0.075, 0.098, 0.96 },
-            borderColor = { 0.86, 0.70, 0.22, 0.80 },
+        -- Marco oscuro obsidiana redondeado (8px) con borde dorado aplicado directamente al frame
+        ODD.UI.Components:ApplyRoundedSurface(toastFrame, 8, {
+            bgColor = { 0.082, 0.075, 0.098, 0.97 },
+            borderColor = { 0.88, 0.72, 0.24, 0.90 },
         })
-        toastFrame.bg = border
+        toastFrame.bg = toastFrame
 
-        -- Icono del logro
-        local icon = toastFrame:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(42, 42)
-        icon:SetPoint("LEFT", toastFrame, "LEFT", 12, 0)
+        -- Icono del logro en caja redondeada
+        local iconBox = CreateFrame("Frame", nil, toastFrame)
+        iconBox:SetSize(44, 44)
+        iconBox:SetPoint("LEFT", toastFrame, "LEFT", 12, 0)
+        ODD.UI.Components:ApplyRoundedSurface(iconBox, 6, {
+            corner = 6,
+            bgColor = { 0.05, 0.05, 0.07, 1.0 },
+            borderColor = { 0.78, 0.62, 0.20, 0.90 },
+        })
+
+        local icon = iconBox:CreateTexture(nil, "ARTWORK")
+        icon:SetPoint("TOPLEFT", iconBox, "TOPLEFT", 2, -2)
+        icon:SetPoint("BOTTOMRIGHT", iconBox, "BOTTOMRIGHT", -2, 2)
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         toastFrame.icon = icon
 
         -- Cabecera
         local header = toastFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        header:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -2)
+        header:SetPoint("TOPLEFT", iconBox, "TOPRIGHT", 10, 0)
+        header:SetPoint("RIGHT", toastFrame, "RIGHT", -28, 0)
+        header:SetJustifyH("LEFT")
         header:SetText("|cFFFFD100¡LOGRO DESOKUPADO!|r")
         toastFrame.header = header
 
         -- Título del logro
         local titleFs = toastFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         titleFs:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -2)
+        titleFs:SetPoint("RIGHT", toastFrame, "RIGHT", -16, 0)
+        titleFs:SetJustifyH("LEFT")
+        titleFs:SetWordWrap(false)
         toastFrame.titleFs = titleFs
 
         -- Subtítulo / Descripción
         local subFs = toastFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         subFs:SetPoint("TOPLEFT", titleFs, "BOTTOMLEFT", 0, -2)
+        subFs:SetPoint("RIGHT", toastFrame, "RIGHT", -12, 0)
+        subFs:SetJustifyH("LEFT")
+        subFs:SetWordWrap(true)
         toastFrame.subFs = subFs
 
-        -- Botón de cierre en la esquina superior derecha (X)
-        local closeBtn = CreateFrame("Button", nil, toastFrame, "UIPanelCloseButton")
-        closeBtn:SetSize(22, 22)
-        closeBtn:SetPoint("TOPRIGHT", toastFrame, "TOPRIGHT", -2, -2)
+        -- Botón de cierre minimalista (x)
+        local closeBtn = CreateFrame("Button", nil, toastFrame)
+        closeBtn:SetSize(18, 18)
+        closeBtn:SetPoint("TOPRIGHT", toastFrame, "TOPRIGHT", -6, -6)
+        local closeFs = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        closeFs:SetPoint("CENTER", closeBtn, "CENTER", 0, 0)
+        closeFs:SetText("|cFFA29EACx|r")
+        closeBtn:SetScript("OnEnter", function() closeFs:SetText("|cFFFF4D4Dx|r") end)
+        closeBtn:SetScript("OnLeave", function() closeFs:SetText("|cFFA29EACx|r") end)
         closeBtn:SetScript("OnClick", function()
             toastFrame:Hide()
         end)

@@ -4,6 +4,20 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.2.2] - 2026-12-05
+
+### Español
+
+#### Correcciones Visuales
+- **Corregido el aviso emergente de logros (Toast):** Solucionado el fallo por el cual el fondo oscuro tapaba el icono y los textos de notificación de logro desbloqueado, añadiendo además marco redondeado para el icono, ajuste de salto de línea en la descripción y botón de cierre acorde al diseño.
+
+### English
+
+#### Visual Fixes
+- **Fixed Achievement Toast popup visibility:** Fixed a layering issue where the dark background frame covered the achievement icon and notification text, adding a rounded icon frame, clean description wrapping, and matching minimalist close button.
+
+---
+
 ## [1.2.1] - 2026-12-05
 
 ### Español
