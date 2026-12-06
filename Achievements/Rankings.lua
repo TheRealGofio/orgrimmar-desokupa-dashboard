@@ -107,3 +107,99 @@ function Rankings:GetGnomeLeaderboard(sortBy)
 
     return list
 end
+
+local cachedTopAt = 0
+local cachedR1Kills = nil
+local cachedR1Points = nil
+
+function Rankings:InvalidateTopCache()
+    cachedTopAt = 0
+end
+
+-- Resuelve el título honorífico y métricas públicas de un jugador (propio o perfil P2P sincronizado)
+function Rankings:GetPlayerHonoraryInfo(playerName)
+    if not playerName or playerName == "" or not ODD.Database then return nil end
+
+    local charDB = ODD.Database:GetChar()
+    local globalDB = ODD.Database:GetGlobal()
+    local profiles = (globalDB and globalDB.profiles) or {}
+
+    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or ""
+    local myShort = UnitName("player") or myName
+    local isSameFn = ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer
+    local cleanInput = Ambiguate(playerName, "none")
+    local lowerInput = cleanInput:lower()
+
+    local isSelf = false
+    if isSameFn and (isSameFn(ODD.API.Forever, playerName, myName) or isSameFn(ODD.API.Forever, playerName, myShort)) then
+        isSelf = true
+    elseif lowerInput ~= "" and (lowerInput == Ambiguate(myName, "none"):lower() or lowerInput == myShort:lower()) then
+        isSelf = true
+    end
+
+    local kills, points, nemAvenged, nemQuests = 0, 0, 0, 0
+    if isSelf then
+        if charDB and charDB.observations and charDB.observations.gnomes then
+            kills = charDB.observations.gnomes.kills or 0
+        end
+        if charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesisStats then
+            local nst = charDB.observations.pvp.nemesisStats
+            nemAvenged = (nst.personalAvenged or 0) + (nst.guildAvenged or 0)
+            nemQuests = nst.questsCompleted or 0
+        end
+        if ODD.Achievements and ODD.Achievements.Medals then
+            points = ODD.Achievements.Medals:GetPlayerAchievementPoints()
+        end
+    else
+        local prof = profiles[playerName] or profiles[cleanInput]
+        if not prof then
+            for pName, pData in pairs(profiles) do
+                if isSameFn and isSameFn(ODD.API.Forever, pName, playerName) then
+                    prof = pData
+                    break
+                end
+                local pClean = Ambiguate(pName, "none"):lower()
+                if pClean == lowerInput then
+                    prof = pData
+                    break
+                end
+            end
+        end
+        if not prof then
+            return nil
+        end
+        kills = prof.gnomeKills or 0
+        points = prof.achievementPoints or 0
+        nemAvenged = prof.nemesisAvenged or 0
+        nemQuests = prof.nemesisQuests or 0
+    end
+
+    local now = time()
+    if (now - cachedTopAt) >= 2 then
+        cachedR1Kills = nil
+        cachedR1Points = nil
+        local kBoard = self:GetGnomeLeaderboard("kills")
+        if kBoard and kBoard[1] and (kBoard[1].kills or 0) > 0 then
+            cachedR1Kills = Ambiguate(kBoard[1].name or "", "none"):lower()
+        end
+        local pBoard = self:GetGnomeLeaderboard("points")
+        if pBoard and pBoard[1] and (pBoard[1].points or 0) > 0 then
+            cachedR1Points = Ambiguate(pBoard[1].name or "", "none"):lower()
+        end
+        cachedTopAt = now
+    end
+
+    local isR1K = (cachedR1Kills ~= nil and lowerInput == cachedR1Kills)
+    local isR1P = (cachedR1Points ~= nil and lowerInput == cachedR1Points)
+    local title, colorHex = self:GetHonoraryTitle(kills, points, isR1K, isR1P)
+
+    return {
+        title = title,
+        colorHex = colorHex,
+        kills = kills,
+        points = points,
+        nemAvenged = nemAvenged,
+        nemQuests = nemQuests,
+        isSelf = isSelf,
+    }
+end

@@ -8,22 +8,22 @@ ODD.Achievements.Medals = Medals
 -- Definición extensa de medallas y títulos sobre gnomos
 local MEDAL_DEFS = {
     -- 1. Bajas Totales
-    { id = "gnome_1", name = "Primer Desalojo", desc = "Abate a tu primer gnomo en mundo abierto.", icon = "Interface\\Icons\\Spell_Nature_Polymorph", req = 1, points = 5 },
-    { id = "gnome_5", name = "Control de Plagas", desc = "Abate a 5 gnomos en mundo abierto.", icon = "Interface\\Icons\\Ability_Creature_Poison_01", req = 5, points = 5 },
-    { id = "gnome_10", name = "Cazagnomos", desc = "Abate a 10 gnomos en mundo abierto.", icon = "Interface\\Icons\\Ability_Warrior_DecisiveStrike", req = 10, points = 10 },
-    { id = "gnome_25", name = "Fumigador Oficial", desc = "Abate a 25 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_Drink_05", req = 25, points = 15 },
-    { id = "gnome_50", name = "Azote de Gnomeregan", desc = "Abate a 50 gnomos en mundo abierto.", icon = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker", req = 50, points = 20 },
+    { id = "gnome_1", name = "Primer Desalojo", desc = "Abate a tu primer gnomo en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_1.tga", req = 1, points = 5 },
+    { id = "gnome_5", name = "Control de Plagas", desc = "Abate a 5 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_5.tga", req = 5, points = 5 },
+    { id = "gnome_10", name = "Cazagnomos", desc = "Abate a 10 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_10.tga", req = 10, points = 10 },
+    { id = "gnome_25", name = "Fumigador Oficial", desc = "Abate a 25 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_25.tga", req = 25, points = 15 },
+    { id = "gnome_50", name = "Azote de Gnomeregan", desc = "Abate a 50 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_50.tga", req = 50, points = 20 },
     { id = "gnome_75", name = "Rompeengranajes", desc = "Abate a 75 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_Misc_Gear_01", req = 75, points = 20 },
-    { id = "gnome_100", name = "Terror de la Alianza", desc = "Abate a 100 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_BannerPVP_02", req = 100, points = 25 },
-    { id = "gnome_250", name = "Exterminador Jefe", desc = "Abate a 250 gnomos en mundo abierto.", icon = "Interface\\Icons\\Ability_Warrior_SavageBlow", req = 250, points = 35 },
-    { id = "gnome_500", name = "Leyenda de Orgrimmar Desokupa", desc = "Abate a 500 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_Helmet_08", req = 500, points = 50 },
+    { id = "gnome_100", name = "Terror de la Alianza", desc = "Abate a 100 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_100.tga", req = 100, points = 25 },
+    { id = "gnome_250", name = "Exterminador Jefe", desc = "Abate a 250 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_250.tga", req = 250, points = 35 },
+    { id = "gnome_500", name = "Leyenda de Orgrimmar Desokupa", desc = "Abate a 500 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_500.tga", req = 500, points = 50 },
     { id = "gnome_1000", name = "Gnomocidio Legendario", desc = "Abate a 1000 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", req = 1000, points = 75 },
 
     -- 2. Especialistas por Clase (Cadena de clase: 1, 5, 10, 25 de cada una)
-    { id = "class_mage_1", name = "Cortahechizos", desc = "Abate a un gnomo Mago.", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry", reqClass = "MAGE", reqClassCount = 1, points = 5 },
-    { id = "class_mage_5", name = "Disipador Nato", desc = "Abate a 5 gnomos Magos.", icon = "Interface\\Icons\\Spell_Arcane_Blast", reqClass = "MAGE", reqClassCount = 5, points = 10 },
-    { id = "class_mage_10", name = "Extintor Arcano", desc = "Abate a 10 gnomos Magos.", icon = "Interface\\Icons\\Spell_Fire_Burnout", reqClass = "MAGE", reqClassCount = 10, points = 15 },
-    { id = "class_mage_25", name = "Colapso del Kirin Tor", desc = "Abate a 25 gnomos Magos.", icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran", reqClass = "MAGE", reqClassCount = 25, points = 25 },
+    { id = "class_mage_1", name = "Cortahechizos", desc = "Abate a un gnomo Mago.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_1.tga", reqClass = "MAGE", reqClassCount = 1, points = 5 },
+    { id = "class_mage_5", name = "Disipador Nato", desc = "Abate a 5 gnomos Magos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_5.tga", reqClass = "MAGE", reqClassCount = 5, points = 10 },
+    { id = "class_mage_10", name = "Extintor Arcano", desc = "Abate a 10 gnomos Magos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_10.tga", reqClass = "MAGE", reqClassCount = 10, points = 15 },
+    { id = "class_mage_25", name = "Colapso del Kirin Tor", desc = "Abate a 25 gnomos Magos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_25.tga", reqClass = "MAGE", reqClassCount = 25, points = 25 },
 
     { id = "class_warlock_1", name = "Pisa-diablillos", desc = "Abate a un gnomo Brujo.", icon = "Interface\\Icons\\Spell_Shadow_CurseOfTounges", reqClass = "WARLOCK", reqClassCount = 1, points = 5 },
     { id = "class_warlock_5", name = "Purga Demoníaca", desc = "Abate a 5 gnomos Brujos.", icon = "Interface\\Icons\\Spell_Shadow_RainOfFire", reqClass = "WARLOCK", reqClassCount = 5, points = 10 },
@@ -48,7 +48,7 @@ local MEDAL_DEFS = {
     { id = "gnome_gray_25", name = "Abuso de Poder Desokupa", desc = "Abate a 25 gnomos de nivel gris.", icon = "Interface\\Icons\\Ability_Warrior_PunishingBlow", reqGray = 25, points = 15 },
 
     -- 4. Hazañas de Nivel Alto
-    { id = "gnome_high_level", name = "Peligro en Miniatura", desc = "Abate a un gnomo de nivel 50 o superior.", icon = "Interface\\Icons\\Ability_Creature_Cursed_04", reqHighLevel = 50, points = 15 },
+    { id = "gnome_high_level", name = "Peligro en Miniatura", desc = "Abate a un gnomo de nivel 50 o superior.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_high_level.tga", reqHighLevel = 50, points = 15 },
     { id = "gnome_skull", name = "David contra Goliat al Revés", desc = "Abate a un gnomo de nivel calavera (??) o de nivel 60.", icon = "Interface\\Icons\\Spell_Shadow_DeathScream", reqSkull = true, points = 25 },
 
     -- 5. Caza Territorial General
@@ -109,7 +109,7 @@ local MEDAL_DEFS = {
     { id = "gnome_guild_group_25", name = "Desahucio Sindical", desc = "Abate a 25 gnomos en grupo de hermandad.", icon = "Interface\\Icons\\INV_Banner_03", reqGuildGroup = 25, points = 35 },
 
     -- 8. Partidas PvP
-    { id = "bg_10", name = "Veterano de Batalla", desc = "Participa en 10 Campos de Batalla observados.", icon = "Interface\\Icons\\Achievement_BG_winWSG", reqBG = 10, points = 15 },
+    { id = "bg_10", name = "Veterano de Batalla", desc = "Participa en 10 Campos de Batalla observados.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\bg_10.tga", reqBG = 10, points = 15 },
 
     -- 9. Sistema Némesis y Contratos de Hermandad
     { id = "nemesis_avenged_1", name = "Deuda Saldada", desc = "Venga a tu primer Némesis personal en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_avenged_1.tga", nemStat = "personalAvenged", nemReq = 1, points = 10 },
@@ -121,33 +121,34 @@ local MEDAL_DEFS = {
     { id = "nemesis_patient", name = "Memoria de Elefante", desc = "Véngate de un Némesis personal tras esperar al menos 24 horas desde tu derrota.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_patient.tga", nemStat = "patientRevenge", nemReq = 1, points = 25 },
 
     { id = "nemesis_share_1", name = "El Chivato Oficial", desc = "Comparte tu primer Némesis con la hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_share_1.tga", nemStat = "sharedCount", nemReq = 1, points = 5 },
-    { id = "nemesis_share_5", name = "Red de Vigilancia", desc = "Comparte 5 Némesis distintos con la hermandad.", icon = "Interface\\Icons\\INV_Misc_Spyglass_02", nemStat = "sharedCount", nemReq = 5, points = 15 },
-    { id = "nemesis_guild_avenged_1", name = "Justiciero de la Horda", desc = "Abate a un Némesis de hermandad reportado por un compañero.", icon = "Interface\\Icons\\INV_BannerPVP_01", nemStat = "guildAvenged", nemReq = 1, points = 10 },
-    { id = "nemesis_guild_avenged_5", name = "Patrulla de Venganza", desc = "Abate a 5 Némesis de hermandad reportados por compañeros.", icon = "Interface\\Icons\\INV_BannerPVP_03", nemStat = "guildAvenged", nemReq = 5, points = 25 },
-    { id = "nemesis_guild_avenged_15", name = "Brazo Armado de Orgrimmar", desc = "Abate a 15 Némesis de hermandad reportados por compañeros.", icon = "Interface\\Icons\\INV_BannerPVP_02", nemStat = "guildAvenged", nemReq = 15, points = 40 },
-    { id = "nemesis_teamwork", name = "Trabajo en Equipo", desc = "Un compañero abate en mundo abierto a un Némesis tuyo compartido.", icon = "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", nemStat = "teamworkAvenged", nemReq = 1, points = 15 },
+    { id = "nemesis_share_5", name = "Red de Vigilancia", desc = "Comparte 5 Némesis distintos con la hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_share_5.tga", nemStat = "sharedCount", nemReq = 5, points = 15 },
+    { id = "nemesis_guild_avenged_1", name = "Justiciero de la Horda", desc = "Abate a un Némesis de hermandad reportado por un compañero.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_guild_avenged_1.tga", nemStat = "guildAvenged", nemReq = 1, points = 10 },
+    { id = "nemesis_guild_avenged_5", name = "Patrulla de Venganza", desc = "Abate a 5 Némesis de hermandad reportados por compañeros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_guild_avenged_5.tga", nemStat = "guildAvenged", nemReq = 5, points = 25 },
+    { id = "nemesis_guild_avenged_15", name = "Brazo Armado de Orgrimmar", desc = "Abate a 15 Némesis de hermandad reportados por compañeros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_guild_avenged_15.tga", nemStat = "guildAvenged", nemReq = 15, points = 40 },
+    { id = "nemesis_teamwork", name = "Trabajo en Equipo", desc = "Un compañero abate en mundo abierto a un Némesis tuyo compartido.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_teamwork.tga", nemStat = "teamworkAvenged", nemReq = 1, points = 15 },
 
     { id = "nemesis_gnome", name = "¿Gnomo y Encima Némesis?", desc = "Abate en mundo abierto a un Némesis que sea Gnomo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_gnome.tga", nemStat = "gnomeNemesisAvenged", nemReq = 1, points = 20 },
     { id = "nemesis_stealth", name = "Cazador de Sombras", desc = "Véngate en mundo abierto de un Némesis Pícaro o Druida.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_stealth.tga", nemStat = "stealthAvenged", nemReq = 1, points = 15 },
-    { id = "nemesis_radar_eye", name = "Ojo del Radar", desc = "Abate a un Némesis dentro de los 60 segundos posteriores a la alerta del Radar.", icon = "Interface\\Icons\\Ability_EyeOfTheOwl", nemStat = "radarNemesisKills", nemReq = 1, points = 10 },
-    { id = "nemesis_races_3", name = "Enemigo Público de Azeroth", desc = "Abate a Némesis de al menos 3 razas distintas de la Alianza.", icon = "Interface\\Icons\\INV_Misc_Map08", nemStat = "racesCount", nemReq = 3, points = 25 },
+    { id = "nemesis_radar_eye", name = "Ojo del Radar", desc = "Abate a un Némesis dentro de los 60 segundos posteriores a la alerta del Radar.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_radar_eye.tga", nemStat = "radarNemesisKills", nemReq = 1, points = 10 },
+    { id = "nemesis_races_3", name = "Enemigo Público de Azeroth", desc = "Abate a Némesis de al menos 3 razas distintas de la Alianza.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_races_3.tga", nemStat = "racesCount", nemReq = 3, points = 25 },
 
-    { id = "nemesis_quest_create_1", name = "Se Busca", desc = "Publica tu primera misión de caza sobre un Némesis de hermandad.", icon = "Interface\\Icons\\INV_Misc_Book_09", nemStat = "questsCreated", nemReq = 1, points = 5 },
-    { id = "nemesis_quest_create_5", name = "Patrocinador de Cacerías", desc = "Publica 5 misiones de caza sobre Némesis de hermandad.", icon = "Interface\\Icons\\Ability_Warrior_BattleShout", nemStat = "questsCreated", nemReq = 5, points = 15 },
+    { id = "nemesis_quest_create_1", name = "Se Busca", desc = "Publica tu primera misión de caza sobre un Némesis de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_create_1.tga", nemStat = "questsCreated", nemReq = 1, points = 5 },
+    { id = "nemesis_quest_create_5", name = "Patrocinador de Cacerías", desc = "Publica 5 misiones de caza sobre Némesis de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_create_5.tga", nemStat = "questsCreated", nemReq = 5, points = 15 },
     { id = "nemesis_quest_complete_1", name = "Cazarrecompensas", desc = "Remata tu primera misión de caza de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_complete_1.tga", nemStat = "questsCompleted", nemReq = 1, points = 15 },
-    { id = "nemesis_quest_complete_5", name = "Sicario de Orgrimmar", desc = "Remata 5 misiones de caza de hermandad.", icon = "Interface\\Icons\\INV_Weapon_ShortBlade_12", nemStat = "questsCompleted", nemReq = 5, points = 30 },
+    { id = "nemesis_quest_complete_5", name = "Sicario de Orgrimmar", desc = "Remata 5 misiones de caza de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_complete_5.tga", nemStat = "questsCompleted", nemReq = 5, points = 30 },
     { id = "nemesis_quest_high_risk", name = "Contrato de Alto Riesgo", desc = "Completa una misión de caza con objetivo de 3 o más bajas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_high_risk.tga", nemStat = "highRiskQuest", nemReq = 1, points = 25 },
-    { id = "nemesis_quest_paid", name = "Palabra de Orco", desc = "Cierra con pago confirmado una misión de caza creada por ti.", icon = "Interface\\Icons\\INV_Misc_Coin_01", nemStat = "paidQuestsAsCreator", nemReq = 1, points = 10 },
+    { id = "nemesis_quest_paid", name = "Palabra de Orco", desc = "Cierra con pago confirmado una misión de caza creada por ti.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_paid.tga", nemStat = "paidQuestsAsCreator", nemReq = 1, points = 10 },
 }
 
 local RACE_ALIASES = {
-    gnome = "GNOME", gnomo = "GNOME",
-    human = "HUMAN", humano = "HUMAN",
-    dwarf = "DWARF", enano = "DWARF",
-    nightelf = "NIGHTELF", elfodelanoche = "NIGHTELF",
+    gnome = "GNOME", gnomo = "GNOME", gnoma = "GNOME",
+    human = "HUMAN", humano = "HUMAN", humana = "HUMAN",
+    dwarf = "DWARF", enano = "DWARF", enana = "DWARF",
+    nightelf = "NIGHTELF", elfodelanoche = "NIGHTELF", elfadelanoche = "NIGHTELF",
     draenei = "DRAENEI",
     worgen = "WORGEN", huargen = "WORGEN",
-    highelf = "HIGHELF", altoelfo = "HIGHELF",
+    highelf = "HIGHELF", altoelfo = "HIGHELF", altaelfa = "HIGHELF",
+    elfonoble = "HIGHELF", elfanoble = "HIGHELF",
 }
 
 local function NormalizeAllianceRace(race)
@@ -639,21 +640,23 @@ function Medals:RecordNemesisAvenged(ev)
         st.guildAvenged = (tonumber(st.guildAvenged) or 0) + 1
     end
 
-    local cls = type(ev.class) == "string" and ev.class:upper() or ""
-    if cls == "ROGUE" or cls == "DRUID" then
-        st.stealthAvenged = (tonumber(st.stealthAvenged) or 0) + 1
-    end
+    if ev.wasActiveTarget ~= false then
+        local cls = type(ev.class) == "string" and ev.class:upper() or ""
+        if cls == "ROGUE" or cls == "DRUID" then
+            st.stealthAvenged = (tonumber(st.stealthAvenged) or 0) + 1
+        end
 
-    local normRace = NormalizeAllianceRace(ev.race)
-    if normRace then
-        st.racesAvenged[normRace] = true
-    end
-    if ev.isGnome or normRace == "GNOME" then
-        st.gnomeNemesisAvenged = (tonumber(st.gnomeNemesisAvenged) or 0) + 1
-    end
+        local normRace = NormalizeAllianceRace(ev.race)
+        if normRace then
+            st.racesAvenged[normRace] = true
+        end
+        if ev.isGnome or normRace == "GNOME" then
+            st.gnomeNemesisAvenged = (tonumber(st.gnomeNemesisAvenged) or 0) + 1
+        end
 
-    if ev.radarAlertAt and ev.now and (ev.now - ev.radarAlertAt) >= 0 and (ev.now - ev.radarAlertAt) <= 60 then
-        st.radarNemesisKills = (tonumber(st.radarNemesisKills) or 0) + 1
+        if ev.radarAlertAt and ev.now and (ev.now - ev.radarAlertAt) >= 0 and (ev.now - ev.radarAlertAt) <= 60 then
+            st.radarNemesisKills = (tonumber(st.radarNemesisKills) or 0) + 1
+        end
     end
 
     CommitNemesisStats(self, charDB)

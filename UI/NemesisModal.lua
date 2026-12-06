@@ -49,7 +49,7 @@ local function EnsureModalFrame()
     if modalFrame then return modalFrame end
 
     modalFrame = CreateFrame("Frame", "ODD_NemesisModalFrame", UIParent)
-    modalFrame:SetSize(460, 290)
+    modalFrame:SetSize(510, 290)
     modalFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 50)
     modalFrame:SetFrameStrata("DIALOG")
     modalFrame:SetToplevel(true)
@@ -99,7 +99,7 @@ local function EnsureModalFrame()
 
     -- Caja oscura redondeada con EditBox multilínea
     local inputBox = CreateFrame("Frame", nil, modalFrame)
-    inputBox:SetSize(424, 110)
+    inputBox:SetSize(474, 110)
     inputBox:SetPoint("TOPLEFT", noteLabel, "BOTTOMLEFT", 0, -6)
     ODD.UI.Components:ApplyRoundedSurface(inputBox, 8, {
         bgColor = { 0.05, 0.05, 0.07, 0.96 },
@@ -134,24 +134,24 @@ local function EnsureModalFrame()
     readOnlyText:Hide()
     modalFrame.readOnlyText = readOnlyText
 
-    -- Botón primario (Guardar / Copiar a personales)
+    -- Botón primario (Guardar / Actualizar Guild / Añadir a Míos)
     local primaryBtn = CreateModalButton(modalFrame, "Guardar", 118, 0.15, 0.42, 0.15)
     primaryBtn:SetPoint("BOTTOMLEFT", modalFrame, "BOTTOMLEFT", 18, 16)
     modalFrame.primaryBtn = primaryBtn
 
     -- Botón secundario (Guardar y Compartir con Hermandad)
-    local shareBtn = CreateModalButton(modalFrame, "Compartir Hermandad", 164, 0.48, 0.14, 0.10)
-    shareBtn:SetPoint("LEFT", primaryBtn, "RIGHT", 10, 0)
+    local shareBtn = CreateModalButton(modalFrame, "Guardar y Compartir", 148, 0.48, 0.14, 0.10)
+    shareBtn:SetPoint("LEFT", primaryBtn, "RIGHT", 8, 0)
     modalFrame.shareBtn = shareBtn
 
-    -- Botón Crear Misión (visible al abrir un Némesis de Hermandad)
-    local questBtn = CreateModalButton(modalFrame, "Crear Misión", 124, 0.45, 0.28, 0.06)
+    -- Botón Crear Misión (disponible tanto en Némesis de Hermandad como Personales)
+    local questBtn = CreateModalButton(modalFrame, "Crear Misión", 116, 0.45, 0.28, 0.06)
     questBtn:SetPoint("LEFT", primaryBtn, "RIGHT", 10, 0)
     questBtn:Hide()
     modalFrame.questBtn = questBtn
 
     -- Botón cerrar
-    local cancelBtn = CreateModalButton(modalFrame, "Cerrar", 90, 0.15, 0.15, 0.18)
+    local cancelBtn = CreateModalButton(modalFrame, "Cerrar", 78, 0.15, 0.15, 0.18)
     cancelBtn:SetPoint("BOTTOMRIGHT", modalFrame, "BOTTOMRIGHT", -18, 16)
     cancelBtn:SetScript("OnClick", function()
         editBox:ClearFocus()
@@ -227,7 +227,24 @@ local function EnsureModalFrame()
     questBtn:SetScript("OnClick", function()
         if not currentState or not currentState.record then return end
         local rec = currentState.record
+        local noteText = editBox:GetText()
         editBox:ClearFocus()
+
+        if currentState.mode == "personal" and currentState.canEdit and ODD.PvP and ODD.PvP.Tracker then
+            local saved = ODD.PvP.Tracker:AddOrUpdatePersonalNemesis({
+                guid = currentState.guid,
+                name = rec.name,
+                class = rec.class,
+                race = rec.race,
+                zone = rec.zone,
+                note = noteText,
+                deathsTo = rec.deathsTo,
+            })
+            if saved then
+                rec = saved
+            end
+        end
+
         modalFrame:Hide()
         if ODD.UI and ODD.UI.QuestModal and ODD.UI.QuestModal.ShowCreate then
             ODD.UI.QuestModal:ShowCreate(rec)
@@ -283,16 +300,23 @@ local function PopulateAndShow(mode, record)
         f.editBox:SetText(record.note or "")
         f.noteLabel:SetText("Información / ¿Qué te hizo? (máx. 100 caracteres):")
         if mode == "guild" then
+            f.primaryBtn:SetWidth(130)
             f.primaryBtn.fs:SetText("Actualizar Guild")
             f.primaryBtn:Show()
             f.shareBtn:Hide()
+            f.questBtn:ClearAllPoints()
+            f.questBtn:SetPoint("LEFT", f.primaryBtn, "RIGHT", 10, 0)
             f.questBtn:Show()
         else
+            f.primaryBtn:SetWidth(82)
             f.primaryBtn.fs:SetText("Guardar")
             f.primaryBtn:Show()
+            f.shareBtn:SetWidth(148)
             f.shareBtn.fs:SetText("Guardar y Compartir")
             f.shareBtn:Show()
-            f.questBtn:Hide()
+            f.questBtn:ClearAllPoints()
+            f.questBtn:SetPoint("LEFT", f.shareBtn, "RIGHT", 8, 0)
+            f.questBtn:Show()
         end
     else
         f.editBox:Hide()
@@ -300,9 +324,12 @@ local function PopulateAndShow(mode, record)
         local displayNote = (record.note and record.note ~= "") and record.note or "|cFF888888Sin información adicional declarada.|r"
         f.readOnlyText:SetText(displayNote)
         f.noteLabel:SetText("Motivo / Información declarada por el compañero:")
+        f.primaryBtn:SetWidth(118)
         f.primaryBtn.fs:SetText("Añadir a Míos")
         f.primaryBtn:Show()
         f.shareBtn:Hide()
+        f.questBtn:ClearAllPoints()
+        f.questBtn:SetPoint("LEFT", f.primaryBtn, "RIGHT", 10, 0)
         if mode == "guild" then
             f.questBtn:Show()
         else

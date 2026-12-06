@@ -4,6 +4,44 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.3.0] - 2026-12-06
+
+### Español
+
+#### Sistema Némesis y Radar de Proximidad
+- **Registro fiable de asesinos y notas rápidas en el chat:** Al morir frente a un enemigo Alianza, el addon lo añade automáticamente a **Mis Némesis** utilizando la información de combate disponible y muestra en el chat el mensaje con el enlace interactivo `[Añadir nota]` / `[Editar nota]` para anotar el motivo al instante.
+- **Notas visibles en el Radar y cierre seguro en combate:** Las tarjetas del Radar muestran ahora directamente la nota guardada (`Info: ...`) e incluyen soporte para cerrarse de forma segura incluso durante el combate.
+- **Niveles de amenaza automáticos:** Los Némesis se clasifican automáticamente según sus bajas sobre ti (**3+ muertes:** `[PELIGRO]` en naranja; **5+ muertes:** `[PRIORIDAD HORDA]` en rojo intenso) tanto en la pestaña **Némesis** como en las alertas del Radar.
+- **Misiones de caza directas y destacado dorado:** Ahora puedes pulsar **Crear Misión** directamente desde el modal de cualquier Némesis personal. Cuando existe un contrato activo sobre el objetivo detectado, el Radar resalta la alerta en dorado mostrando la recompensa y el progreso de bajas (`ej. 50g (0/2)`).
+- **Correcciones de estabilidad:** Mejorada la detección de razas femeninas, la deduplicación de muertes registradas, el respaldo de clase/raza y la limpieza de notas al compartir un objetivo con la hermandad.
+
+#### Títulos Visibles e Información de Hermandad
+- **Título honorífico de ODD al pasar el ratón y en el objetivo:** Al pasar el cursor sobre compañeros sincronizados (**Tooltip**) o al seleccionarlos (**TargetFrame**), se muestra su título honorífico de hermandad junto a un resumen compacto de bajas, logros y venganzas. Ambas opciones pueden activarse o desactivarse en **Ajustes**.
+- **Columna `Ném / Mis` en Miembros:** La pestaña **Miembros** incorpora ahora el contador sincronizado de Némesis abatidos y misiones de caza completadas por cada compañero, junto al desglose completo en su tooltip.
+
+#### Sonidos Personalizados e Iconos de Logros
+- **Voces y alarmas aleatorias por género y prioridad:** Añadidos sonidos aleatorios personalizados para detección de gnomos en el Radar (*chico* y *chica*), muerte de gnomos (*chico* y *chica*), alerta de Némesis y alerta prioritaria para Némesis con misión activa, con botones de escucha directa (**Probar**) en **Ajustes**.
+- **25 nuevos iconos de logros artesanales:** Ampliada la colección hasta **37 de 92** medallas con ilustración propia (completando toda la rama de Némesis y sumando los primeros hitos principales y de especialista Mago).
+
+### English
+
+#### Nemesis System & Proximity Radar
+- **Reliable killer tracking & quick chat notes:** When slain by an Alliance player, the addon automatically records them in **My Nemeses** using available death details and prints an interactive `[Añadir nota]` / `[Editar nota]` link in chat to add context right away.
+- **Visible Radar notes & combat-safe dismissal:** Radar popups now display saved player notes (`Info: ...`) directly on the alert card and can be dismissed safely even while in combat.
+- **Automatic Threat Tiers:** Nemeses are automatically classified by repeat deaths inflicted on you (**3+ deaths:** orange `[PELIGRO]`; **5+ deaths:** crimson `[PRIORIDAD HORDA]`) across both the **Nemesis** tab and Radar popups.
+- **Direct bounty creation & golden Radar highlight:** You can now launch **Crear Misión** straight from any personal Nemesis modal. Targets with an active guild bounty display a golden Radar border with reward text and kill progress (`e.g. 50g (0/2)`).
+- **Reliability fixes:** Improved localized feminine race recognition, death event deduplication, class/race fallbacks, and clean author-note handling when sharing Nemeses with the guild.
+
+#### Visible Addon Titles & Guild Roster Stats
+- **Honorary ODD titles in Tooltip & Target Frame:** Hovering over synced guildmates (**Tooltip**) or targeting them (**TargetFrame**) now displays their honorary ODD title along with a compact summary of gnome kills, achievement points, and Nemeses avenged. Both options can be toggled in **Settings**.
+- **Synchronized `Ném / Mis` column in Roster:** The **Roster** tab now displays each member's synced Nemesis takedowns and completed bounty contracts both in the table and in the hover tooltip.
+
+#### Custom Random Audio & Achievement Artwork
+- **Gender-aware and priority sound pools:** Added custom randomized sound effects for female/male gnome Radar alerts, female/male gnome deaths, Nemesis alerts, and active-bounty Nemesis alerts, complete with direct test buttons in **Settings**.
+- **25 new hand-painted achievement icons:** Expanded custom achievement artwork to **37 of 92** medals (completing the entire Nemesis branch plus core kill milestones and Mage specialist medals).
+
+---
+
 ## [1.2.2] - 2026-12-05
 
 ### Español

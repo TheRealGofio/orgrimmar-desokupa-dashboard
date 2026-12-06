@@ -15,17 +15,17 @@ function SettingsTab:Create(parent)
     ODD.UI.Components:CreateSectionHeader(frame, "Ajustes y Configuración", 0, 0)
 
     -- ========================================================
-    -- BLOQUE 1: PERSONALIZACIÓN VISUAL Y ESCALA (752x98)
+    -- BLOQUE 1: PERSONALIZACIÓN VISUAL Y ESCALA (752x88)
     -- ========================================================
-    local card1 = ODD.UI.Components:CreateSectionBox(frame, 752, 98, false, 0.92)
-    card1:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -26)
+    local card1 = ODD.UI.Components:CreateSectionBox(frame, 752, 88, false, 0.92)
+    card1:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -24)
 
     local c1Title = card1:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    c1Title:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -10)
+    c1Title:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -8)
     c1Title:SetText("Personalización Visual y Escala")
 
     local themeLabel = card1:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    themeLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -38)
+    themeLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -32)
     themeLabel:SetText("Tema del Marco:")
 
     local themeOptions = {
@@ -73,7 +73,7 @@ function SettingsTab:Create(parent)
 
     -- Fila 2: Tamaño / Zoom
     local scaleLabel = card1:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    scaleLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -68)
+    scaleLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -58)
     scaleLabel:SetText("Tamaño / Zoom:")
 
     local minusBtn = ODD.UI.Components:CreateNativeButton(card1, "-", 28, 22, "ODD_ScaleMinusBtn")
@@ -140,20 +140,20 @@ function SettingsTab:Create(parent)
     end)
 
     -- ========================================================
-    -- BLOQUE 2: PRIVACIDAD, RED P2P Y ALERTAS EN 2 COLUMNAS (752x168)
+    -- BLOQUE 2: PRIVACIDAD, RED P2P Y ALERTAS EN 2 COLUMNAS (752x136)
     -- ========================================================
-    local card2 = ODD.UI.Components:CreateSectionBox(frame, 752, 168, false, 0.92)
-    card2:SetPoint("TOPLEFT", card1, "BOTTOMLEFT", 0, -10)
+    local card2 = ODD.UI.Components:CreateSectionBox(frame, 752, 136, false, 0.92)
+    card2:SetPoint("TOPLEFT", card1, "BOTTOMLEFT", 0, -8)
 
     local c2Title = card2:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    c2Title:SetPoint("TOPLEFT", card2, "TOPLEFT", 14, -10)
+    c2Title:SetPoint("TOPLEFT", card2, "TOPLEFT", 14, -8)
     c2Title:SetText("Privacidad, Red P2P y Alertas")
 
     checkboxes = {}
-    local function CreateCheck(label, settingKey, xOff, yOff)
-        local btn = CreateFrame("CheckButton", nil, card2)
+    local function CreateCheckOn(targetCard, label, settingKey, xOff, yOff, textWidth, onToggle)
+        local btn = CreateFrame("CheckButton", "ODD_SettingChk_" .. settingKey, targetCard)
         btn:SetSize(20, 20)
-        btn:SetPoint("TOPLEFT", card2, "TOPLEFT", xOff, yOff)
+        btn:SetPoint("TOPLEFT", targetCard, "TOPLEFT", xOff, yOff)
         ODD.UI.Components:ApplyRoundedSurface(btn, 6, {
             corner = 5,
             bgColor = { 0.065, 0.060, 0.080, 0.96 },
@@ -169,44 +169,52 @@ function SettingsTab:Create(parent)
 
         local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         text:SetPoint("LEFT", btn, "RIGHT", 8, 0)
-        text:SetWidth(318)
+        text:SetWidth(textWidth or 318)
         text:SetJustifyH("LEFT")
         text:SetWordWrap(false)
         text:SetText(label)
 
         btn.settingKey = settingKey
         btn:SetScript("OnClick", function(self)
-            ODD.Database:SetSetting(settingKey, self:GetChecked() == true)
+            local checked = (self:GetChecked() == true)
+            ODD.Database:SetSetting(settingKey, checked)
+            if onToggle then
+                onToggle(checked)
+            end
         end)
 
         table.insert(checkboxes, btn)
         return btn
     end
 
+    local function CreateCheck(label, settingKey, xOff, yOff)
+        return CreateCheckOn(card2, label, settingKey, xOff, yOff, 318)
+    end
+
     -- Columna Izquierda
-    CreateCheck("Compartir presencia y versión de ODD",             "sharePresence",          16,  -38)
-    CreateCheck("Compartir perfil de hermandad (nivel y título)",   "shareProfile",           16,  -68)
-    CreateCheck("Compartir estadísticas de combate declaradas",     "shareStats",             16,  -98)
-    CreateCheck("Silenciar anuncios de hermandad (no enviar /g)",   "muteGuildAnnouncements", 16,  -128)
+    CreateCheck("Compartir presencia y versión de ODD",             "sharePresence",          16,  -32)
+    CreateCheck("Compartir perfil de hermandad (nivel y título)",   "shareProfile",           16,  -56)
+    CreateCheck("Compartir estadísticas de combate declaradas",     "shareStats",             16,  -80)
+    CreateCheck("Silenciar anuncios de hermandad (no enviar /g)",   "muteGuildAnnouncements", 16,  -104)
 
     -- Columna Derecha
-    CreateCheck("Silenciar efectos de sonido (bajas y logros)",     "muteSounds",             386, -38)
-    CreateCheck("Radar de Proximidad (gnomos y némesis)",           "enableGnomeRadar",       386, -68)
-    CreateCheck("Silenciar avisos técnicos de error en chat",       "muteErrors",             386, -98)
-    CreateCheck("Silenciar avisos en chat del Soundboard",          "muteSoundboardChat",     386, -128)
+    CreateCheck("Silenciar efectos de sonido (bajas y logros)",     "muteSounds",             386, -32)
+    CreateCheck("Radar de Proximidad (gnomos y némesis)",           "enableGnomeRadar",       386, -56)
+    CreateCheck("Silenciar avisos técnicos de error en chat",       "muteErrors",             386, -80)
+    CreateCheck("Silenciar avisos en chat del Soundboard",          "muteSoundboardChat",     386, -104)
 
     -- ========================================================
-    -- BLOQUE 3: HUD FLOTANTE EN PANTALLA (752x76)
+    -- BLOQUE 3: HUD FLOTANTE E INSIGNIAS EN PANTALLA (752x62)
     -- ========================================================
-    local card3 = ODD.UI.Components:CreateSectionBox(frame, 752, 76, false, 0.92)
-    card3:SetPoint("TOPLEFT", card2, "BOTTOMLEFT", 0, -10)
+    local card3 = ODD.UI.Components:CreateSectionBox(frame, 752, 62, false, 0.92)
+    card3:SetPoint("TOPLEFT", card2, "BOTTOMLEFT", 0, -8)
 
     local c3Title = card3:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    c3Title:SetPoint("TOPLEFT", card3, "TOPLEFT", 14, -10)
-    c3Title:SetText("HUD Flotante en Pantalla")
+    c3Title:SetPoint("TOPLEFT", card3, "TOPLEFT", 14, -8)
+    c3Title:SetText("HUD Flotante y Títulos Visibles")
 
-    local hudToggleBtn = ODD.UI.Components:CreateNativeButton(card3, "HUD: DESACTIVADO", 172, 26, "ODD_HUDToggleSettingsBtn", { skipThemeTint = true })
-    hudToggleBtn:SetPoint("TOPLEFT", card3, "TOPLEFT", 14, -38)
+    local hudToggleBtn = ODD.UI.Components:CreateNativeButton(card3, "HUD: DESACTIVADO", 164, 24, "ODD_HUDToggleSettingsBtn", { skipThemeTint = true })
+    hudToggleBtn:SetPoint("TOPLEFT", card3, "TOPLEFT", 14, -30)
 
     local function UpdateHUDButtonDisplay()
         local isEnabled = ODD.Database:GetSetting("showHUD") == true
@@ -226,9 +234,63 @@ function SettingsTab:Create(parent)
         end
     end)
 
-    local hudDesc = card3:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hudDesc:SetPoint("LEFT", hudToggleBtn, "RIGHT", 16, 0)
-    hudDesc:SetText("Tarjeta compacta arrastrable con las bajas de hoy, semana, tuyas y hermandad.")
+    CreateCheckOn(card3, "Título ODD en Tooltip (ratón)", "showTooltipTitle", 198, -32, 224)
+    CreateCheckOn(card3, "Título ODD en Objetivo (TargetFrame)", "showTargetTitle", 456, -32, 266, function()
+        if ODD.UI and ODD.UI.UnitBadge and ODD.UI.UnitBadge.RefreshTargetBadge then
+            ODD.UI.UnitBadge:RefreshTargetBadge()
+        end
+    end)
+
+    -- ========================================================
+    -- BLOQUE 4: PRUEBA DE SONIDOS DE RADAR Y BAJAS (752x86)
+    -- ========================================================
+    local card4 = ODD.UI.Components:CreateSectionBox(frame, 752, 86, false, 0.92)
+    card4:SetPoint("TOPLEFT", card3, "BOTTOMLEFT", 0, -8)
+
+    local c4Title = card4:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    c4Title:SetPoint("TOPLEFT", card4, "TOPLEFT", 14, -8)
+    c4Title:SetText("Prueba de Alertas y Sonidos")
+
+    local function CreateTestSoundButton(globalName, label, width, xOff, onClick)
+        local btn = ODD.UI.Components:CreateNativeButton(card4, label, width, 22, globalName)
+        btn:SetPoint("TOPLEFT", card4, "TOPLEFT", xOff, -48)
+        btn:SetScript("OnClick", onClick)
+        return btn
+    end
+
+    local lblGnomeRadar = card4:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lblGnomeRadar:SetPoint("TOPLEFT", card4, "TOPLEFT", 14, -30)
+    lblGnomeRadar:SetText("Radar Gnomo (Ragebait):")
+    CreateTestSoundButton("ODD_SoundTest_radarGnomeMale",   "Chico", 82, 14, function()
+        if ODD.Audio and ODD.Audio.PlayRadarAlertSound then ODD.Audio:PlayRadarAlertSound(2, true) end
+    end)
+    CreateTestSoundButton("ODD_SoundTest_radarGnomeFemale", "Chica", 82, 102, function()
+        if ODD.Audio and ODD.Audio.PlayRadarAlertSound then ODD.Audio:PlayRadarAlertSound(3, true) end
+    end)
+
+    local lblNemRadar = card4:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lblNemRadar:SetPoint("TOPLEFT", card4, "TOPLEFT", 204, -30)
+    lblNemRadar:SetText("Alerta Némesis:")
+    CreateTestSoundButton("ODD_SoundTest_radarNemesis", "Probar Alarma", 148, 204, function()
+        if ODD.Audio and ODD.Audio.PlayNemesisAlertSound then ODD.Audio:PlayNemesisAlertSound(true) end
+    end)
+
+    local lblQuestRadar = card4:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lblQuestRadar:SetPoint("TOPLEFT", card4, "TOPLEFT", 378, -30)
+    lblQuestRadar:SetText("Némesis con Misión:")
+    CreateTestSoundButton("ODD_SoundTest_radarReward", "Probar Misión", 154, 378, function()
+        if ODD.Audio and ODD.Audio.PlayRewardNemesisAlertSound then ODD.Audio:PlayRewardNemesisAlertSound(true) end
+    end)
+
+    local lblGnomeDeath = card4:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lblGnomeDeath:SetPoint("TOPLEFT", card4, "TOPLEFT", 558, -30)
+    lblGnomeDeath:SetText("Muerte de Gnomo:")
+    CreateTestSoundButton("ODD_SoundTest_deathGnomeMale",   "Chico", 82, 558, function()
+        if ODD.Audio and ODD.Audio.PlayGnomeDeathSound then ODD.Audio:PlayGnomeDeathSound(2, true) end
+    end)
+    CreateTestSoundButton("ODD_SoundTest_deathGnomeFemale", "Chica", 82, 646, function()
+        if ODD.Audio and ODD.Audio.PlayGnomeDeathSound then ODD.Audio:PlayGnomeDeathSound(3, true) end
+    end)
 
     local function RefreshSettings()
         UpdateThemeDisplay()

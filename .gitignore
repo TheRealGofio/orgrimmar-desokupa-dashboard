@@ -2,6 +2,7 @@
 *.zip
 *.bak
 *.tmp
+desktop.ini
 .vscode/
 .idea/
 

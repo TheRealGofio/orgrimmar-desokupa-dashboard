@@ -527,6 +527,9 @@ function ODD.UI:Initialize()
     if ODD.UI.HUD and ODD.Database:GetSetting("showHUD") then
         ODD.UI.HUD:SetShown(true)
     end
+    if ODD.UI.UnitBadge and ODD.UI.UnitBadge.Initialize then
+        ODD.UI.UnitBadge:Initialize()
+    end
 
     -- Hook nativo a SetItemRef para enlaces interactivos en el chat
     if not ODD.UI.ItemRefHooked and type(hooksecurefunc) == "function" then

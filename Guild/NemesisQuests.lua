@@ -245,24 +245,29 @@ function NemesisQuests:GetQuestByID(questId)
     return (qTable and questId) and qTable[questId] or nil
 end
 
--- Comprueba si existe alguna misión activa sobre este enemigo (para mantener el radar alerta)
+-- Comprueba si existe alguna misión activa sobre este enemigo (para mantener el radar alerta y mostrar recompensa)
 function NemesisQuests:HasActiveQuestForEnemy(guid, name)
     local globalDB = ODD.Database:GetGlobal()
     local qTable = globalDB and globalDB.guildQuests
-    if not qTable then return false end
+    if not qTable then return false, nil end
 
     local normName = NormalizeMatchName(name)
+    local bestQuest = nil
     for _, q in pairs(qTable) do
         if q.status == "ACTIVE" then
-            if guid and q.enemyGuid == guid then
-                return true
-            end
-            if normName ~= "" and NormalizeMatchName(q.enemyName) == normName then
-                return true
+            local matches = (guid and q.enemyGuid == guid)
+                or (normName ~= "" and NormalizeMatchName(q.enemyName) == normName)
+            if matches then
+                if not bestQuest or (tonumber(q.targetKills) or 1) > (tonumber(bestQuest.targetKills) or 1) then
+                    bestQuest = q
+                end
             end
         end
     end
-    return false
+    if bestQuest then
+        return true, bestQuest
+    end
+    return false, nil
 end
 
 -- Procesa una baja verificada en mundo abierto contra las misiones de caza activas

@@ -134,6 +134,11 @@ function Sync:BroadcastHello(delaySeconds)
             if ODD.Achievements and ODD.Achievements.Medals then
                 data.ap = ODD.Achievements.Medals:GetPlayerAchievementPoints()
             end
+            if charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesisStats then
+                local nst = charDB.observations.pvp.nemesisStats
+                data.na = (tonumber(nst.personalAvenged) or 0) + (tonumber(nst.guildAvenged) or 0)
+                data.nq = tonumber(nst.questsCompleted) or 0
+            end
         end
 
         -- Añadir bajas de contratos semanales para sincronización P2P
@@ -564,6 +569,12 @@ end
 
 -- Helper para refrescar vistas abiertas en la interfaz
 local function RefreshAllOpenTabs()
+    if ODD.Achievements and ODD.Achievements.Rankings and ODD.Achievements.Rankings.InvalidateTopCache then
+        ODD.Achievements.Rankings:InvalidateTopCache()
+    end
+    if ODD.UI.UnitBadge and ODD.UI.UnitBadge.RefreshTargetBadge then
+        ODD.UI.UnitBadge:RefreshTargetBadge()
+    end
     if ODD.UI.HQTab and ODD.UI.HQTab.RefreshStats then
         ODD.UI.HQTab:RefreshStats()
     end
@@ -658,9 +669,11 @@ function Sync:OnMessageReceived(text, channel, sender)
                     DEFAULT_CHAT_FRAME:AddMessage(warnMsg)
                 end
             end
-            if data.gk or data.ap then
+            if data.gk or data.ap or data.na or data.nq then
                 presenceList[senderName].gnomeKills = tonumber(data.gk) or 0
                 presenceList[senderName].achievementPoints = tonumber(data.ap) or 0
+                presenceList[senderName].nemesisAvenged = tonumber(data.na) or 0
+                presenceList[senderName].nemesisQuests = tonumber(data.nq) or 0
                 presenceList[senderName].topZones = data.tz
 
                 -- Guardar en los perfiles globales para persistencia en el Leaderboard
@@ -673,6 +686,8 @@ function Sync:OnMessageReceived(text, channel, sender)
                     prof.className = data.cls
                     prof.gnomeKills = tonumber(data.gk) or 0
                     prof.achievementPoints = tonumber(data.ap) or 0
+                    if data.na ~= nil then prof.nemesisAvenged = tonumber(data.na) or 0 end
+                    if data.nq ~= nil then prof.nemesisQuests = tonumber(data.nq) or 0 end
                     if data.tz then
                         prof.topZones = data.tz
                     end

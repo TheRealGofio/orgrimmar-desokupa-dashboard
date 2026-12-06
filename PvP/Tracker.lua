@@ -14,6 +14,12 @@ local MAX_NOTE_BYTES = 110
 
 -- Caché en memoria de los últimos jugadores enemigos que te han matado en mundo abierto
 local recentKillers = {}
+-- Caché en memoria de jugadores enemigos observados recientemente (permite resolver sourceName -> GUID si DeathRecap omite GUID)
+local observedEnemiesByGuid = {}
+local observedEnemiesByName = {}
+local lastDeathRecordedAt = 0
+local DEATH_DEDUPE_SECONDS = 8
+local lastDeathDiag = nil
 
 local CLASS_COLORS = {
     ["WARRIOR"]     = "FFC79C6E",
@@ -193,6 +199,13 @@ local function ResolveKillerMetadata(killerGUID, fallbackName, fallbackClass, fa
     local enemyClass = ODD.API.Forever:SanitizeText(fallbackClass)
     local enemyRace = ODD.API.Forever:SanitizeText(fallbackRace)
 
+    local obs = killerGUID and observedEnemiesByGuid[killerGUID] or nil
+    if obs then
+        if not enemyName or enemyName == "" then enemyName = obs.name end
+        if not enemyClass or enemyClass == "UNKNOWN" then enemyClass = obs.class end
+        if not enemyRace or enemyRace == "Alianza" then enemyRace = obs.race end
+    end
+
     if killerGUID and type(GetPlayerInfoByGUID) == "function" then
         local ok, _, classFile, locRace, engRace, _, pName = pcall(GetPlayerInfoByGUID, killerGUID)
         if ok then
@@ -248,68 +261,304 @@ local function FilterAndSortNemesis(nemTable, filter, preferUpdatedAt)
     return list
 end
 
--- Extrae los datos del enemigo que asestó el killing blow según C_DeathRecap
-local function FindDeathRecapKiller(diedAt, playerGUID)
-    local events = nil
-    if C_DeathRecap and type(C_DeathRecap.GetRecapEvents) == "function" then
-        local ok, evs = pcall(C_DeathRecap.GetRecapEvents)
-        if ok and type(evs) == "table" and #evs > 0 then
-            events = evs
+-- Registra pasivamente jugadores enemigos vistos en mundo abierto para resolver asesinos si DeathRecap oculta sourceGUID
+function PvP:ObserveEnemyPlayer(guid, name, classFile, race, zone)
+    local safeGuid = ODD.API and ODD.API.Forever and ODD.API.Forever:SanitizeGUID(guid)
+    if not safeGuid or not safeGuid:find("^Player%-") then return end
+
+    local cleanName = ODD.API and ODD.API.Forever and ODD.API.Forever:SanitizeText(name)
+    local cleanClass = ODD.API and ODD.API.Forever and ODD.API.Forever:SanitizeText(classFile)
+    local cleanRace = ODD.API and ODD.API.Forever and ODD.API.Forever:SanitizeText(race)
+    local cleanZone = ODD.API and ODD.API.Forever and ODD.API.Forever:SanitizeText(zone)
+    local now = time()
+
+    local existing = observedEnemiesByGuid[safeGuid]
+    local rec = existing or { guid = safeGuid }
+    rec.name = cleanName or rec.name
+    rec.class = (cleanClass and cleanClass ~= "UNKNOWN") and cleanClass or rec.class
+    rec.race = (cleanRace and cleanRace ~= "Alianza") and cleanRace or rec.race
+    rec.zone = cleanZone or rec.zone
+    rec.timestamp = now
+
+    observedEnemiesByGuid[safeGuid] = rec
+    if rec.name and rec.name ~= "" then
+        local norm = NormalizeMatchName(rec.name)
+        if norm ~= "" then
+            observedEnemiesByName[norm] = rec
         end
     end
-    if not events and type(GetDeathRecapEvents) == "function" then
+end
+
+local function ResolveEnemyByName(enemyName)
+    local cleanName = ODD.API and ODD.API.Forever and ODD.API.Forever:SanitizeText(enemyName)
+    if not cleanName or cleanName == "" then return nil end
+    local norm = NormalizeMatchName(cleanName)
+    if norm == "" then return nil end
+
+    -- 1. Tokens visibles activos
+    local tokens = { "target", "targettarget", "focus", "mouseover" }
+    for i = 1, 40 do
+        table.insert(tokens, "nameplate" .. i)
+    end
+    for _, tok in ipairs(tokens) do
+        if UnitExists(tok) and UnitIsPlayer(tok) and UnitIsEnemy("player", tok) then
+            local tokGuid = ODD.API.Forever:SanitizeGUID(UnitGUID(tok))
+            local tokName = ODD.API.Forever:GetFullName(tok) or ODD.API.Forever:SanitizeText(UnitName(tok))
+            if tokGuid and tokGuid:find("^Player%-") and tokName and IsSamePerson(tokName, cleanName) then
+                return { guid = tokGuid, name = tokName }
+            end
+        end
+    end
+
+    -- 2. Caché reciente de asesinos y némesis personales/hermandad ya registrados
+    local charDB = ODD.Database and ODD.Database:GetChar()
+    local nemTable = charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis
+    if nemTable then
+        for g, r in pairs(nemTable) do
+            if r and r.name and IsSamePerson(r.name, cleanName) and type(g) == "string" and g:find("^Player%-") then
+                return { guid = g, name = r.name }
+            end
+        end
+    end
+
+    local globalDB = ODD.Database and ODD.Database:GetGlobal()
+    local guildNem = globalDB and globalDB.guildNemesis
+    if guildNem then
+        for g, r in pairs(guildNem) do
+            if r and r.name and IsSamePerson(r.name, cleanName) and type(g) == "string" and g:find("^Player%-") then
+                return { guid = g, name = r.name }
+            end
+        end
+    end
+
+    for g, r in pairs(recentKillers) do
+        if r and r.name and IsSamePerson(r.name, cleanName) and type(g) == "string" and g:find("^Player%-") then
+            return { guid = g, name = r.name }
+        end
+    end
+
+    local obs = observedEnemiesByName[norm]
+    if obs and (time() - (obs.timestamp or 0)) <= 1800 and obs.guid and obs.guid:find("^Player%-") then
+        return { guid = obs.guid, name = obs.name or cleanName }
+    end
+
+    return nil
+end
+
+local function CollectDeathRecapEvents()
+    local recapID = (DeathRecapFrame and type(DeathRecapFrame.GetRecapID) == "function") and DeathRecapFrame:GetRecapID() or nil
+
+    if C_DeathRecap and type(C_DeathRecap.GetRecapEvents) == "function" then
+        local ok, evs = pcall(C_DeathRecap.GetRecapEvents, recapID)
+        if ok and type(evs) == "table" and #evs > 0 then
+            return evs
+        end
+        if recapID ~= nil then
+            local okNil, evsNil = pcall(C_DeathRecap.GetRecapEvents)
+            if okNil and type(evsNil) == "table" and #evsNil > 0 then
+                return evsNil
+            end
+        end
+    end
+
+    if type(GetDeathRecapEvents) == "function" then
         local ok, evs = pcall(GetDeathRecapEvents)
         if ok and type(evs) == "table" and #evs > 0 then
-            events = evs
+            return evs
         end
     end
 
+    if C_DeathRecap and type(C_DeathRecap.GetMostRecentDeathRecap) == "function" then
+        local ok, recap = pcall(C_DeathRecap.GetMostRecentDeathRecap)
+        if ok and type(recap) == "table" then
+            if type(recap.events) == "table" and #recap.events > 0 then
+                return recap.events
+            elseif #recap > 0 then
+                return recap
+            end
+        end
+    end
+
+    if C_DeathRecap and type(C_DeathRecap.GetKillingBlows) == "function" then
+        local ok, blows = pcall(C_DeathRecap.GetKillingBlows)
+        if ok and type(blows) == "table" and #blows > 0 then
+            return blows
+        end
+    end
+
+    return nil
+end
+
+-- Extrae los datos del enemigo que asestó el killing blow según C_DeathRecap (adaptado a Forever 16001)
+local function FindDeathRecapKiller(diedAt, diedGetTime, playerGUID, petGUID, diagEntries)
+    local events = CollectDeathRecapEvents()
     if not events then return nil end
 
-    local chosen = nil
-    for _, eventInfo in ipairs(events) do
+    local killerWithOverkill = nil
+    local killerAtLethalSlot = nil
+    local fallbackPlayerAttacker = nil
+
+    for idx, eventInfo in ipairs(events) do
         if type(eventInfo) == "table" then
-            local ok, srcGUID, srcName, dstGUID, stamp, overkill = pcall(function()
-                return eventInfo.sourceGUID, eventInfo.sourceName, eventInfo.destGUID, tonumber(eventInfo.timestamp), tonumber(eventInfo.overkill)
+            local rawSrcGUID, rawSrcName, rawDstGUID, rawStamp, rawOverkill, rawEvent, rawHideCaster
+            local okRead = pcall(function()
+                rawSrcGUID = eventInfo.sourceGUID or eventInfo.casterGUID
+                rawSrcName = eventInfo.sourceName or eventInfo.casterName
+                rawDstGUID = eventInfo.destGUID
+                rawStamp = eventInfo.timestamp
+                rawOverkill = eventInfo.overkill
+                rawEvent = eventInfo.event
+                rawHideCaster = eventInfo.hideCaster
             end)
 
-            if ok and type(srcGUID) == "string" and type(stamp) == "number" and type(overkill) == "number" and overkill >= 0 then
-                local recent = (stamp >= diedAt - 4 and stamp <= diedAt + 4)
-                local isPlayerVictim = (not playerGUID) or (dstGUID == playerGUID)
-                if recent and isPlayerVictim and (not chosen or stamp >= chosen.stamp) then
-                    chosen = { guid = srcGUID, name = srcName, stamp = stamp }
+            if okRead then
+                local srcGUID = ODD.API.Forever:SanitizeGUID(rawSrcGUID)
+                local srcName = ODD.API.Forever:SanitizeText(rawSrcName)
+                local dstGUID = ODD.API.Forever:SanitizeGUID(rawDstGUID)
+                local stamp = ODD.API.Forever:SanitizeNumber(rawStamp)
+                local overkill = ODD.API.Forever:SanitizeNumber(rawOverkill)
+                local evType = ODD.API.Forever:SanitizeText(rawEvent)
+                local hideCaster = (not ODD.API.Forever:IsSecret(rawHideCaster)) and (rawHideCaster == true)
+
+                local dstValid = true
+                if dstGUID then
+                    if (petGUID and dstGUID == petGUID) or dstGUID:find("^Pet%-") or dstGUID:find("^Creature%-") then
+                        dstValid = false
+                    elseif playerGUID and dstGUID ~= playerGUID then
+                        dstValid = false
+                    end
+                end
+
+                local timeValid = true
+                if stamp then
+                    if stamp > 1000000000 then
+                        timeValid = (stamp >= diedAt - 20 and stamp <= diedAt + 20)
+                    elseif diedGetTime and stamp > 0 then
+                        timeValid = (stamp >= diedGetTime - 20 and stamp <= diedGetTime + 20)
+                    end
+                end
+
+                local notSelfOrEnv = (evType ~= "ENVIRONMENTAL_DAMAGE")
+                    and (not hideCaster)
+                    and (not srcGUID or (srcGUID ~= playerGUID and srcGUID ~= petGUID))
+
+                local resolvedGuid = nil
+                local resolvedName = srcName
+                if dstValid and timeValid and notSelfOrEnv then
+                    resolvedGuid = (srcGUID and srcGUID:find("^Player%-")) and srcGUID or nil
+
+                    if not resolvedGuid and srcName then
+                        local byName = ResolveEnemyByName(srcName)
+                        if byName then
+                            resolvedGuid = byName.guid
+                            resolvedName = byName.name or srcName
+                        end
+                    end
+
+                    if resolvedGuid and resolvedGuid ~= playerGUID then
+                        local candidate = { guid = resolvedGuid, name = resolvedName, stamp = stamp or 0 }
+                        if overkill and overkill >= 0 then
+                            if not killerWithOverkill or (candidate.stamp >= killerWithOverkill.stamp) then
+                                killerWithOverkill = candidate
+                            end
+                        elseif idx == 1 and not killerAtLethalSlot then
+                            killerAtLethalSlot = candidate
+                        elseif not fallbackPlayerAttacker or (candidate.stamp >= fallbackPlayerAttacker.stamp) then
+                            fallbackPlayerAttacker = candidate
+                        end
+                    end
+                end
+
+                if diagEntries and idx <= 5 then
+                    table.insert(diagEntries, {
+                        idx = idx,
+                        srcName = srcName or (ODD.API.Forever:IsSecret(rawSrcName) and "<SECRET>" or tostring(rawSrcName)),
+                        srcGuid = srcGUID or (ODD.API.Forever:IsSecret(rawSrcGUID) and "<SECRET>" or tostring(rawSrcGUID)),
+                        dstGuid = dstGUID or (ODD.API.Forever:IsSecret(rawDstGUID) and "<SECRET>" or tostring(rawDstGUID)),
+                        overkill = tostring(overkill),
+                        stamp = tostring(stamp),
+                        dstValid = dstValid,
+                        timeValid = timeValid,
+                        notSelfOrEnv = notSelfOrEnv,
+                        resolvedGuid = tostring(resolvedGuid),
+                    })
                 end
             end
         end
     end
 
-    return chosen
+    return killerWithOverkill or killerAtLethalSlot or fallbackPlayerAttacker
 end
 
 -- Procesa la muerte del jugador y busca al asesino
-local function ProcessDeathRecap(ticket, diedAt, attempt)
+local function ProcessDeathRecap(ticket, diedAt, diedGetTime, attempt)
     if ticket ~= deathTicket then return end
+    if lastDeathRecordedAt > 0 and (time() - lastDeathRecordedAt) < DEATH_DEDUPE_SECONDS then
+        return
+    end
+
+    -- Cachear enemigos visibles justo al morir para disponer de nombre -> GUID aunque DeathRecap omita GUID
+    if ODD.Gnomes and ODD.Gnomes.Tracker and ODD.Gnomes.Tracker.ScanVisible then
+        pcall(function() ODD.Gnomes.Tracker:ScanVisible() end)
+    end
+
+    local isWorld = PvP:IsWorldPvP()
+    local diagEntries = {}
+    local playerGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("player"))
+    local petGUID = UnitExists("pet") and ODD.API.Forever:SanitizeGUID(UnitGUID("pet")) or nil
+    local killer = isWorld and FindDeathRecapKiller(diedAt, diedGetTime, playerGUID, petGUID, diagEntries) or nil
+
+    lastDeathDiag = {
+        timestamp = time(),
+        attempt = attempt,
+        isWorldPvP = isWorld,
+        hasRecapEvents = (C_DeathRecap and C_DeathRecap.HasRecapEvents) and select(2, pcall(C_DeathRecap.HasRecapEvents)) or "n/a",
+        events = diagEntries,
+        chosenGuid = killer and killer.guid or nil,
+        chosenName = killer and killer.name or nil,
+    }
 
     -- Regla estricta: Némesis NO aplica en Battlegrounds, Arenas ni Mazmorras/Bandas
-    if not PvP:IsWorldPvP() then return end
-
-    local playerGUID = ODD.API.Forever:SanitizeGUID(UnitGUID("player"))
-    local killer = FindDeathRecapKiller(diedAt, playerGUID)
+    if not isWorld then return end
 
     -- Si aún no ha llegado el evento y quedan intentos, reintentar (idéntico al timing de GRS)
     if not killer and attempt < 4 and C_Timer and C_Timer.After then
         local wait = ({ 0.35, 0.7, 1.2 })[attempt]
         C_Timer.After(wait, function()
-            ProcessDeathRecap(ticket, diedAt, attempt + 1)
+            ProcessDeathRecap(ticket, diedAt, diedGetTime, attempt + 1)
         end)
         return
     end
 
-    if not killer or not killer.guid:find("^Player%-") or killer.guid == playerGUID then
+    if not killer or not killer.guid or not killer.guid:find("^Player%-") or killer.guid == playerGUID then
         return
     end
 
-    PvP:RecordNemesisKillOnPlayer(killer.guid, killer.name)
+    lastDeathRecordedAt = time()
+    PvP:RecordNemesisKillOnPlayer(killer.guid, killer.name, { fromDeathRecap = true })
+end
+
+function PvP:DiagnoseDeathRecap()
+    local isWorld = self:IsWorldPvP()
+    local diag = lastDeathDiag
+    ODD:Log("=== Diagnóstico Némesis / DeathRecap ===")
+    print(string.format("  WorldPvP=%s | InInstance=%s | HasRecapEvents=%s",
+        tostring(isWorld),
+        tostring(IsInInstance and IsInInstance() or false),
+        tostring(diag and diag.hasRecapEvents or ((C_DeathRecap and C_DeathRecap.HasRecapEvents) and select(2, pcall(C_DeathRecap.HasRecapEvents)) or "n/a"))))
+    if not diag then
+        local liveEvents = CollectDeathRecapEvents()
+        print(string.format("  Sin muerte capturada aún en sesión. Eventos actuales en C_DeathRecap: %d", liveEvents and #liveEvents or 0))
+        return
+    end
+    print(string.format("  Último intento #%d | Elegido: %s (%s) | Eventos: %d",
+        diag.attempt or 0, tostring(diag.chosenName), tostring(diag.chosenGuid), #(diag.events or {})))
+    for _, e in ipairs(diag.events or {}) do
+        print(string.format("  [%d] src=%s (%s) dst=%s ok=%s t=%s valid=(%s,%s,%s) -> %s",
+            e.idx, tostring(e.srcName), tostring(e.srcGuid), tostring(e.dstGuid),
+            tostring(e.overkill), tostring(e.stamp),
+            tostring(e.dstValid), tostring(e.timeValid), tostring(e.notSelfOrEnv), tostring(e.resolvedGuid)))
+    end
 end
 
 -- Helper local para refrescar PvPTab de forma segura
@@ -320,17 +569,20 @@ local function RefreshPvPUI()
 end
 
 -- Registra la muerte del jugador por otro jugador enemigo:
--- si ya era némesis, suma muerte; siempre muestra enlace interactivo en chat para añadir/editar info
+-- si ya era némesis, suma muerte; si es nuevo, lo añade automáticamente a Mis Némesis
 function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
     if not killerGUID or killerGUID == "" then return end
 
     local charDB = ODD.Database:GetChar()
+    if charDB and charDB.observations and charDB.observations.pvp then
+        charDB.observations.pvp.nemesis = charDB.observations.pvp.nemesis or {}
+    end
     local nemTable = (charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis)
     local enemyName, enemyClass, enemyRace = ResolveKillerMetadata(killerGUID, killerName)
     local zone = GetZoneText() or "Mundo Abierto"
     local now = time()
 
-    -- Guardar en caché temporal de sesión para el flujo de [Añadir a Némesis]
+    -- Guardar en caché temporal de sesión
     local prevCached = recentKillers[killerGUID]
     recentKillers[killerGUID] = {
         guid = killerGUID,
@@ -345,26 +597,47 @@ function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
     local cColor = CLASS_COLORS[enemyClass] or "FFFF4444"
     local nameColored = string.format("|c%s%s|r", cColor, enemyName)
 
-    if nemTable and nemTable[killerGUID] then
-        local record = nemTable[killerGUID]
-        record.name = enemyName
-        record.class = (enemyClass ~= "UNKNOWN") and enemyClass or record.class
-        record.race = (enemyRace ~= "Alianza") and enemyRace or record.race
-        record.deathsTo = (record.deathsTo or 0) + 1
-        record.lastEncounter = now
-        record.lastDeathAt = now
-        record.zone = zone
-        record.status = "WANTED"
-        _G["ODDCharacterDB"] = charDB
-        RefreshPvPUI()
+    if nemTable then
+        if nemTable[killerGUID] then
+            local record = nemTable[killerGUID]
+            record.name = enemyName
+            record.class = (enemyClass ~= "UNKNOWN") and enemyClass or record.class
+            record.race = (enemyRace ~= "Alianza") and enemyRace or record.race
+            record.deathsTo = (record.deathsTo or 0) + 1
+            record.lastEncounter = now
+            record.lastDeathAt = now
+            record.zone = zone
+            record.status = "WANTED"
+            _G["ODDCharacterDB"] = charDB
+            RefreshPvPUI()
 
-        local editLink = BuildNemesisAddLink(killerGUID, enemyName, record.class, record.race, zone, "Editar info / Compartir")
-        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r Tu némesis %s te ha matado en |cFFFFFFFF%s|r (%d-%d). %s",
-            nameColored, zone, record.deathsTo, record.killsOn or 0, editLink))
-    else
-        local addLink = BuildNemesisAddLink(killerGUID, enemyName, enemyClass, enemyRace, zone, "Añadir a Némesis")
-        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r %s te ha matado en |cFFFFFFFF%s|r. %s",
-            nameColored, zone, addLink))
+            local linkLabel = (record.note and record.note ~= "") and "Editar nota" or "Añadir nota"
+            local noteLink = BuildNemesisAddLink(killerGUID, enemyName, record.class, record.race, zone, linkLabel)
+            DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r Se ha actualizado a %s en tu lista de némesis (%d-%d). %s",
+                nameColored, record.deathsTo, record.killsOn or 0, noteLink))
+        else
+            nemTable[killerGUID] = {
+                guid = killerGUID,
+                name = enemyName,
+                class = enemyClass,
+                race = enemyRace,
+                deathsTo = 1,
+                killsOn = 0,
+                firstEncounter = now,
+                lastEncounter = now,
+                lastDeathAt = now,
+                zone = zone,
+                status = "WANTED",
+                note = nil,
+            }
+            PruneNemesisTable(nemTable)
+            _G["ODDCharacterDB"] = charDB
+            RefreshPvPUI()
+
+            local noteLink = BuildNemesisAddLink(killerGUID, enemyName, enemyClass, enemyRace, zone, "Añadir nota")
+            DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r Se ha añadido a %s a tu lista de némesis. %s",
+                nameColored, noteLink))
+        end
     end
 end
 
@@ -548,13 +821,19 @@ function PvP:IngestGuildNemesis(entry, senderName, isSync)
     local zone = ODD.API.Forever:SanitizeText(entry.zone) or "Mundo Abierto"
     local status = (entry.status == "AVENGED") and "AVENGED" or "WANTED"
 
+    local isOriginalAuthorUpdate = (not isSync) and existing and existing.reportedBy and IsSamePerson(reporter, existing.reportedBy)
+    local mergedNote = cleanNote
+    if not mergedNote and not isOriginalAuthorUpdate then
+        mergedNote = existing and existing.note
+    end
+
     globalDB.guildNemesis[entry.guid] = {
         guid = entry.guid,
         name = enemyName,
         class = enemyClass,
         race = enemyRace,
         zone = zone,
-        note = cleanNote or (existing and existing.note),
+        note = mergedNote,
         reportedBy = reporter,
         reportedClass = ODD.API.Forever:SanitizeText(entry.reportedClass) or (existing and existing.reportedClass) or "WARRIOR",
         status = status,
@@ -624,21 +903,38 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
     local personalKillsOn = 0
     local personalDeathsTo = 0
     local lastDeathAt = nil
-    local nemClass = victimClass
-    local nemRace = victimRace
+    local nemClass = (victimClass and victimClass ~= "UNKNOWN") and victimClass or nil
+    local nemRace = (victimRace and victimRace ~= "Alianza") and victimRace or nil
+    local wasActiveTarget = false
 
-    -- 1. Comprobar Némesis personal
+    -- 1. Comprobar Némesis personal (por GUID o por nombre si fuera necesario)
     local charDB = ODD.Database:GetChar()
     local nemTable = charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesis
-    if nemTable and nemTable[victimGUID] then
-        local record = nemTable[victimGUID]
+    local personalKey = (nemTable and nemTable[victimGUID]) and victimGUID or nil
+    if not personalKey and nemTable and victimName and victimName ~= "" then
+        local normV = NormalizeMatchName(victimName)
+        if normV ~= "" then
+            for k, r in pairs(nemTable) do
+                if r.status ~= "AVENGED" and NormalizeMatchName(r.name) == normV then
+                    personalKey = k
+                    break
+                end
+            end
+        end
+    end
+
+    if nemTable and personalKey and nemTable[personalKey] then
+        local record = nemTable[personalKey]
         local wasWanted = (record.status ~= "AVENGED")
+        if wasWanted then wasActiveTarget = true end
         isPersonal = true
         record.killsOn = (record.killsOn or 0) + 1
         record.lastEncounter = now
         record.zone = zone
-        nemClass = nemClass or record.class
-        nemRace = nemRace or record.race
+        if nemClass and (not record.class or record.class == "UNKNOWN") then record.class = nemClass end
+        if nemRace and (not record.race or record.race == "Alianza") then record.race = nemRace end
+        nemClass = nemClass or ((record.class ~= "UNKNOWN") and record.class or nil)
+        nemRace = nemRace or ((record.race ~= "Alianza") and record.race or nil)
         personalKillsOn = record.killsOn
         personalDeathsTo = record.deathsTo or 1
         lastDeathAt = record.lastDeathAt
@@ -661,22 +957,39 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
     -- 2. Actualizar Misiones de Caza activas sobre este Némesis
     local globalDB = ODD.Database:GetGlobal()
     local guildNem = globalDB and globalDB.guildNemesis
-    local resolvedName = victimName or (guildNem and guildNem[victimGUID] and guildNem[victimGUID].name) or (nemTable and nemTable[victimGUID] and nemTable[victimGUID].name)
+    local resolvedName = victimName or (guildNem and guildNem[victimGUID] and guildNem[victimGUID].name) or (nemTable and personalKey and nemTable[personalKey] and nemTable[personalKey].name)
     local hasRemainingQuest = false
     if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.OnNemesisKilled then
         hasRemainingQuest = ODD.Guild.NemesisQuests:OnNemesisKilled(victimGUID, resolvedName, myName)
+        if hasRemainingQuest then
+            wasActiveTarget = true
+        end
     end
 
-    -- 3. Comprobar Némesis de Hermandad
+    -- 3. Comprobar Némesis de Hermandad (por GUID o por nombre activo)
     local isGuildKill = false
     local isGuildOtherAvenged = false
-    if guildNem and guildNem[victimGUID] then
-        local gRecord = guildNem[victimGUID]
+    local guildKey = (guildNem and guildNem[victimGUID]) and victimGUID or nil
+    if not guildKey and guildNem and resolvedName and resolvedName ~= "" then
+        local normG = NormalizeMatchName(resolvedName)
+        if normG ~= "" then
+            for k, r in pairs(guildNem) do
+                if r.status ~= "AVENGED" and NormalizeMatchName(r.name) == normG then
+                    guildKey = k
+                    break
+                end
+            end
+        end
+    end
+
+    if guildNem and guildKey and guildNem[guildKey] then
+        local gRecord = guildNem[guildKey]
         isGuildKill = true
         if not nemClass or nemClass == "UNKNOWN" then nemClass = gRecord.class end
         if not nemRace or nemRace == "Alianza" then nemRace = gRecord.race end
 
         if not hasRemainingQuest and gRecord.status ~= "AVENGED" then
+            wasActiveTarget = true
             if gRecord.reportedBy and not IsSamePerson(myName, gRecord.reportedBy) then
                 isGuildOtherAvenged = true
             end
@@ -723,6 +1036,7 @@ function PvP:CheckNemesisAvenged(victimGUID, victimName, victimClass, victimRace
             lastDeathAt = lastDeathAt,
             isGuildOtherAvenged = isGuildOtherAvenged,
             radarAlertAt = radarAt,
+            wasActiveTarget = wasActiveTarget,
         })
     end
 
@@ -850,6 +1164,35 @@ local function FindActiveNemesisMatch(nemTable, guid, normName)
     return nil
 end
 
+-- Clasifica el nivel de amenaza por reincidencia de muertes sufridas ante un Némesis
+function PvP:GetThreatTier(deathsTo, killsOn)
+    local d = tonumber(deathsTo) or 1
+    if d >= 5 then
+        return {
+            level = 3,
+            label = "PRIORIDAD HORDA",
+            hex = "FFFF2020",
+            border = { 1.0, 0.14, 0.14, 0.98 },
+            strip = { 1.0, 0.15, 0.15, 1 },
+        }
+    elseif d >= 3 then
+        return {
+            level = 2,
+            label = "PELIGRO",
+            hex = "FFFF7F00",
+            border = { 0.98, 0.46, 0.12, 0.96 },
+            strip = { 1.0, 0.50, 0.12, 1 },
+        }
+    end
+    return {
+        level = 1,
+        label = "RIVAL",
+        hex = "FFFFB040",
+        border = nil,
+        strip = nil,
+    }
+end
+
 function PvP:GetRadarNemesisInfo(guid, name)
     local normName = NormalizeMatchName(name)
     local charDB = ODD.Database:GetChar()
@@ -860,25 +1203,34 @@ function PvP:GetRadarNemesisInfo(guid, name)
     local personalMatch = FindActiveNemesisMatch(personalTable, guid, normName)
     local guildMatch = FindActiveNemesisMatch(guildTable, guid, normName)
 
-    if not guildMatch and ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.HasActiveQuestForEnemy then
-        if ODD.Guild.NemesisQuests:HasActiveQuestForEnemy(guid, name) then
+    local hasQuest, activeQ = false, nil
+    if ODD.Guild and ODD.Guild.NemesisQuests and ODD.Guild.NemesisQuests.HasActiveQuestForEnemy then
+        hasQuest, activeQ = ODD.Guild.NemesisQuests:HasActiveQuestForEnemy(guid, name)
+        if hasQuest and not guildMatch then
             guildMatch = (guildTable and guid and guildTable[guid]) or {
                 guid = guid,
                 name = name,
-                reportedBy = "Misión Activa",
+                reportedBy = (activeQ and activeQ.createdBy) or "Misión Activa",
             }
         end
     end
 
-    if not personalMatch and not guildMatch then
+    if not personalMatch and not guildMatch and not activeQ then
         return nil
     end
+
+    local maxDeaths = math.max(
+        personalMatch and (tonumber(personalMatch.deathsTo) or 1) or 0,
+        guildMatch and (tonumber(guildMatch.deathsTo) or 1) or 0
+    )
 
     return {
         isPersonal = (personalMatch ~= nil),
         isGuild = (guildMatch ~= nil),
         personal = personalMatch,
         guild = guildMatch,
+        activeQuest = activeQ,
+        threat = self:GetThreatTier(maxDeaths),
     }
 end
 
@@ -899,18 +1251,48 @@ function PvP:Initialize()
         PvP:OnMatchComplete(winner, duration)
     end)
 
-    -- Detección de muerte del jugador para capturar Némesis
+    -- Detección de muerte del jugador para capturar Némesis (deduplicado por ventana de 8s si el cliente dispara PLAYER_DEAD doble)
     ODD.Events:Register("PLAYER_DEAD", function()
-        deathTicket = deathTicket + 1
         local now = time()
-        ProcessDeathRecap(deathTicket, now, 1)
+        if lastDeathRecordedAt > 0 and (now - lastDeathRecordedAt) < DEATH_DEDUPE_SECONDS then
+            return
+        end
+        deathTicket = deathTicket + 1
+        local gt = (type(GetTime) == "function") and GetTime() or nil
+        ProcessDeathRecap(deathTicket, now, gt, 1)
     end)
 
-    -- También enganchar PARTY_KILL para comprobar si la víctima era Némesis
+    -- También enganchar PARTY_KILL para comprobar si la víctima era Némesis (con fallback si targetGUID viene secreto)
     ODD.Events:Register("PARTY_KILL", function(event, attackerGUID, targetGUID)
         local safeT = ODD.API.Forever:SanitizeGUID(targetGUID)
+        local resolvedName, resolvedClass, resolvedRace = nil, nil, nil
+        local srcTok = nil
+        if not safeT then
+            local tDead = UnitExists("target") and UnitIsEnemy("player", "target") and (UnitIsDead("target") or UnitIsDeadOrGhost("target"))
+            local ptDead = UnitExists("pettarget") and UnitIsEnemy("player", "pettarget") and (UnitIsDead("pettarget") or UnitIsDeadOrGhost("pettarget"))
+            if ptDead then
+                srcTok = "pettarget"
+            elseif tDead then
+                srcTok = "target"
+            end
+            if srcTok then
+                safeT = ODD.API.Forever:SanitizeGUID(UnitGUID(srcTok))
+            end
+        elseif type(UnitTokenFromGUID) == "function" then
+            local okTok, tok = pcall(UnitTokenFromGUID, safeT)
+            if okTok and tok then
+                srcTok = ODD.API.Forever:SanitizeText(tok)
+            end
+        end
+        if srcTok and UnitExists(srcTok) then
+            resolvedName = ODD.API.Forever:GetFullName(srcTok) or ODD.API.Forever:SanitizeText(UnitName(srcTok))
+            local _, cls = UnitClass(srcTok)
+            local locR, engR = UnitRace(srcTok)
+            resolvedClass = ODD.API.Forever:SanitizeText(cls)
+            resolvedRace = ODD.API.Forever:SanitizeText(engR) or ODD.API.Forever:SanitizeText(locR)
+        end
         if safeT then
-            PvP:CheckNemesisAvenged(safeT)
+            PvP:CheckNemesisAvenged(safeT, resolvedName, resolvedClass, resolvedRace)
         end
     end)
 

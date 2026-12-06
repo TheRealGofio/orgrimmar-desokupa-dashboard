@@ -28,6 +28,57 @@ local GNOME_FEMALE_VOICES = {
     "Sound\\character\\Gnome\\GnomeVocalFemale\\GnomeFemaleCheer01.ogg",
 }
 
+local GNOME_MALE_DEATH_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_3.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_4.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_5.mp3",
+}
+
+local GNOME_FEMALE_DEATH_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_3.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_4.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_5.mp3",
+}
+
+local GNOME_MALE_RAGEBAIT_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_male_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_male_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_male_3.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_male_4.mp3",
+}
+
+local GNOME_FEMALE_RAGEBAIT_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_female_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_female_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_female_3.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_female_4.mp3",
+}
+
+local NEMESIS_WARNING_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis_warning_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis_warning_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis_warning_3.mp3",
+}
+
+local NEMESIS_WITH_QUEST_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis_with_quest_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\nemesis_with_quest_2.mp3",
+}
+
+local function ResolveIsFemale(sex)
+    -- En WoW UnitSex / GetPlayerInfoByGUID: 1 = Neutro/Desconocido, 2 = Male, 3 = Female
+    if sex == 3 or sex == "FEMALE" or sex == "female" then
+        return true
+    elseif sex == 2 or sex == "MALE" or sex == "male" then
+        return false
+    end
+    return math.random(1, 2) == 2
+end
+
 -- Identificadores de sonido nativos de WoW (SoundKit IDs)
 -- 2828: Gnome Male Charge ("¡Por Gnomeregan!" auténtico)
 -- 2840: Gnome Female Charge (Grito de guerra gnoma auténtica)
@@ -46,8 +97,8 @@ local SOUNDKIT_IDS = {
 
 -- Reproduce un sonido de archivo o sonido nativo
 -- Intenta canales "Master" y "Dialog" para asegurar audibilidad independientemente de cvars de SFX
-function Audio:Play(filePaths, fallbackSoundKitId)
-    if ODD.Database and ODD.Database:GetSetting("muteSounds") then
+function Audio:Play(filePaths, fallbackSoundKitId, ignoreGlobalMute)
+    if not ignoreGlobalMute and ODD.Database and ODD.Database:GetSetting("muteSounds") then
         return false
     end
 
@@ -81,9 +132,31 @@ function Audio:Play(filePaths, fallbackSoundKitId)
     return played
 end
 
--- Sonido al abatir un gnomo (trompeta PvP / fanfarria)
-function Audio:PlayKillSound()
-    return self:Play({ SOUND_KILL_OGG, SOUND_KILL_MP3 }, SOUNDKIT_IDS.PVP_KILL)
+local function PlayRandomPool(pool, fallbackPaths, fallbackSoundKitId, ignoreGlobalMute)
+    if not ignoreGlobalMute and ODD.Database and ODD.Database:GetSetting("muteSounds") then
+        return false
+    end
+
+    if type(PlaySoundFile) == "function" and pool and #pool > 0 then
+        local pickPath = pool[math.random(1, #pool)]
+        local ok, handle = pcall(PlaySoundFile, pickPath, "Master")
+        if ok and handle ~= false and handle ~= nil then
+            return true
+        end
+    end
+
+    return Audio:Play(fallbackPaths, fallbackSoundKitId, ignoreGlobalMute)
+end
+
+-- Sonido aleatorio de muerte de gnomo según su sexo (con fallback a trompeta PvP)
+function Audio:PlayGnomeDeathSound(sex, ignoreGlobalMute)
+    local pool = ResolveIsFemale(sex) and GNOME_FEMALE_DEATH_SOUNDS or GNOME_MALE_DEATH_SOUNDS
+    return PlayRandomPool(pool, { SOUND_KILL_OGG, SOUND_KILL_MP3 }, SOUNDKIT_IDS.PVP_KILL, ignoreGlobalMute)
+end
+
+-- Sonido al abatir un gnomo
+function Audio:PlayKillSound(sex)
+    return self:PlayGnomeDeathSound(sex, false)
 end
 
 -- Sonido al desbloquear un logro
@@ -91,53 +164,29 @@ function Audio:PlayAchievementSound()
     return self:Play({ SOUND_ACHIEVEMENT_OGG, SOUND_ACHIEVEMENT_MP3 }, SOUNDKIT_IDS.ACHIEVEMENT)
 end
 
--- Sonido al detectar un gnomo enemigo cercano (Radar): Voz de gnomo según género a máximo volumen
-function Audio:PlayRadarAlertSound(sex)
-    if ODD.Database and ODD.Database:GetSetting("muteSounds") then
-        return false
+-- Sonido aleatorio (ragebait) al detectar un gnomo enemigo cercano en el Radar según su sexo
+function Audio:PlayRadarAlertSound(sex, ignoreGlobalMute)
+    local isFemale = ResolveIsFemale(sex)
+    local pool = isFemale and GNOME_FEMALE_RAGEBAIT_SOUNDS or GNOME_MALE_RAGEBAIT_SOUNDS
+    local fallbackVoices = isFemale and GNOME_FEMALE_VOICES or GNOME_MALE_VOICES
+    local fallbackKit = isFemale and SOUNDKIT_IDS.GNOME_FEMALE_CHARGE or SOUNDKIT_IDS.GNOME_MALE_CHARGE
+    local fallbackList = {}
+    for _, p in ipairs(fallbackVoices) do
+        table.insert(fallbackList, p)
     end
-
-    -- En WoW UnitSex: 1 = Neutro/Desconocido, 2 = Male, 3 = Female
-    local isFemale = false
-    if sex == 3 or sex == "FEMALE" or sex == "female" then
-        isFemale = true
-    elseif sex == 2 or sex == "MALE" or sex == "male" then
-        isFemale = false
-    else
-        -- Si no se pudo determinar el sexo, aleatorio 50/50
-        isFemale = (math.random(1, 2) == 2)
-    end
-
-    local voiceList = isFemale and GNOME_FEMALE_VOICES or GNOME_MALE_VOICES
-    local soundKitId = isFemale and SOUNDKIT_IDS.GNOME_FEMALE_CHARGE or SOUNDKIT_IDS.GNOME_MALE_CHARGE
-    local played = false
-
-    -- 1. Intentar reproducir archivos OGG internos directos de la voz correspondiente (canal Master)
-    if type(PlaySoundFile) == "function" then
-        local pickPath = voiceList[math.random(1, #voiceList)]
-        local ok, handle = pcall(PlaySoundFile, pickPath, "Master")
-        if ok and handle ~= false and handle ~= nil then
-            played = true
-        end
-    end
-
-    -- 2. Fallback a SoundKit IDs oficiales de gnomo según género (2828: Male, 2840: Female)
-    if not played and type(PlaySound) == "function" then
-        local ok, handle = pcall(PlaySound, soundKitId, "Master")
-        if ok and handle ~= false and handle ~= nil then
-            played = true
-        end
-    end
-
-    -- 3. Fallback a Media/Sounds local si lo hubiera
-    if not played then
-        self:Play({ SOUND_RADAR_OGG, SOUND_RADAR_MP3 }, soundKitId)
-    end
+    table.insert(fallbackList, SOUND_RADAR_OGG)
+    table.insert(fallbackList, SOUND_RADAR_MP3)
+    return PlayRandomPool(pool, fallbackList, fallbackKit, ignoreGlobalMute)
 end
 
--- Sonido genérico de alerta al detectar un Némesis (de hermandad o no-gnomo) en el Radar
-function Audio:PlayNemesisAlertSound()
-    return self:Play({ SOUND_NEMESIS_OGG, SOUND_NEMESIS_MP3 }, SOUNDKIT_IDS.NEMESIS_ALERT)
+-- Alarma aleatoria al detectar un Némesis (personal o de hermandad) en el Radar
+function Audio:PlayNemesisAlertSound(ignoreGlobalMute)
+    return PlayRandomPool(NEMESIS_WARNING_SOUNDS, { SOUND_NEMESIS_OGG, SOUND_NEMESIS_MP3 }, SOUNDKIT_IDS.NEMESIS_ALERT, ignoreGlobalMute)
+end
+
+-- Alarma aleatoria prioritaria cuando el Némesis detectado tiene una Misión de Caza activa
+function Audio:PlayRewardNemesisAlertSound(ignoreGlobalMute)
+    return PlayRandomPool(NEMESIS_WITH_QUEST_SOUNDS, { SOUND_ACHIEVEMENT_OGG, SOUND_ACHIEVEMENT_MP3 }, SOUNDKIT_IDS.ACHIEVEMENT, ignoreGlobalMute)
 end
 
 -- Sonido nativo de WoW al completar una misión de caza

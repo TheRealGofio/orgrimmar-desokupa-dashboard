@@ -113,6 +113,38 @@ local function ExtractUnitLevel(token)
     return "??"
 end
 
+local function NormalizeSex(val)
+    local n = ODD.API.Forever:SanitizeNumber(val)
+    if n == 2 or n == 3 then
+        return n
+    end
+    return nil
+end
+
+local function ExtractUnitSex(token)
+    if not token or not UnitExists(token) or type(UnitSex) ~= "function" then
+        return nil
+    end
+    local ok, rawSex = pcall(UnitSex, token)
+    if ok then
+        return NormalizeSex(rawSex)
+    end
+    return nil
+end
+
+local function StoreGnomeCache(guid, name, classFile, level, sex)
+    if not guid then return end
+    local prev = targetGnomeCache[guid]
+    targetGnomeCache[guid] = {
+        name = name or (prev and prev.name) or "Gnomo desconocido",
+        classFile = classFile or (prev and prev.classFile),
+        level = level or (prev and prev.level),
+        sex = NormalizeSex(sex) or (prev and prev.sex),
+        timestamp = time(),
+    }
+    liveSeenGnomes[guid] = "gnome"
+end
+
 -- Actualiza la caché de mascota activa del jugador y sus invocaciones/guardianes visibles
 local function UpdatePetIdentity()
     if UnitExists("pet") then
@@ -169,14 +201,9 @@ function Tracker:CheckTargetAuras()
     local okClass, _, rawClass = pcall(UnitClass, "target")
     local classFile = ODD.API.Forever:SanitizeText(rawClass)
     local level = ExtractUnitLevel("target")
+    local sex = ExtractUnitSex("target")
 
-    targetGnomeCache[guid] = {
-        name = name or "Gnomo desconocido",
-        classFile = classFile,
-        level = level,
-        timestamp = time()
-    }
-    liveSeenGnomes[guid] = "gnome"
+    StoreGnomeCache(guid, name, classFile, level, sex)
 
     local wasEating = false
     local wasMounted = false
@@ -259,18 +286,13 @@ function Tracker:GetTargetInfo(unitToken, unitGUID)
         local okClass, _, rawClass = pcall(UnitClass, token)
         local classFile = ODD.API.Forever:SanitizeText(rawClass)
         local level = ExtractUnitLevel(token)
+        local sex = ExtractUnitSex(token)
 
         if isGnome then
             if safeG then
-                targetGnomeCache[safeG] = {
-                    name = name or "Gnomo desconocido",
-                    classFile = classFile,
-                    level = level,
-                    timestamp = time()
-                }
-                liveSeenGnomes[safeG] = "gnome"
+                StoreGnomeCache(safeG, name, classFile, level, sex)
             end
-            return true, "Gnome", name, classFile, level
+            return true, "Gnome", name, classFile, level, sex or (safeG and targetGnomeCache[safeG] and targetGnomeCache[safeG].sex)
         end
     end
 
@@ -279,19 +301,19 @@ function Tracker:GetTargetInfo(unitToken, unitGUID)
         local liveKind = liveSeenGnomes[safeG]
         if liveKind == "gnome" then
             local cached = targetGnomeCache[safeG]
-            return true, "Gnome", cached and cached.name, cached and cached.classFile, cached and cached.level
+            return true, "Gnome", cached and cached.name, cached and cached.classFile, cached and cached.level, cached and cached.sex
         elseif liveKind == "other" then
-            return false, "OtherRace", nil, nil, nil
+            return false, "OtherRace", nil, nil, nil, nil
         end
 
         local cached = targetGnomeCache[safeG]
         if cached and (time() - (cached.timestamp or 0)) < GNOME_MEMORY_TTL then
-            return true, "Gnome", cached.name, cached.classFile, cached.level
+            return true, "Gnome", cached.name, cached.classFile, cached.level, cached.sex
         end
 
         local other = otherRaceCache[safeG]
         if other and (time() - (other.timestamp or 0)) < GNOME_MEMORY_TTL then
-            return false, "OtherRace", nil, nil, nil
+            return false, "OtherRace", nil, nil, nil, nil
         end
     end
 
@@ -309,39 +331,28 @@ function Tracker:GetTargetInfo(unitToken, unitGUID)
             local engRace = ODD.API.Forever:SanitizeText(arg4)
             local pName = ODD.API.Forever:SanitizeText(arg6)
             local cFile = ODD.API.Forever:SanitizeText(arg2)
+            local sexVal = NormalizeSex(arg5)
 
             local kind = ClassifyRace(engRace, locRace)
             if kind == "gnome" then
-                targetGnomeCache[safeG] = {
-                    name = pName or "Gnomo desconocido",
-                    classFile = cFile,
-                    level = "??",
-                    timestamp = time()
-                }
-                liveSeenGnomes[safeG] = "gnome"
-                return true, "Gnome", pName, cFile, nil
+                StoreGnomeCache(safeG, pName, cFile, nil, sexVal)
+                return true, "Gnome", pName, cFile, nil, targetGnomeCache[safeG] and targetGnomeCache[safeG].sex
             elseif kind == "other" then
                 otherRaceCache[safeG] = { timestamp = time() }
                 liveSeenGnomes[safeG] = "other"
-                return false, "OtherRace", nil, nil, nil
+                return false, "OtherRace", nil, nil, nil, nil
             end
 
             -- Si no encajó en arg3/arg4, probar offset alternativo donde localizedRace es arg4
             local altKind = ClassifyRace(arg4, arg3)
             if altKind == "gnome" then
-                targetGnomeCache[safeG] = {
-                    name = pName or "Gnomo desconocido",
-                    classFile = cFile,
-                    level = "??",
-                    timestamp = time()
-                }
-                liveSeenGnomes[safeG] = "gnome"
-                return true, "Gnome", pName, cFile, nil
+                StoreGnomeCache(safeG, pName, cFile, nil, sexVal)
+                return true, "Gnome", pName, cFile, nil, targetGnomeCache[safeG] and targetGnomeCache[safeG].sex
             end
         end
     end
 
-    return false, "UNVERIFIED", nil, nil, nil
+    return false, "UNVERIFIED", nil, nil, nil, nil
 end
 
 -- Comprueba si el atacante es el jugador local o una mascota/tótem/guardián propio
@@ -412,6 +423,10 @@ function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill, preferredTo
     local safeAttacker = ODD.API.Forever:SanitizeGUID(attackerGUID)
 
     if not safeVictim then return end
+    if safeVictim:find("^Pet%-") or safeVictim:find("^Creature%-") then return end
+    if preferredToken and UnitExists(preferredToken) and type(UnitIsPlayer) == "function" and not SafeBool(UnitIsPlayer, preferredToken) then
+        return
+    end
 
     local now = time()
 
@@ -485,7 +500,7 @@ function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill, preferredTo
     end
 
     -- 4. Regla: Verificación de raza (Gnomo) y lectura de metadata
-    local isGnome, raceInfo, victimName, victimClass, victimLevel = self:GetTargetInfo(preferredToken, safeVictim)
+    local isGnome, raceInfo, victimName, victimClass, victimLevel, victimSex = self:GetTargetInfo(preferredToken, safeVictim)
     if not isGnome then
         return
     end
@@ -502,11 +517,11 @@ function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill, preferredTo
         wasMounted = auraData.wasMounted == true
     end
 
-    self:RecordVerifiedKill(safeVictim, victimName, victimClass, victimLevel, wasEating, wasMounted)
+    self:RecordVerifiedKill(safeVictim, victimName, victimClass, victimLevel, wasEating, wasMounted, victimSex)
 end
 
 -- Persiste la baja en la base de datos del personaje
-function Tracker:RecordVerifiedKill(targetGUID, victimName, victimClass, victimLevel, wasEating, wasMounted)
+function Tracker:RecordVerifiedKill(targetGUID, victimName, victimClass, victimLevel, wasEating, wasMounted, victimSex)
     local charDB = ODD.Database:GetChar()
     if not charDB then return end
 
@@ -644,9 +659,9 @@ function Tracker:RecordVerifiedKill(targetGUID, victimName, victimClass, victimL
     -- Anuncio público por el chat de hermandad (/g)
     self:AnnounceToGuild(killRecord, gnomes.kills)
 
-    -- Reproducir sonido de baja de gnomo
+    -- Reproducir sonido aleatorio de muerte de gnomo según su sexo
     if ODD.Audio and ODD.Audio.PlayKillSound then
-        ODD.Audio:PlayKillSound()
+        ODD.Audio:PlayKillSound(victimSex)
     end
 
     -- Comprobar y notificar logros nuevos (Toast en pantalla + sonido)
@@ -752,15 +767,15 @@ function Tracker:InspectUnit(token)
     local okClass, _, rawClass = pcall(UnitClass, token)
     local classFile = ODD.API.Forever:SanitizeText(rawClass)
     local level = ExtractUnitLevel(token)
+    local sex = ExtractUnitSex(token)
+
+    if isEnemy and ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.ObserveEnemyPlayer then
+        local raceClean = ODD.API.Forever:SanitizeText(raceFile) or ODD.API.Forever:SanitizeText(localizedRace)
+        ODD.PvP.Tracker:ObserveEnemyPlayer(guid, name, classFile, raceClean, GetZoneText())
+    end
 
     if isGnome then
-        targetGnomeCache[guid] = {
-            name = name or "Gnomo desconocido",
-            classFile = classFile,
-            level = level,
-            timestamp = time()
-        }
-        liveSeenGnomes[guid] = "gnome"
+        StoreGnomeCache(guid, name, classFile, level, sex)
     end
 
     -- Comprobar si es un Némesis activo (personal o de hermandad)
@@ -781,13 +796,17 @@ function Tracker:InspectUnit(token)
     end
 end
 
--- Escaneo de objetivos visibles activos
+-- Escaneo de objetivos visibles activos (incluye targettarget y placas para no perder némesis ni gnomos cercanos)
 function Tracker:ScanVisible()
     UpdatePetIdentity()
     Tracker:InspectUnit("target")
+    Tracker:InspectUnit("targettarget")
     Tracker:InspectUnit("mouseover")
     Tracker:InspectUnit("focus")
     Tracker:InspectUnit("pettarget")
+    for i = 1, 40 do
+        Tracker:InspectUnit("nameplate" .. i)
+    end
 end
 
 -- Inicializa la escucha de eventos de combate
@@ -796,6 +815,9 @@ function Tracker:Initialize()
 
     -- Escuchar eventos de ciclo de vida del entorno
     ODD.Events:Register("PLAYER_ENTERING_WORLD", function()
+        if ODD.Gnomes and ODD.Gnomes.Radar and ODD.Gnomes.Radar.Warmup then
+            ODD.Gnomes.Radar:Warmup()
+        end
         Tracker:ScanVisible()
     end)
     ODD.Events:Register("PLAYER_TARGET_CHANGED", function()
@@ -897,7 +919,14 @@ function Tracker:Initialize()
             Tracker:OnKillEvent(UnitGUID("player"), guid, true, unit)
             if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.CheckNemesisAvenged then
                 local enemyName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName(unit)) or UnitName(unit)
-                ODD.PvP.Tracker:CheckNemesisAvenged(guid, enemyName)
+                local _, unitClass = UnitClass(unit)
+                local locRace, engRace = UnitRace(unit)
+                ODD.PvP.Tracker:CheckNemesisAvenged(
+                    guid,
+                    enemyName,
+                    ODD.API.Forever:SanitizeText(unitClass),
+                    ODD.API.Forever:SanitizeText(engRace) or ODD.API.Forever:SanitizeText(locRace)
+                )
             end
         end
     end)

@@ -422,6 +422,10 @@ SlashCmdList["ODD"] = function(msg)
                     ODD.UI.SoundboardModal:Toggle()
                 end
             end
+        elseif cmd == "nemdiag" then
+            if ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.DiagnoseDeathRecap then
+                ODD.PvP.Tracker:DiagnoseDeathRecap()
+            end
         elseif cmd == "status" then
             ODD:Log("=== Estado de ODD (%s) ===", ODD.version)
             local caps = ODD.Capabilities:GetAll()

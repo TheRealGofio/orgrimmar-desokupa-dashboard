@@ -370,9 +370,20 @@ function PvPTab:Refresh()
                 end
             else
                 local isWanted = (item.status == "WANTED")
+                local tier = (ODD.PvP and ODD.PvP.Tracker and ODD.PvP.Tracker.GetThreatTier)
+                    and ODD.PvP.Tracker:GetThreatTier(item.deathsTo, item.killsOn) or nil
+
                 if isWanted then
-                    row:SetBackdropBorderColor(0.65, 0.22, 0.18, 0.85)
-                    row.status:SetText("|cFFFF4444[BUSCADO]|r")
+                    if tier and tier.level == 3 then
+                        row:SetBackdropBorderColor(1.0, 0.14, 0.14, 0.98)
+                        row.status:SetText("|cFFFF2020[PRIORIDAD HORDA]|r")
+                    elseif tier and tier.level == 2 then
+                        row:SetBackdropBorderColor(0.96, 0.48, 0.12, 0.95)
+                        row.status:SetText("|cFFFF7F00[PELIGRO]|r")
+                    else
+                        row:SetBackdropBorderColor(0.65, 0.22, 0.18, 0.85)
+                        row.status:SetText("|cFFFF4444[BUSCADO]|r")
+                    end
                 else
                     row:SetBackdropBorderColor(0.20, 0.58, 0.25, 0.80)
                     row.status:SetText("|cFF00FF66[VENGADO]|r")

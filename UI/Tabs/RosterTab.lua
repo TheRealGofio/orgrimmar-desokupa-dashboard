@@ -83,39 +83,44 @@ function RosterTab:Refresh()
 
     local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "Tú"
     local myShortName = UnitName("player") or myName
-    local myKills, myPoints = 0, 0
+    local myKills, myPoints, myNemAvenged, myNemQuests = 0, 0, 0, 0
     local charDB = ODD.Database:GetChar()
     if charDB and charDB.observations and charDB.observations.gnomes then
         myKills = charDB.observations.gnomes.kills or 0
+    end
+    if charDB and charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesisStats then
+        local nst = charDB.observations.pvp.nemesisStats
+        myNemAvenged = (nst.personalAvenged or 0) + (nst.guildAvenged or 0)
+        myNemQuests = nst.questsCompleted or 0
     end
     if ODD.Achievements and ODD.Achievements.Medals then
         myPoints = ODD.Achievements.Medals:GetPlayerAchievementPoints()
     end
 
     local function GetMemberStats(cleanName)
-        if not cleanName or cleanName == "" then return 0, 0 end
+        if not cleanName or cleanName == "" then return 0, 0, 0, 0 end
         local isSame = ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer
         if isSame and (isSame(ODD.API.Forever, cleanName, myName) or isSame(ODD.API.Forever, cleanName, myShortName)) then
-            return myKills, myPoints
+            return myKills, myPoints, myNemAvenged, myNemQuests
         end
         local cLower = cleanName:lower()
         if cLower == myName:lower() or cLower == myShortName:lower() then
-            return myKills, myPoints
+            return myKills, myPoints, myNemAvenged, myNemQuests
         end
         local prof = profiles[cleanName]
         if prof then
-            return prof.gnomeKills or 0, prof.achievementPoints or 0
+            return prof.gnomeKills or 0, prof.achievementPoints or 0, prof.nemesisAvenged or 0, prof.nemesisQuests or 0
         end
         for pName, pData in pairs(profiles) do
             if isSame and isSame(ODD.API.Forever, pName, cleanName) then
-                return pData.gnomeKills or 0, pData.achievementPoints or 0
+                return pData.gnomeKills or 0, pData.achievementPoints or 0, pData.nemesisAvenged or 0, pData.nemesisQuests or 0
             end
             local pLower = pName:lower()
             if pLower == cLower or pLower:find("^" .. cLower) or cLower:find("^" .. pLower) then
-                return pData.gnomeKills or 0, pData.achievementPoints or 0
+                return pData.gnomeKills or 0, pData.achievementPoints or 0, pData.nemesisAvenged or 0, pData.nemesisQuests or 0
             end
         end
-        return 0, 0
+        return 0, 0, 0, 0
     end
 
     local rowHeight = 25
@@ -137,32 +142,39 @@ function RosterTab:Refresh()
 
             local rName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             rName:SetPoint("LEFT", row, "LEFT", 50, 0)
-            rName:SetWidth(145)
+            rName:SetWidth(140)
             rName:SetJustifyH("LEFT")
             rName:SetWordWrap(false)
             row.name = rName
 
             local rLvl = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            rLvl:SetPoint("LEFT", row, "LEFT", 200, 0)
+            rLvl:SetPoint("LEFT", row, "LEFT", 194, 0)
             row.lvl = rLvl
 
             local rRank = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            rRank:SetPoint("LEFT", row, "LEFT", 242, 0)
-            rRank:SetWidth(120)
+            rRank:SetPoint("LEFT", row, "LEFT", 228, 0)
+            rRank:SetWidth(104)
             rRank:SetJustifyH("LEFT")
             rRank:SetWordWrap(false)
             row.rank = rRank
 
             local rTitle = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            rTitle:SetPoint("LEFT", row, "LEFT", 368, 0)
-            rTitle:SetWidth(180)
+            rTitle:SetPoint("LEFT", row, "LEFT", 338, 0)
+            rTitle:SetWidth(150)
             rTitle:SetJustifyH("LEFT")
             rTitle:SetWordWrap(false)
             row.title = rTitle
 
+            local rNemesis = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            rNemesis:SetPoint("LEFT", row, "LEFT", 496, 0)
+            rNemesis:SetWidth(74)
+            rNemesis:SetJustifyH("CENTER")
+            rNemesis:SetWordWrap(false)
+            row.nemesis = rNemesis
+
             local rZone = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             rZone:SetPoint("RIGHT", row, "RIGHT", -10, 0)
-            rZone:SetWidth(156)
+            rZone:SetWidth(130)
             rZone:SetJustifyH("RIGHT")
             rZone:SetWordWrap(false)
             row.zone = rZone
@@ -182,6 +194,8 @@ function RosterTab:Refresh()
                     end
                     GameTooltip:AddLine(string.format("Bajas verificadas/declaradas: |cFFFFD100%d|r", self.kills or 0), 1, 1, 1)
                     GameTooltip:AddLine(string.format("Puntos de Logro: |cFF00FFCC%d pts|r", self.points or 0), 1, 1, 1)
+                    GameTooltip:AddLine(string.format("Némesis abatidos: |cFFFF5555%d|r", self.nemesisAvenged or 0), 1, 1, 1)
+                    GameTooltip:AddLine(string.format("Contratos completados: |cFFFFD100%d|r", self.nemesisQuests or 0), 1, 1, 1)
                     if md.online then
                         GameTooltip:AddLine(string.format("Ubicación: |cFF00FF00%s|r", md.zone or "Mundo Abierto"), 0.8, 1, 0.8)
                     else
@@ -207,9 +221,11 @@ function RosterTab:Refresh()
 
         local classCol = CLASS_COLORS[m.className] or "FFFFFFFF"
         local cleanName = Ambiguate(m.name or "Desconocido", "none")
-        local kCount, pCount = GetMemberStats(cleanName)
+        local kCount, pCount, nemCount, questCount = GetMemberStats(cleanName)
         row.kills = kCount
         row.points = pCount
+        row.nemesisAvenged = nemCount or 0
+        row.nemesisQuests = questCount or 0
 
         local isR1Kills = (rank1KillsName and cleanName:lower() == rank1KillsName)
         local isR1Points = (rank1PointsName and cleanName:lower() == rank1PointsName)
@@ -234,6 +250,11 @@ function RosterTab:Refresh()
 
         row.rank:SetText(string.format("|cFFCCCCCC%s|r", m.rankName or "-"))
         row.title:SetText(string.format("|c%s%s|r", hColor, hTitle))
+        if (nemCount or 0) > 0 or (questCount or 0) > 0 then
+            row.nemesis:SetText(string.format("|cFFFF7A7A%d|r / |cFFFFD100%d|r", nemCount or 0, questCount or 0))
+        else
+            row.nemesis:SetText("|cFF6666660 / 0|r")
+        end
         row:Show()
     end
 
@@ -299,16 +320,22 @@ function RosterTab:Create(parent)
     colName:SetText("Nombre")
 
     local colLvl = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colLvl:SetPoint("LEFT", headerFrame, "LEFT", 200, 0)
+    colLvl:SetPoint("LEFT", headerFrame, "LEFT", 194, 0)
     colLvl:SetText("Nv.")
 
     local colRank = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colRank:SetPoint("LEFT", headerFrame, "LEFT", 242, 0)
+    colRank:SetPoint("LEFT", headerFrame, "LEFT", 228, 0)
     colRank:SetText("Rango")
 
     local colTitle = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    colTitle:SetPoint("LEFT", headerFrame, "LEFT", 368, 0)
+    colTitle:SetPoint("LEFT", headerFrame, "LEFT", 338, 0)
     colTitle:SetText("Título Honorífico ODD")
+
+    local colNemesis = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    colNemesis:SetPoint("LEFT", headerFrame, "LEFT", 496, 0)
+    colNemesis:SetWidth(74)
+    colNemesis:SetJustifyH("CENTER")
+    colNemesis:SetText("Ném / Mis")
 
     local colZone = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     colZone:SetPoint("RIGHT", headerFrame, "RIGHT", -10, 0)
