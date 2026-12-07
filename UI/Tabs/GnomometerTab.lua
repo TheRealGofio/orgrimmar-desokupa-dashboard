@@ -116,7 +116,7 @@ function GnomometerTab:Refresh()
             end
 
             local color = CLASS_COLORS[entry.className] or "FFFFFFFF"
-            local tag = entry.isSelf and "  |cFF00FF66(Tú)|r" or "  |cFF777777(Declarado)|r"
+            local tag = entry.isSelf and "  |cFF00FF66(Tú)|r" or ""
             row.name:SetText(string.format("|c%s%s|r%s", color, entry.name or "?", tag))
             row.kills:SetText(string.format("|cFFFFD100%d Bajas|r", entry.kills or 0))
             row.points:SetText(string.format("|cFF00FFCC%d pts|r", entry.points or 0))

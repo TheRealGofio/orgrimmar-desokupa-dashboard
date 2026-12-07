@@ -330,7 +330,7 @@ function HistoryTab:Refresh()
         if ev.wasMounted then table.insert(tagList, "|cFF00FFCC[Montura]|r") end
         if ev.inGuildGroup then table.insert(tagList, "|cFF00FF00[Grupo Guild]|r") end
         if #tagList == 0 then
-            row.tagsFs:SetText(ev.isSelf and "|cFF00FF00Verificado|r" or "|cFF888888Declarado|r")
+            row.tagsFs:SetText(ev.isSelf and "|cFF00FF00Propio|r" or "|cFF888888Hermandad|r")
         else
             row.tagsFs:SetText(table.concat(tagList, " "))
         end

@@ -102,6 +102,18 @@ function Sync:BroadcastHello(delaySeconds)
             local profile = ODD.Guild.Profiles:GetLocalProfile()
             if profile.mainCharacter then data.main = profile.mainCharacter end
             if profile.customRole then data.role = profile.customRole end
+            if ODD.Achievements and ODD.Achievements.Rankings and ODD.Achievements.Rankings.GetSelectedTitleId then
+                local selTid = ODD.Achievements.Rankings:GetSelectedTitleId()
+                if selTid and selTid ~= "auto" then
+                    data.tid = selTid
+                end
+            end
+            if ODD.Achievements and ODD.Achievements.Rankings and ODD.Achievements.Rankings.GetSelectedFrameId then
+                local selFid = ODD.Achievements.Rankings:GetSelectedFrameId()
+                if selFid and selFid ~= "auto" then
+                    data.fid = selFid
+                end
+            end
         end
 
         -- Añadir estadísticas de bajas del Gnomómetro, puntos de logro y top zonas si está configurado compartir estadísticas
@@ -654,8 +666,10 @@ function Sync:OnMessageReceived(text, channel, sender)
                 level = data.lvl,
                 main = data.main,
                 role = data.role,
+                selectedTitleId = (type(data.tid) == "string" and data.tid ~= "") and data.tid or nil,
+                selectedFrameId = (type(data.fid) == "string" and data.fid ~= "") and data.fid or nil,
                 lastSeen = time(),
-                origin = string.format("Declarado por %s (no verificado)", senderName),
+                origin = string.format("Sincronizado por %s", senderName),
             }
 
             -- Comprobación de versión desactualizada P2P
@@ -669,30 +683,36 @@ function Sync:OnMessageReceived(text, channel, sender)
                     DEFAULT_CHAT_FRAME:AddMessage(warnMsg)
                 end
             end
-            if data.gk or data.ap or data.na or data.nq then
-                presenceList[senderName].gnomeKills = tonumber(data.gk) or 0
-                presenceList[senderName].achievementPoints = tonumber(data.ap) or 0
-                presenceList[senderName].nemesisAvenged = tonumber(data.na) or 0
-                presenceList[senderName].nemesisQuests = tonumber(data.nq) or 0
-                presenceList[senderName].topZones = data.tz
+            -- Registrar/actualizar siempre al compañero con ODD en globalDB.profiles aunque shareStats esté desactivado
+            local globalDB = ODD.Database:GetGlobal()
+            if globalDB then
+                globalDB.profiles = globalDB.profiles or {}
+                globalDB.profiles[senderName] = globalDB.profiles[senderName] or {}
+                local prof = globalDB.profiles[senderName]
+                prof.name = senderName
+                if data.cls then prof.className = data.cls end
+                prof.selectedTitleId = (type(data.tid) == "string" and data.tid ~= "") and data.tid or nil
+                prof.selectedFrameId = (type(data.fid) == "string" and data.fid ~= "") and data.fid or nil
 
-                -- Guardar en los perfiles globales para persistencia en el Leaderboard
-                local globalDB = ODD.Database:GetGlobal()
-                if globalDB then
-                    globalDB.profiles = globalDB.profiles or {}
-                    globalDB.profiles[senderName] = globalDB.profiles[senderName] or {}
-                    local prof = globalDB.profiles[senderName]
-                    prof.name = senderName
-                    prof.className = data.cls
-                    prof.gnomeKills = tonumber(data.gk) or 0
-                    prof.achievementPoints = tonumber(data.ap) or 0
+                if data.gk or data.ap or data.na or data.nq then
+                    presenceList[senderName].gnomeKills = tonumber(data.gk) or 0
+                    presenceList[senderName].achievementPoints = tonumber(data.ap) or 0
+                    presenceList[senderName].nemesisAvenged = tonumber(data.na) or 0
+                    presenceList[senderName].nemesisQuests = tonumber(data.nq) or 0
+                    presenceList[senderName].topZones = data.tz
+
+                    if data.gk ~= nil then prof.gnomeKills = tonumber(data.gk) or 0 end
+                    if data.ap ~= nil then prof.achievementPoints = tonumber(data.ap) or 0 end
                     if data.na ~= nil then prof.nemesisAvenged = tonumber(data.na) or 0 end
                     if data.nq ~= nil then prof.nemesisQuests = tonumber(data.nq) or 0 end
                     if data.tz then
                         prof.topZones = data.tz
                     end
-                    prof.updatedAt = time()
-                    _G["ODDDB"] = globalDB
+                end
+                prof.updatedAt = time()
+                _G["ODDDB"] = globalDB
+                if ODD.UI and ODD.UI.UnitBadge and ODD.UI.UnitBadge.RefreshTargetBadge then
+                    ODD.UI.UnitBadge:RefreshTargetBadge()
                 end
             end
 

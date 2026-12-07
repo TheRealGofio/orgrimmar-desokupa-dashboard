@@ -4,6 +4,40 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.0] - 2026-12-07
+
+### Español
+
+#### Escenarios 3D por Clase y Temática Visual Automática
+- **Fondos temáticos por clase en Cuartel General:** Añadidas **9 ilustraciones ambientales** detrás del modelo 3D de tu personaje (*Altar de Durotar*, *Forja de Orgrimmar*, *Sagrario de Lunargenta*, *Claro de los Baldíos*, *Callejón de Sombras*, *Templo Crepuscular*, *Observatorio Arcano*, *Cámara de Ritual Vil* y *Arboleda Lunar*). Se aplica automáticamente el de tu clase, con un nuevo selector inferior para alternar entre **Automático**, **Sin fondo** o cualquier escenario de clase.
+- **Colores de interfaz por clase en Ajustes:** La paleta visual del panel se adapta ahora automáticamente al color de tu clase de WoW (**Auto** por defecto), permitiendo también elegir manualmente cualquiera de las 9 clases desde **Ajustes**.
+
+#### Marcos de Retrato de Dragón y Selector de Identidad
+- **10 marcos de retrato de dragón desbloqueables:** Nueva colección de marcos decorativos obtenidos por hitos de gnomos, PvP y venganzas Némesis (con el primer marco conmemorativo al abatir tu primer gnomo), visibles alrededor del retrato de compañeros sincronizados y del tuyo propio con soporte de nivel legible sobre el marco.
+- **Selectores en Cuartel General y sincronización P2P:** Elige qué título honorífico y qué marco de retrato quieres lucir en los nuevos desplegables de **Cuartel General**; tu selección se sincroniza automáticamente con el resto de miembros conectados de la hermandad.
+
+#### Logros con Recompensa, Modal con Preview y Nuevas Ilustraciones
+- **Filtro `Con Recompensa` en Logros:** Nuevo botón de filtro para listar únicamente los logros que otorgan título o marco, mostrando el premio asociado en cada tarjeta.
+- **Ventana modal interactiva al hacer clic:** Al pulsar cualquier logro se abre su ficha detallada con descripción, puntos, progreso, el título desbloqueado y una **vista previa visual** del marco de dragón sobre el retrato de tu personaje (manteniendo `Shift + Clic` para compartir en el chat).
+- **10 nuevos iconos artesanales de logros:** Incorporadas nuevas ilustraciones propias para hitos clave de gnomos (`75`, `1000`, `David contra Goliat`) y especialidades de Guerrero, Pícaro y Brujo.
+
+### English
+
+#### Class 3D Backdrops & Automatic Class UI Themes
+- **Class-themed 3D showcase backdrops in Headquarters:** Added **9 custom environmental backdrops** rendered behind your 3D character model (*Durotar Altar*, *Orgrimmar Forge*, *Silvermoon Sanctum*, *Barrens Clearing*, *Shadow Alley*, *Twilight Temple*, *Arcane Observatory*, *Fel Ritual Chamber*, and *Moonlit Grove*). Defaults automatically to your class, with a bottom dropdown selector to switch between **Auto**, **None**, or any class backdrop.
+- **Class-based UI theme colors in Settings:** The dashboard accent palette now adapts automatically to your WoW class (**Auto** by default), with manual selection for all 9 classes available in **Settings**.
+
+#### Dragon Portrait Frames & Identity Customization
+- **10 unlockable dragon portrait frames:** Added a collectible set of decorative portrait frames earned through gnome-hunting, PvP, and Nemesis milestones (including an instant commemorative frame on your first gnome kill), displayed around synced guildmates' unit portraits with clean level badge layering.
+- **Headquarters selectors & guild sync:** Choose your active honorary title and portrait dragon frame directly from the new dropdowns in **Headquarters**; your selection automatically syncs with online guildmates.
+
+#### Reward Filter, Interactive Achievement Modal & New Icons
+- **`Con Recompensa` filter in Achievements:** Added a dedicated filter tab listing only achievements that grant titles or portrait frames, displaying the unlocked reward right on each card.
+- **Interactive Achievement Detail Modal:** Clicking any achievement card opens a detail modal showing requirements, points, progress, unlocked title badges, and a **live visual preview** of any unlocked dragon frame over your character portrait (`Shift + Click` continues to link achievements in chat).
+- **10 new hand-painted achievement icons:** Expanded the custom icon collection with artwork for major gnome milestones (`75`, `1000`, `David contra Goliat`) and Warrior, Rogue, and Warlock specialist medals.
+
+---
+
 ## [1.3.0] - 2026-12-06
 
 ### Español

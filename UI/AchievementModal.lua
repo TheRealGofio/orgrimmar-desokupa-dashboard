@@ -21,11 +21,15 @@ local function EnsureModalFrame()
     modalFrame:SetScript("OnDragStart", modalFrame.StartMoving)
     modalFrame:SetScript("OnDragStop", modalFrame.StopMovingOrSizing)
 
-    -- Fondo oscuro obsidiana redondeado (12px) con borde metálico dorado
+    -- Fondo oscuro obsidiana redondeado (12px) con borde metálico dorado (totalmente opaco)
     ODD.UI.Components:ApplyRoundedSurface(modalFrame, 12, {
-        bgColor = { 0.082, 0.075, 0.098, 0.97 },
-        borderColor = { 0.86, 0.70, 0.22, 0.82 },
+        bgColor = { 0.055, 0.052, 0.078, 1.0 },
+        borderColor = { 0.86, 0.70, 0.22, 0.90 },
     })
+    local modalSolidBg = modalFrame:CreateTexture(nil, "BACKGROUND", nil, -1)
+    modalSolidBg:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 6, -6)
+    modalSolidBg:SetPoint("BOTTOMRIGHT", modalFrame, "BOTTOMRIGHT", -6, 6)
+    modalSolidBg:SetColorTexture(0.055, 0.052, 0.078, 1.0)
 
     -- Icono del logro con marco sutil
     local iconBorder = modalFrame:CreateTexture(nil, "BORDER")
@@ -61,11 +65,64 @@ local function EnsureModalFrame()
     -- Descripción de la hazaña (con suficiente separación y altura)
     local descFs = modalFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     descFs:SetPoint("TOPLEFT", titleFs, "BOTTOMLEFT", 0, -6)
-    descFs:SetPoint("RIGHT", modalFrame, "RIGHT", -20, 0)
+    descFs:SetWidth(388)
     descFs:SetJustifyH("LEFT")
+    descFs:SetWordWrap(true)
     descFs:SetSpacing(3)
     descFs:SetText("Descripción del logro.")
     modalFrame.descFs = descFs
+
+    -- Panel opcional de recompensas (Título y/o Preview de Marco de Dragón)
+    local rewardBox = CreateFrame("Frame", "ODD_AchievementRewardBox", modalFrame)
+    rewardBox:SetSize(458, 94)
+    rewardBox:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 16, -90)
+    ODD.UI.Components:ApplyRoundedSurface(rewardBox, 8, {
+        corner = 8,
+        bgColor = { 0.085, 0.078, 0.112, 1.0 },
+        borderColor = { 0.62, 0.50, 0.20, 0.88 },
+    })
+
+    local rewardPreview = CreateFrame("Frame", "ODD_AchievementRewardPreview", rewardBox)
+    rewardPreview:SetSize(82, 82)
+    rewardPreview:SetPoint("TOPRIGHT", rewardBox, "TOPRIGHT", -12, -6)
+
+    local previewPortrait = rewardPreview:CreateTexture(nil, "ARTWORK")
+    previewPortrait:SetSize(36, 36)
+    previewPortrait:SetPoint("CENTER", rewardPreview, "CENTER", 0, 0)
+    rewardPreview.portrait = previewPortrait
+
+    local previewDragon = rewardPreview:CreateTexture(nil, "OVERLAY")
+    previewDragon:SetAllPoints(rewardPreview)
+    rewardPreview.dragon = previewDragon
+    rewardBox.preview = rewardPreview
+
+    local rewardHeaderFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    rewardHeaderFs:SetPoint("TOPLEFT", rewardBox, "TOPLEFT", 12, -9)
+    rewardHeaderFs:SetText("|cFFFFD100RECOMPENSA DESBLOQUEABLE|r")
+    rewardBox.headerFs = rewardHeaderFs
+
+    local rewardTitleFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    rewardTitleFs:SetPoint("TOPLEFT", rewardBox, "TOPLEFT", 12, -26)
+    rewardTitleFs:SetPoint("RIGHT", rewardBox, "RIGHT", -104, 0)
+    rewardTitleFs:SetJustifyH("LEFT")
+    rewardTitleFs:SetWordWrap(true)
+    rewardBox.titleFs = rewardTitleFs
+
+    local rewardFrameFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    rewardFrameFs:SetPoint("TOPLEFT", rewardTitleFs, "BOTTOMLEFT", 0, -4)
+    rewardFrameFs:SetPoint("RIGHT", rewardBox, "RIGHT", -104, 0)
+    rewardFrameFs:SetJustifyH("LEFT")
+    rewardFrameFs:SetWordWrap(true)
+    rewardBox.frameFs = rewardFrameFs
+
+    local rewardHintFs = rewardBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    rewardHintFs:SetPoint("BOTTOMLEFT", rewardBox, "BOTTOMLEFT", 12, 9)
+    rewardHintFs:SetPoint("RIGHT", rewardBox, "RIGHT", -104, 0)
+    rewardHintFs:SetJustifyH("LEFT")
+    rewardBox.hintFs = rewardHintFs
+
+    rewardBox:Hide()
+    modalFrame.rewardBox = rewardBox
 
     -- Barra de progreso visual dentro de los márgenes de la tarjeta
     local barContainer = CreateFrame("Frame", nil, modalFrame)
@@ -123,7 +180,7 @@ local function EnsureModalFrame()
 end
 
 -- Muestra el modal detallado del logro estilo Retail
-function Modal:Show(medalId, playerName, timestamp, points, currentProg, maxGoal)
+function Modal:Show(medalId, playerName, timestamp, points, currentProg, maxGoal, options)
     local f = EnsureModalFrame()
 
     local medalDef = ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals:GetMedalByID(medalId)
@@ -150,12 +207,93 @@ function Modal:Show(medalId, playerName, timestamp, points, currentProg, maxGoal
     end
     goal = (goal and goal > 0) and goal or 1
 
-    if ts > 0 then
+    if ts > 0 or (options and options.completed) then
         prog = goal
     else
         prog = prog or 0
     end
     prog = math.max(0, math.min(prog, goal))
+
+    local isCompleted = (ts > 0 or prog >= goal or (options and options.completed == true))
+
+    -- Recompensas asociadas (Título y/o Marco de retrato)
+    local rewards = { titles = {}, frames = {} }
+    if ODD.Achievements and ODD.Achievements.Rankings and ODD.Achievements.Rankings.GetRewardsForMedal then
+        rewards = ODD.Achievements.Rankings:GetRewardsForMedal(medalId) or rewards
+    end
+
+    local descH = (f.descFs.GetStringHeight and f.descFs:GetStringHeight()) or 26
+    local topY = math.max(88, 52 + math.ceil(descH) + 12)
+    local hasTitles = #rewards.titles > 0
+    local hasFrames = #rewards.frames > 0
+
+    if hasTitles or hasFrames then
+        local rb = f.rewardBox
+        rb:ClearAllPoints()
+        rb:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -topY)
+
+        local rightPad = hasFrames and -104 or -12
+        rb.titleFs:SetPoint("RIGHT", rb, "RIGHT", rightPad, 0)
+        rb.frameFs:SetPoint("RIGHT", rb, "RIGHT", rightPad, 0)
+        rb.hintFs:SetPoint("RIGHT", rb, "RIGHT", rightPad, 0)
+
+        if hasTitles then
+            local tParts = {}
+            for _, tDef in ipairs(rewards.titles) do
+                table.insert(tParts, string.format("|c%s<%s>|r", tDef.hex or "FFFFD100", tDef.name))
+            end
+            rb.titleFs:SetText("|cFFCCCCCCDesbloquea título:|r " .. table.concat(tParts, ", "))
+            rb.titleFs:Show()
+        else
+            rb.titleFs:SetText("")
+            rb.titleFs:Hide()
+        end
+
+        if hasFrames then
+            local fParts = {}
+            for _, fDef in ipairs(rewards.frames) do
+                table.insert(fParts, string.format("|c%s%s|r", fDef.hex or "FFFFD100", fDef.name))
+            end
+            rb.frameFs:ClearAllPoints()
+            if hasTitles then
+                rb.frameFs:SetPoint("TOPLEFT", rb.titleFs, "BOTTOMLEFT", 0, -5)
+            else
+                rb.frameFs:SetPoint("TOPLEFT", rb, "TOPLEFT", 12, -26)
+            end
+            rb.frameFs:SetPoint("RIGHT", rb, "RIGHT", rightPad, 0)
+            rb.frameFs:SetText("|cFFCCCCCCDesbloquea marco:|r " .. table.concat(fParts, ", "))
+            rb.frameFs:Show()
+
+            local previewDef = rewards.frames[1]
+            if rb.preview and rb.preview.portrait and rb.preview.dragon then
+                if type(SetPortraitTexture) == "function" then
+                    pcall(SetPortraitTexture, rb.preview.portrait, "player")
+                end
+                rb.preview.dragon:SetTexture(previewDef.texture)
+                rb.preview:Show()
+            end
+        else
+            rb.frameFs:SetText("")
+            rb.frameFs:Hide()
+            if rb.preview then
+                rb.preview:Hide()
+            end
+        end
+
+        if isCompleted then
+            rb.hintFs:SetText("|cFF00FF66Desbloqueado|r — Equípalo en Cuartel General")
+        else
+            rb.hintFs:SetText("|cFF9999A6Equípalo en Cuartel General al completar este logro|r")
+        end
+
+        local boxH = hasFrames and 94 or ((hasTitles and 62) or 58)
+        rb:SetHeight(boxH)
+        rb:Show()
+        f:SetHeight(topY + boxH + 78)
+    else
+        f.rewardBox:Hide()
+        f:SetHeight(math.max(174, topY + 76))
+    end
 
     local totalWidth = f.barContainer:GetWidth()
     if not totalWidth or totalWidth <= 10 then
@@ -169,16 +307,36 @@ function Modal:Show(medalId, playerName, timestamp, points, currentProg, maxGoal
         f.barFill:Show()
     end
 
-    if ts > 0 or prog >= goal then
+    if isCompleted then
         local dateStr = (ts > 0) and date("%d/%m/%Y a las %H:%M", ts) or "Recientemente"
         f.barFill:SetColorTexture(0.15, 0.65, 0.15, 0.95) -- Verde completado
         f.barText:SetText(string.format("|cFFFFFFFFCompletado (%d / %d)|r", goal, goal))
-        f.footerFs:SetText(string.format("Conseguido por |cFFFFD100%s|r el |cFF888888%s|r", pName, dateStr))
+        if options and options.isLocalCard and ts <= 0 then
+            f.footerFs:SetText(string.format("Conseguido por |cFFFFD100%s|r", pName))
+        else
+            f.footerFs:SetText(string.format("Conseguido por |cFFFFD100%s|r el |cFF888888%s|r", pName, dateStr))
+        end
     else
         f.barFill:SetColorTexture(0.85, 0.45, 0.10, 0.95) -- Naranja en curso
         f.barText:SetText(string.format("|cFFFFD100Progreso: %d / %d (%.0f%%)|r", prog, goal, pct * 100))
-        f.footerFs:SetText(string.format("Compartido por |cFFFFD100%s|r (|cFFFF8000En progreso: %d/%d|r)", pName, prog, goal))
+        if options and options.isLocalCard then
+            f.footerFs:SetText(string.format("Progreso de |cFFFFD100%s|r (|cFFFF8000En progreso: %d/%d|r)", pName, prog, goal))
+        else
+            f.footerFs:SetText(string.format("Compartido por |cFFFFD100%s|r (|cFFFF8000En progreso: %d/%d|r)", pName, prog, goal))
+        end
     end
 
     f:Show()
+    f:Raise()
+end
+
+function Modal:ShowFromMedal(medalData)
+    if not medalData or not medalData.id then return end
+    local charDB = ODD.Database and ODD.Database:GetChar()
+    local ts = (medalData.completed and charDB and charDB.unlockedMedals and tonumber(charDB.unlockedMedals[medalData.id])) or 0
+    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "Tú"
+    self:Show(medalData.id, myName, ts, medalData.points, medalData.progress, medalData.maxReq, {
+        isLocalCard = true,
+        completed = medalData.completed == true,
+    })
 end

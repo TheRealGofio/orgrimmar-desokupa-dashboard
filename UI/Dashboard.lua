@@ -27,89 +27,178 @@ local TAB_DEFS = {
     { name = "Settings",   label = "Ajustes",         icon = ICON_MEDIA .. "UI_Icon_Settings.tga",   creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
 }
 
+local THEME_ORDER = {
+    "warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"
+}
+
+local LEGACY_THEME_MAP = {
+    molten = "druid",
+    fel = "hunter",
+    frost = "mage",
+    troll = "warlock",
+}
+
 local THEME_PALETTES = {
-    classic = {
-        name = "Orco Clásico",
-        tabActive = { 0.25, 0.11, 0.10, 0.96 },
-        btnNormal = { 0.22, 0.10, 0.09, 0.96 },
-        btnInactive = { 0.140, 0.134, 0.165, 0.96 },
-        btnBorder = { 0.62, 0.48, 0.24, 0.85 },
-        cardBorder = { 0.42, 0.34, 0.22, 0.50 },
-        tabBorder = { 0.62, 0.44, 0.22, 0.80 },
-        accentHex = "FFE6C87E",
-        highlight = { 0.90, 0.78, 0.48 },
-    },
-    molten = {
-        name = "Hierro y Magma",
-        tabActive = { 0.32, 0.14, 0.07, 0.96 },
-        btnNormal = { 0.27, 0.12, 0.06, 0.96 },
-        btnInactive = { 0.140, 0.132, 0.155, 0.96 },
-        btnBorder = { 0.74, 0.40, 0.18, 0.85 },
-        cardBorder = { 0.48, 0.26, 0.14, 0.50 },
-        tabBorder = { 0.72, 0.38, 0.16, 0.80 },
-        accentHex = "FFF08D50",
-        highlight = { 0.94, 0.55, 0.28 },
-    },
-    fel = {
-        name = "Añublo Vil",
-        tabActive = { 0.09, 0.24, 0.11, 0.96 },
-        btnNormal = { 0.08, 0.20, 0.10, 0.96 },
-        btnInactive = { 0.130, 0.142, 0.138, 0.96 },
-        btnBorder = { 0.24, 0.62, 0.30, 0.85 },
-        cardBorder = { 0.18, 0.40, 0.22, 0.50 },
-        tabBorder = { 0.22, 0.58, 0.28, 0.80 },
-        accentHex = "FF5CE07E",
-        highlight = { 0.38, 0.86, 0.48 },
-    },
-    frost = {
-        name = "Hielo Rasganorte",
-        tabActive = { 0.09, 0.20, 0.34, 0.96 },
-        btnNormal = { 0.08, 0.17, 0.29, 0.96 },
-        btnInactive = { 0.130, 0.138, 0.168, 0.96 },
-        btnBorder = { 0.28, 0.56, 0.78, 0.85 },
-        cardBorder = { 0.20, 0.36, 0.48, 0.50 },
-        tabBorder = { 0.26, 0.52, 0.74, 0.80 },
-        accentHex = "FF6EC8F0",
-        highlight = { 0.46, 0.78, 0.94 },
-    },
-    troll = {
-        name = "Vudú Trol",
-        tabActive = { 0.22, 0.10, 0.30, 0.96 },
-        btnNormal = { 0.19, 0.09, 0.25, 0.96 },
-        btnInactive = { 0.140, 0.130, 0.168, 0.96 },
-        btnBorder = { 0.58, 0.34, 0.72, 0.85 },
-        cardBorder = { 0.38, 0.22, 0.44, 0.50 },
-        tabBorder = { 0.54, 0.30, 0.68, 0.80 },
-        accentHex = "FFD08CE8",
-        highlight = { 0.80, 0.54, 0.92 },
-    },
-    druid = {
-        name = "Espíritu Druida",
-        tabActive = { 0.27, 0.16, 0.07, 0.96 },
-        btnNormal = { 0.23, 0.14, 0.06, 0.96 },
-        btnInactive = { 0.145, 0.136, 0.150, 0.96 },
-        btnBorder = { 0.68, 0.44, 0.18, 0.85 },
-        cardBorder = { 0.44, 0.28, 0.14, 0.50 },
-        tabBorder = { 0.64, 0.40, 0.16, 0.80 },
-        accentHex = "FFF0A454",
-        highlight = { 0.92, 0.64, 0.30 },
+    warrior = {
+        key = "warrior",
+        name = "Guerrero",
+        btnWidth = 66,
+        tabActive = { 0.25, 0.18, 0.12, 0.96 },
+        btnNormal = { 0.21, 0.15, 0.10, 0.96 },
+        btnInactive = { 0.140, 0.134, 0.155, 0.96 },
+        btnBorder = { 0.78, 0.61, 0.43, 0.88 },
+        cardBorder = { 0.48, 0.37, 0.26, 0.50 },
+        tabBorder = { 0.78, 0.61, 0.43, 0.82 },
+        accentHex = "FFC79C6E",
+        highlight = { 0.78, 0.61, 0.43 },
     },
     paladin = {
-        name = "Luz Sagrada (Paladín)",
-        tabActive = { 0.26, 0.21, 0.08, 0.96 },
-        btnNormal = { 0.22, 0.17, 0.07, 0.96 },
-        btnInactive = { 0.146, 0.140, 0.156, 0.96 },
-        btnBorder = { 0.70, 0.58, 0.26, 0.85 },
-        cardBorder = { 0.46, 0.38, 0.20, 0.50 },
-        tabBorder = { 0.68, 0.56, 0.24, 0.80 },
-        accentHex = "FFF2D874",
-        highlight = { 0.92, 0.82, 0.44 },
+        key = "paladin",
+        name = "Paladín",
+        btnWidth = 60,
+        tabActive = { 0.28, 0.12, 0.19, 0.96 },
+        btnNormal = { 0.23, 0.10, 0.16, 0.96 },
+        btnInactive = { 0.145, 0.130, 0.152, 0.96 },
+        btnBorder = { 0.96, 0.55, 0.73, 0.88 },
+        cardBorder = { 0.56, 0.31, 0.43, 0.50 },
+        tabBorder = { 0.96, 0.55, 0.73, 0.82 },
+        accentHex = "FFF58CBA",
+        highlight = { 0.96, 0.55, 0.73 },
+    },
+    hunter = {
+        key = "hunter",
+        name = "Cazador",
+        btnWidth = 62,
+        tabActive = { 0.15, 0.23, 0.10, 0.96 },
+        btnNormal = { 0.12, 0.19, 0.08, 0.96 },
+        btnInactive = { 0.132, 0.142, 0.134, 0.96 },
+        btnBorder = { 0.67, 0.83, 0.45, 0.88 },
+        cardBorder = { 0.38, 0.49, 0.25, 0.50 },
+        tabBorder = { 0.67, 0.83, 0.45, 0.82 },
+        accentHex = "FFABD473",
+        highlight = { 0.67, 0.83, 0.45 },
+    },
+    rogue = {
+        key = "rogue",
+        name = "Pícaro",
+        btnWidth = 54,
+        tabActive = { 0.26, 0.23, 0.08, 0.96 },
+        btnNormal = { 0.22, 0.19, 0.07, 0.96 },
+        btnInactive = { 0.146, 0.142, 0.138, 0.96 },
+        btnBorder = { 0.96, 0.88, 0.36, 0.88 },
+        cardBorder = { 0.54, 0.49, 0.20, 0.50 },
+        tabBorder = { 0.96, 0.88, 0.36, 0.82 },
+        accentHex = "FFFFF569",
+        highlight = { 1.00, 0.96, 0.41 },
+    },
+    priest = {
+        key = "priest",
+        name = "Sacerdote",
+        btnWidth = 74,
+        tabActive = { 0.22, 0.22, 0.26, 0.96 },
+        btnNormal = { 0.18, 0.18, 0.22, 0.96 },
+        btnInactive = { 0.135, 0.136, 0.150, 0.96 },
+        btnBorder = { 0.88, 0.89, 0.94, 0.88 },
+        cardBorder = { 0.52, 0.53, 0.58, 0.50 },
+        tabBorder = { 0.88, 0.89, 0.94, 0.82 },
+        accentHex = "FFFFFFFF",
+        highlight = { 0.96, 0.96, 1.00 },
+    },
+    shaman = {
+        key = "shaman",
+        name = "Chamán",
+        btnWidth = 60,
+        tabActive = { 0.07, 0.16, 0.32, 0.96 },
+        btnNormal = { 0.06, 0.14, 0.27, 0.96 },
+        btnInactive = { 0.128, 0.136, 0.166, 0.96 },
+        btnBorder = { 0.10, 0.52, 0.94, 0.90 },
+        cardBorder = { 0.08, 0.32, 0.58, 0.55 },
+        tabBorder = { 0.10, 0.52, 0.94, 0.84 },
+        accentHex = "FF248EFF",
+        highlight = { 0.18, 0.58, 1.00 },
+    },
+    mage = {
+        key = "mage",
+        name = "Mago",
+        btnWidth = 50,
+        tabActive = { 0.08, 0.22, 0.29, 0.96 },
+        btnNormal = { 0.07, 0.19, 0.25, 0.96 },
+        btnInactive = { 0.128, 0.142, 0.162, 0.96 },
+        btnBorder = { 0.41, 0.80, 0.94, 0.88 },
+        cardBorder = { 0.22, 0.48, 0.58, 0.50 },
+        tabBorder = { 0.41, 0.80, 0.94, 0.82 },
+        accentHex = "FF69CCF0",
+        highlight = { 0.41, 0.80, 0.94 },
+    },
+    warlock = {
+        key = "warlock",
+        name = "Brujo",
+        btnWidth = 50,
+        tabActive = { 0.19, 0.13, 0.30, 0.96 },
+        btnNormal = { 0.16, 0.11, 0.26, 0.96 },
+        btnInactive = { 0.138, 0.132, 0.164, 0.96 },
+        btnBorder = { 0.58, 0.51, 0.85, 0.88 },
+        cardBorder = { 0.36, 0.30, 0.52, 0.50 },
+        tabBorder = { 0.58, 0.51, 0.85, 0.82 },
+        accentHex = "FF9482C9",
+        highlight = { 0.62, 0.55, 0.94 },
+    },
+    druid = {
+        key = "druid",
+        name = "Druida",
+        btnWidth = 58,
+        tabActive = { 0.29, 0.14, 0.05, 0.96 },
+        btnNormal = { 0.24, 0.12, 0.04, 0.96 },
+        btnInactive = { 0.146, 0.134, 0.144, 0.96 },
+        btnBorder = { 1.00, 0.49, 0.04, 0.88 },
+        cardBorder = { 0.58, 0.29, 0.06, 0.50 },
+        tabBorder = { 1.00, 0.49, 0.04, 0.82 },
+        accentHex = "FFFF7D0A",
+        highlight = { 1.00, 0.52, 0.10 },
     },
 }
 
+local function ResolveThemeKey(rawKey)
+    local key = type(rawKey) == "string" and rawKey:lower() or "auto"
+    if THEME_PALETTES[key] then
+        return key
+    end
+    if LEGACY_THEME_MAP[key] then
+        return LEGACY_THEME_MAP[key]
+    end
+    local _, pClass = UnitClass("player")
+    local classKey = type(pClass) == "string" and pClass:lower() or nil
+    if classKey and THEME_PALETTES[classKey] then
+        return classKey
+    end
+    return "warrior"
+end
+
+function Dashboard:GetActiveThemeKey()
+    local curKey = ODD.Database and ODD.Database:GetSetting("theme")
+    return ResolveThemeKey(curKey)
+end
+
+function Dashboard:GetThemeOptions()
+    local list = {}
+    for _, key in ipairs(THEME_ORDER) do
+        local pal = THEME_PALETTES[key]
+        if pal then
+            table.insert(list, {
+                key = key,
+                name = pal.name,
+                w = pal.btnWidth or 60,
+                fill = pal.tabActive,
+                border = pal.btnBorder,
+                hl = pal.highlight,
+            })
+        end
+    end
+    return list
+end
+
 function Dashboard:GetActivePalette()
-    local curKey = (ODD.Database and ODD.Database:GetSetting("theme")) or "classic"
-    return THEME_PALETTES[curKey] or THEME_PALETTES.classic
+    return THEME_PALETTES[self:GetActiveThemeKey()] or THEME_PALETTES.warrior
 end
 
 local function RefreshShellTheme(palette)
@@ -322,15 +411,24 @@ function Dashboard:Create()
     local crestBg = crestFrame:CreateTexture(nil, "ARTWORK", nil, 0)
     crestBg:SetSize(34, 34)
     crestBg:SetPoint("CENTER", crestFrame, "CENTER", 0, 0)
-    crestBg:SetColorTexture(0.18, 0.05, 0.06, 0.98)
+    crestBg:SetColorTexture(0.08, 0.07, 0.10, 0.98)
     ODD.UI.Components:ApplyCircularMask(crestFrame, crestBg)
 
+    local _, playerClass = UnitClass("player")
+    local classCoords = playerClass and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[playerClass]
     local crestTex = crestFrame:CreateTexture(nil, "ARTWORK", nil, 1)
     crestTex:SetSize(32, 32)
-    crestTex:SetPoint("CENTER", crestFrame, "CENTER", 0, -1)
-    crestTex:SetTexture("Interface\\TargetingFrame\\UI-PVP-Horde")
-    crestTex:SetTexCoord(0.06, 0.62, 0.04, 0.60)
+    crestTex:SetPoint("CENTER", crestFrame, "CENTER", 0, 0)
+    if classCoords then
+        local pad = 0.015
+        crestTex:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+        crestTex:SetTexCoord(classCoords[1] + pad, classCoords[2] - pad, classCoords[3] + pad, classCoords[4] - pad)
+    else
+        crestTex:SetTexture("Interface\\TargetingFrame\\UI-PVP-Horde")
+        crestTex:SetTexCoord(0.06, 0.62, 0.04, 0.60)
+    end
     ODD.UI.Components:ApplyCircularMask(crestFrame, crestTex)
+    mainFrame.crestTex = crestTex
 
     headerTitleFs = headerBar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     headerTitleFs:SetPoint("TOPLEFT", crestFrame, "TOPRIGHT", 12, -2)

@@ -13,11 +13,11 @@ local MEDAL_DEFS = {
     { id = "gnome_10", name = "Cazagnomos", desc = "Abate a 10 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_10.tga", req = 10, points = 10 },
     { id = "gnome_25", name = "Fumigador Oficial", desc = "Abate a 25 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_25.tga", req = 25, points = 15 },
     { id = "gnome_50", name = "Azote de Gnomeregan", desc = "Abate a 50 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_50.tga", req = 50, points = 20 },
-    { id = "gnome_75", name = "Rompeengranajes", desc = "Abate a 75 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_Misc_Gear_01", req = 75, points = 20 },
+    { id = "gnome_75", name = "Rompeengranajes", desc = "Abate a 75 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_75.tga", req = 75, points = 20 },
     { id = "gnome_100", name = "Terror de la Alianza", desc = "Abate a 100 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_100.tga", req = 100, points = 25 },
     { id = "gnome_250", name = "Exterminador Jefe", desc = "Abate a 250 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_250.tga", req = 250, points = 35 },
     { id = "gnome_500", name = "Leyenda de Orgrimmar Desokupa", desc = "Abate a 500 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_500.tga", req = 500, points = 50 },
-    { id = "gnome_1000", name = "Gnomocidio Legendario", desc = "Abate a 1000 gnomos en mundo abierto.", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", req = 1000, points = 75 },
+    { id = "gnome_1000", name = "Gnomocidio Legendario", desc = "Abate a 1000 gnomos en mundo abierto.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_1000.tga", req = 1000, points = 75 },
 
     -- 2. Especialistas por Clase (Cadena de clase: 1, 5, 10, 25 de cada una)
     { id = "class_mage_1", name = "Cortahechizos", desc = "Abate a un gnomo Mago.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_1.tga", reqClass = "MAGE", reqClassCount = 1, points = 5 },
@@ -25,17 +25,17 @@ local MEDAL_DEFS = {
     { id = "class_mage_10", name = "Extintor Arcano", desc = "Abate a 10 gnomos Magos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_10.tga", reqClass = "MAGE", reqClassCount = 10, points = 15 },
     { id = "class_mage_25", name = "Colapso del Kirin Tor", desc = "Abate a 25 gnomos Magos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_mage_25.tga", reqClass = "MAGE", reqClassCount = 25, points = 25 },
 
-    { id = "class_warlock_1", name = "Pisa-diablillos", desc = "Abate a un gnomo Brujo.", icon = "Interface\\Icons\\Spell_Shadow_CurseOfTounges", reqClass = "WARLOCK", reqClassCount = 1, points = 5 },
-    { id = "class_warlock_5", name = "Purga Demoníaca", desc = "Abate a 5 gnomos Brujos.", icon = "Interface\\Icons\\Spell_Shadow_RainOfFire", reqClass = "WARLOCK", reqClassCount = 5, points = 10 },
-    { id = "class_warlock_10", name = "Cazademonios Diminutos", desc = "Abate a 10 gnomos Brujos.", icon = "Interface\\Icons\\Spell_Shadow_SoulLeech", reqClass = "WARLOCK", reqClassCount = 10, points = 15 },
-    { id = "class_warlock_25", name = "Exorcista de Bolsillo", desc = "Abate a 25 gnomos Brujos.", icon = "Interface\\Icons\\Spell_Shadow_SummonInfernal", reqClass = "WARLOCK", reqClassCount = 25, points = 25 },
+    { id = "class_warlock_1", name = "Pisa-diablillos", desc = "Abate a un gnomo Brujo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warlock_1.tga", reqClass = "WARLOCK", reqClassCount = 1, points = 5 },
+    { id = "class_warlock_5", name = "Purga Demoníaca", desc = "Abate a 5 gnomos Brujos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warlock_5.tga", reqClass = "WARLOCK", reqClassCount = 5, points = 10 },
+    { id = "class_warlock_10", name = "Cazademonios Diminutos", desc = "Abate a 10 gnomos Brujos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warlock_10.tga", reqClass = "WARLOCK", reqClassCount = 10, points = 15 },
+    { id = "class_warlock_25", name = "Exorcista de Bolsillo", desc = "Abate a 25 gnomos Brujos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warlock_25.tga", reqClass = "WARLOCK", reqClassCount = 25, points = 25 },
 
-    { id = "class_rogue_1", name = "Descubierto de las Sombras", desc = "Abate a un gnomo Pícaro.", icon = "Interface\\Icons\\Ability_Stealth", reqClass = "ROGUE", reqClassCount = 1, points = 5 },
-    { id = "class_rogue_5", name = "Sentidos Aguzados", desc = "Abate a 5 gnomos Pícaros.", icon = "Interface\\Icons\\Ability_EyeOfTheOwl", reqClass = "ROGUE", reqClassCount = 5, points = 10 },
+    { id = "class_rogue_1", name = "Descubierto de las Sombras", desc = "Abate a un gnomo Pícaro.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_rogue_1.tga", reqClass = "ROGUE", reqClassCount = 1, points = 5 },
+    { id = "class_rogue_5", name = "Sentidos Aguzados", desc = "Abate a 5 gnomos Pícaros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_rogue_5.tga", reqClass = "ROGUE", reqClassCount = 5, points = 10 },
     { id = "class_rogue_10", name = "Ni Te Escondas", desc = "Abate a 10 gnomos Pícaros.", icon = "Interface\\Icons\\Ability_CheapShot", reqClass = "ROGUE", reqClassCount = 10, points = 15 },
     { id = "class_rogue_25", name = "Luz de Bengala Permanente", desc = "Abate a 25 gnomos Pícaros.", icon = "Interface\\Icons\\Ability_Ambush", reqClass = "ROGUE", reqClassCount = 25, points = 25 },
 
-    { id = "class_warrior_1", name = "Mordisco al Tobillo Evitado", desc = "Abate a un gnomo Guerrero.", icon = "Interface\\Icons\\Ability_Racial_Avatar", reqClass = "WARRIOR", reqClassCount = 1, points = 5 },
+    { id = "class_warrior_1", name = "Mordisco al Tobillo Evitado", desc = "Abate a un gnomo Guerrero.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warrior_1.tga", reqClass = "WARRIOR", reqClassCount = 1, points = 5 },
     { id = "class_warrior_5", name = "Escudo Roto", desc = "Abate a 5 gnomos Guerreros.", icon = "Interface\\Icons\\Ability_Warrior_ShieldBreak", reqClass = "WARRIOR", reqClassCount = 5, points = 10 },
     { id = "class_warrior_10", name = "Peso Pluma Fuera de Combate", desc = "Abate a 10 gnomos Guerreros.", icon = "Interface\\Icons\\Ability_Warrior_Revenge", reqClass = "WARRIOR", reqClassCount = 10, points = 15 },
     { id = "class_warrior_25", name = "Aplastador de Hojalata", desc = "Abate a 25 gnomos Guerreros.", icon = "Interface\\Icons\\Ability_Warrior_DecisiveStrike", reqClass = "WARRIOR", reqClassCount = 25, points = 25 },
@@ -49,7 +49,7 @@ local MEDAL_DEFS = {
 
     -- 4. Hazañas de Nivel Alto
     { id = "gnome_high_level", name = "Peligro en Miniatura", desc = "Abate a un gnomo de nivel 50 o superior.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_high_level.tga", reqHighLevel = 50, points = 15 },
-    { id = "gnome_skull", name = "David contra Goliat al Revés", desc = "Abate a un gnomo de nivel calavera (??) o de nivel 60.", icon = "Interface\\Icons\\Spell_Shadow_DeathScream", reqSkull = true, points = 25 },
+    { id = "gnome_skull", name = "David contra Goliat al Revés", desc = "Abate a un gnomo de nivel calavera (??) o de nivel 60.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_skull.tga", reqSkull = true, points = 25 },
 
     -- 5. Caza Territorial General
     { id = "gnome_zones_3", name = "Desokupador Itinerante", desc = "Abate gnomos en al menos 3 zonas diferentes.", icon = "Interface\\Icons\\INV_Misc_Map02", reqZones = 3, points = 10 },

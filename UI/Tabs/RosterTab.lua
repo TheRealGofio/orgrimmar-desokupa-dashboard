@@ -192,7 +192,7 @@ function RosterTab:Refresh()
                     if self.honoraryTitle then
                         GameTooltip:AddLine(string.format("Título ODD: |c%s%s|r", self.honoraryTitleColor or "FFFFFFFF", self.honoraryTitle), 1, 0.82, 0)
                     end
-                    GameTooltip:AddLine(string.format("Bajas verificadas/declaradas: |cFFFFD100%d|r", self.kills or 0), 1, 1, 1)
+                    GameTooltip:AddLine(string.format("Bajas de gnomos: |cFFFFD100%d|r", self.kills or 0), 1, 1, 1)
                     GameTooltip:AddLine(string.format("Puntos de Logro: |cFF00FFCC%d pts|r", self.points or 0), 1, 1, 1)
                     GameTooltip:AddLine(string.format("Némesis abatidos: |cFFFF5555%d|r", self.nemesisAvenged or 0), 1, 1, 1)
                     GameTooltip:AddLine(string.format("Contratos completados: |cFFFFD100%d|r", self.nemesisQuests or 0), 1, 1, 1)
@@ -227,11 +227,30 @@ function RosterTab:Refresh()
         row.nemesisAvenged = nemCount or 0
         row.nemesisQuests = questCount or 0
 
-        local isR1Kills = (rank1KillsName and cleanName:lower() == rank1KillsName)
-        local isR1Points = (rank1PointsName and cleanName:lower() == rank1PointsName)
+        local isSame = ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer
+        local isR1Kills = (rank1KillsName ~= nil) and (
+            cleanName:lower() == Ambiguate(rank1KillsName, "none"):lower()
+            or (isSame and isSame(ODD.API.Forever, cleanName, rank1KillsName))
+        )
+        local isR1Points = (rank1PointsName ~= nil) and (
+            cleanName:lower() == Ambiguate(rank1PointsName, "none"):lower()
+            or (isSame and isSame(ODD.API.Forever, cleanName, rank1PointsName))
+        )
         local hTitle, hColor = "Aspirante", "FF888888"
-        if ODD.Achievements and ODD.Achievements.Rankings and ODD.Achievements.Rankings.GetHonoraryTitle then
-            hTitle, hColor = ODD.Achievements.Rankings:GetHonoraryTitle(kCount, pCount, isR1Kills, isR1Points)
+        local rankings = ODD.Achievements and ODD.Achievements.Rankings
+        if rankings and rankings.GetPlayerHonoraryInfo then
+            local pInfo = rankings:GetPlayerHonoraryInfo(cleanName)
+            if pInfo and pInfo.title then
+                hTitle = pInfo.title
+                hColor = pInfo.colorHex or hColor
+            elseif rankings.GetHonoraryTitle then
+                hTitle, hColor = rankings:GetHonoraryTitle(kCount, pCount, isR1Kills, isR1Points, {
+                    nemAvenged = row.nemesisAvenged,
+                    questsCompleted = row.nemesisQuests,
+                })
+            end
+        elseif rankings and rankings.GetHonoraryTitle then
+            hTitle, hColor = rankings:GetHonoraryTitle(kCount, pCount, isR1Kills, isR1Points)
         end
         row.honoraryTitle = hTitle
         row.honoraryTitleColor = hColor

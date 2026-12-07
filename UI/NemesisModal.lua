@@ -321,9 +321,9 @@ local function PopulateAndShow(mode, record)
     else
         f.editBox:Hide()
         f.readOnlyText:Show()
-        local displayNote = (record.note and record.note ~= "") and record.note or "|cFF888888Sin información adicional declarada.|r"
+        local displayNote = (record.note and record.note ~= "") and record.note or "|cFF888888Sin información adicional.|r"
         f.readOnlyText:SetText(displayNote)
-        f.noteLabel:SetText("Motivo / Información declarada por el compañero:")
+        f.noteLabel:SetText("Motivo / Información compartida por el compañero:")
         f.primaryBtn:SetWidth(118)
         f.primaryBtn.fs:SetText("Añadir a Míos")
         f.primaryBtn:Show()

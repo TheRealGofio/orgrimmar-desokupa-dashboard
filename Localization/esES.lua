@@ -24,16 +24,16 @@ L["TAB_SETTINGS"] = "Ajustes"
 
 -- Estados de datos y procedencia
 L["STATUS_NO_DATA"] = "Sin datos disponibles"
-L["STATUS_LOCAL_OBSERVED"] = "Observado localmente"
-L["STATUS_DECLARED_BY"] = "Declarado por %s (no verificado)"
+L["STATUS_LOCAL_OBSERVED"] = "Perfil de hermandad"
+L["STATUS_DECLARED_BY"] = "Sincronizado por %s"
 L["STATUS_UNAVAILABLE"] = "Capacidad no disponible en este cliente"
 L["STATUS_PHASE_PENDING"] = "Módulo previsto para fase posterior (%s)"
 
 -- Ajustes
 L["SETTINGS_PRIVACY_HEADER"] = "Privacidad y sincronización"
 L["SETTINGS_SHARE_PRESENCE"] = "Compartir presencia y versión de ODD"
-L["SETTINGS_SHARE_PROFILE"] = "Compartir rol y personajes secundarios declarados"
-L["SETTINGS_SHARE_STATS"] = "Compartir estadísticas de combate declaradas"
+L["SETTINGS_SHARE_PROFILE"] = "Compartir rol y personajes secundarios"
+L["SETTINGS_SHARE_STATS"] = "Compartir estadísticas de combate con la hermandad"
 L["SETTINGS_SHARE_TRADES"] = "Compartir recetas y profesiones conocidas"
 L["SETTINGS_ANNOUNCE_GUILD"] = "Anunciar bajas de gnomos por el chat de hermandad (/g)"
 L["SETTINGS_SAVE_BUTTON"] = "Guardar cambios"

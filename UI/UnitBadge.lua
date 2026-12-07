@@ -5,6 +5,8 @@ local UnitBadge = {}
 ODD.UI.UnitBadge = UnitBadge
 
 local targetBadgeFrame = nil
+local targetDragonFrame = nil
+local playerDragonFrame = nil
 local initialized = false
 
 local function IsSecret(val)
@@ -38,27 +40,58 @@ function UnitBadge:GetUnitHonoraryInfo(unit)
     local okFr, isFriend = pcall(UnitIsFriend, "player", unit)
     if not okFr or IsSecret(isFriend) or not isFriend then return nil end
 
-    local okNm, uName, uRealm = pcall(UnitFullName, unit)
-    if not okNm or IsSecret(uName) or not uName or uName == "" then
-        return nil
-    end
-    if IsSecret(uRealm) then uRealm = nil end
-
-    local rankings = ODD.Achievements.Rankings
-    local fullName = (uRealm and uRealm ~= "") and (uName .. "-" .. uRealm) or uName
-    local info = rankings:GetPlayerHonoraryInfo(fullName)
-    if info then
-        return info
-    end
-
-    if uRealm and uRealm ~= "" then
-        local okSrv, sameSrv = pcall(UnitIsSameServer, unit)
-        if okSrv and not IsSecret(sameSrv) and sameSrv == false then
-            return nil
+    local sameGuild = false
+    if type(GetGuildInfo) == "function" then
+        local okMyG, myGuild = pcall(GetGuildInfo, "player")
+        local okUnG, unitGuild = pcall(GetGuildInfo, unit)
+        if okMyG and okUnG and not IsSecret(myGuild) and not IsSecret(unitGuild) and myGuild and myGuild ~= "" and myGuild == unitGuild then
+            sameGuild = true
         end
     end
 
-    return rankings:GetPlayerHonoraryInfo(uName)
+    local rankings = ODD.Achievements.Rankings
+    local forever = ODD.API and ODD.API.Forever
+    local candidates = {}
+
+    local fullForeverName = (forever and forever.GetFullName) and forever:GetFullName(unit) or nil
+    if fullForeverName and not IsSecret(fullForeverName) and fullForeverName ~= "" and fullForeverName ~= "Desconocido" then
+        table.insert(candidates, fullForeverName)
+    end
+
+    local okNm, uName, uRealm = pcall(UnitFullName, unit)
+    if okNm and not IsSecret(uName) and uName and uName ~= "" then
+        if IsSecret(uRealm) then uRealm = nil end
+        if uRealm and uRealm ~= "" then
+            table.insert(candidates, uName .. "-" .. uRealm)
+        end
+        table.insert(candidates, uName)
+    end
+
+    local okN2, rawN2 = pcall(UnitName, unit)
+    if okN2 and not IsSecret(rawN2) and rawN2 and rawN2 ~= "" then
+        table.insert(candidates, rawN2)
+    end
+
+    -- 1. Priorizar coincidencia con perfil ODD sincronizado (o jugador propio)
+    for _, cand in ipairs(candidates) do
+        local info = rankings:GetPlayerHonoraryInfo(cand, false)
+        if info then
+            return info
+        end
+    end
+
+    -- 2. Si pertenece a nuestra hermandad (aunque aún no haya enviado HELLO), mostrar su rango de hermandad / Aspirante
+    if sameGuild and candidates[1] then
+        return rankings:GetPlayerHonoraryInfo(candidates[1], true)
+    end
+    for _, cand in ipairs(candidates) do
+        local info = rankings:GetPlayerHonoraryInfo(cand, sameGuild)
+        if info then
+            return info
+        end
+    end
+
+    return nil
 end
 
 local function AnnotateUnitTooltip(tooltip)
@@ -122,36 +155,112 @@ local function EnsureTargetBadgeFrame()
     return badge
 end
 
-function UnitBadge:RefreshTargetBadge()
-    local badge = EnsureTargetBadgeFrame()
-    if not badge then return end
+local function EnsurePortraitDragonOverlay(parentFrame, containerFrame, portraitTex, globalName, isMirrored, sizePx)
+    if not parentFrame then return nil end
 
-    if ODD.Database and ODD.Database:GetSetting("showTargetTitle") == false then
-        badge:Hide()
+    local overlay = CreateFrame("Frame", globalName, containerFrame or parentFrame)
+    overlay:SetSize(sizePx, sizePx)
+    if portraitTex then
+        overlay:SetPoint("CENTER", portraitTex, "CENTER", 0, 0)
+    elseif isMirrored then
+        overlay:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", -16, 17)
+    else
+        overlay:SetPoint("TOPRIGHT", parentFrame, "TOPRIGHT", 13, 19)
+    end
+    overlay:SetFrameStrata(parentFrame:GetFrameStrata() or "LOW")
+    local baseLevel = (containerFrame and containerFrame.GetFrameLevel and containerFrame:GetFrameLevel())
+        or (parentFrame.GetFrameLevel and parentFrame:GetFrameLevel()) or 1
+    overlay:SetFrameLevel(math.max(1, baseLevel))
+    overlay:EnableMouse(false)
+
+    local tex = overlay:CreateTexture(nil, "OVERLAY", nil, 2)
+    tex:SetAllPoints(overlay)
+    if isMirrored then
+        tex:SetTexCoord(1, 0, 0, 1)
+    else
+        tex:SetTexCoord(0, 1, 0, 1)
+    end
+    overlay.tex = tex
+    overlay:Hide()
+    return overlay
+end
+
+local function EnsureTargetDragonOverlay()
+    if targetDragonFrame then return targetDragonFrame end
+    if not TargetFrame then return nil end
+    local container = TargetFrame.TargetFrameContainer
+    local portrait = container and container.Portrait
+    targetDragonFrame = EnsurePortraitDragonOverlay(TargetFrame, container, portrait, "ODD_TargetPortraitDragon", false, 136)
+    return targetDragonFrame
+end
+
+local function EnsurePlayerDragonOverlay()
+    if playerDragonFrame then return playerDragonFrame end
+    if not PlayerFrame then return nil end
+    local container = PlayerFrame.PlayerFrameContainer
+    local portrait = container and container.PlayerPortrait
+    playerDragonFrame = EnsurePortraitDragonOverlay(PlayerFrame, container, portrait, "ODD_PlayerPortraitDragon", true, 140)
+    return playerDragonFrame
+end
+
+local function ApplyDragonOverlay(overlay, parentFrame, info)
+    if not overlay then return end
+    if not parentFrame or not parentFrame:IsShown() or not info or not info.framePath then
+        overlay:Hide()
         return
     end
+    overlay.tex:SetTexture(info.framePath)
+    overlay:Show()
+end
+
+function UnitBadge:RefreshPlayerBadge()
+    local overlay = EnsurePlayerDragonOverlay()
+    if not overlay then return end
+
+    local info = self:GetUnitHonoraryInfo("player")
+    ApplyDragonOverlay(overlay, PlayerFrame, info)
+end
+
+function UnitBadge:RefreshTargetBadge()
+    local badge = EnsureTargetBadgeFrame()
+    local dragon = EnsureTargetDragonOverlay()
+
     if not TargetFrame or not TargetFrame:IsShown() then
-        badge:Hide()
+        if badge then badge:Hide() end
+        if dragon then dragon:Hide() end
         return
     end
 
     local targetUnit = TargetFrame.unit or "target"
     local info = self:GetUnitHonoraryInfo(targetUnit)
+
+    ApplyDragonOverlay(dragon, TargetFrame, info)
+
+    if not badge then return end
+    if ODD.Database and ODD.Database:GetSetting("showTargetTitle") == false then
+        badge:Hide()
+        return
+    end
     if not info or not info.title then
         badge:Hide()
         return
     end
 
     local hex = info.colorHex or "FFFFD100"
-    badge.fs:SetText(string.format("|cFFFF8000ODD|r |cFF6E6B7A•|r |c%s<%s>|r", hex, info.title))
-    local textW = badge.fs:GetStringWidth() or 90
-    badge:SetWidth(math.max(96, math.min(208, math.ceil(textW + 20))))
+    badge.fs:SetText(string.format("|c%s<%s>|r", hex, info.title))
+    local textW = badge.fs:GetStringWidth() or 80
+    badge:SetWidth(math.max(82, math.min(208, math.ceil(textW + 18))))
 
     local r, g, b = HexToRGB(hex)
     if badge.SetBackdropBorderColor then
         badge:SetBackdropBorderColor(r, g, b, 0.88)
     end
     badge:Show()
+end
+
+function UnitBadge:RefreshAllBadges()
+    self:RefreshPlayerBadge()
+    self:RefreshTargetBadge()
 end
 
 function UnitBadge:Initialize()
@@ -175,8 +284,28 @@ function UnitBadge:Initialize()
         end
     end
 
-    -- 2. Insignia en el Marco de Objetivo (TargetFrame)
+    -- 2. Insignia y Marco de Dragón en TargetFrame y PlayerFrame
     EnsureTargetBadgeFrame()
+    EnsureTargetDragonOverlay()
+    EnsurePlayerDragonOverlay()
+
+    if PlayerFrame then
+        PlayerFrame:HookScript("OnShow", function()
+            UnitBadge:RefreshPlayerBadge()
+        end)
+        if type(hooksecurefunc) == "function" then
+            if type(PlayerFrame.Update) == "function" then
+                hooksecurefunc(PlayerFrame, "Update", function()
+                    UnitBadge:RefreshPlayerBadge()
+                end)
+            elseif type(_G.PlayerFrame_Update) == "function" then
+                hooksecurefunc("PlayerFrame_Update", function()
+                    UnitBadge:RefreshPlayerBadge()
+                end)
+            end
+        end
+    end
+
     if TargetFrame then
         TargetFrame:HookScript("OnShow", function()
             UnitBadge:RefreshTargetBadge()
@@ -185,14 +314,37 @@ function UnitBadge:Initialize()
             if targetBadgeFrame then
                 targetBadgeFrame:Hide()
             end
+            if targetDragonFrame then
+                targetDragonFrame:Hide()
+            end
         end)
+        if type(hooksecurefunc) == "function" and type(TargetFrame.Update) == "function" then
+            hooksecurefunc(TargetFrame, "Update", function()
+                UnitBadge:RefreshTargetBadge()
+            end)
+        end
     end
 
     if ODD.Events and ODD.Events.Register then
         ODD.Events:Register("PLAYER_TARGET_CHANGED", function()
             UnitBadge:RefreshTargetBadge()
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0, function()
+                    UnitBadge:RefreshTargetBadge()
+                end)
+            end
+        end)
+        ODD.Events:Register("PLAYER_ENTERING_WORLD", function()
+            UnitBadge:RefreshAllBadges()
+        end)
+        ODD.Events:Register("UNIT_PORTRAIT_UPDATE", function(_, unit)
+            if unit == "player" then
+                UnitBadge:RefreshPlayerBadge()
+            elseif unit == "target" then
+                UnitBadge:RefreshTargetBadge()
+            end
         end)
     end
 
-    self:RefreshTargetBadge()
+    self:RefreshAllBadges()
 end

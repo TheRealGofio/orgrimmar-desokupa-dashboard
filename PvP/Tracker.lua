@@ -768,7 +768,7 @@ function PvP:ShareNemesisToGuild(guid, noteOverride, fallbackInfo)
         firstReported = (existingGuild and existingGuild.firstReported) or now,
         updatedAt = now,
         lastEncounter = now,
-        origin = "Observado localmente",
+        origin = "Registro propio",
     }
 
     globalDB.guildNemesis[guid] = entry
@@ -843,7 +843,7 @@ function PvP:IngestGuildNemesis(entry, senderName, isSync)
         firstReported = (existing and existing.firstReported) or incomingTs,
         updatedAt = incomingTs,
         lastEncounter = incomingTs,
-        origin = string.format("Declarado por %s", reporter),
+        origin = string.format("Reportado por %s", reporter),
     }
 
     PruneNemesisTable(globalDB.guildNemesis)

@@ -26,20 +26,16 @@ function SettingsTab:Create(parent)
 
     local themeLabel = card1:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     themeLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -32)
-    themeLabel:SetText("Tema del Marco:")
+    themeLabel:SetText("Color Clase:")
 
-    local themeOptions = {
-        { key = "classic", name = "Orco Clásico", fill = { 0.25, 0.11, 0.10, 0.96 }, border = { 0.62, 0.48, 0.24, 0.90 }, hl = { 0.90, 0.78, 0.48, 0.10 }, w = 88 },
-        { key = "molten",  name = "Magma",        fill = { 0.32, 0.14, 0.07, 0.96 }, border = { 0.74, 0.40, 0.18, 0.90 }, hl = { 0.94, 0.55, 0.28, 0.10 }, w = 58 },
-        { key = "fel",     name = "Vil",          fill = { 0.09, 0.24, 0.11, 0.96 }, border = { 0.24, 0.62, 0.30, 0.90 }, hl = { 0.38, 0.86, 0.48, 0.10 }, w = 44 },
-        { key = "frost",   name = "Rasganorte",   fill = { 0.09, 0.20, 0.34, 0.96 }, border = { 0.28, 0.56, 0.78, 0.90 }, hl = { 0.46, 0.78, 0.94, 0.10 }, w = 84 },
-        { key = "troll",   name = "Vudú",         fill = { 0.22, 0.10, 0.30, 0.96 }, border = { 0.58, 0.34, 0.72, 0.90 }, hl = { 0.80, 0.54, 0.92, 0.10 }, w = 52 },
-        { key = "druid",   name = "Druida",       fill = { 0.27, 0.16, 0.07, 0.96 }, border = { 0.68, 0.44, 0.18, 0.90 }, hl = { 0.92, 0.64, 0.30, 0.10 }, w = 62 },
-        { key = "paladin", name = "Paladín",      fill = { 0.26, 0.21, 0.08, 0.96 }, border = { 0.70, 0.58, 0.26, 0.90 }, hl = { 0.92, 0.82, 0.44, 0.10 }, w = 64 },
-    }
+    local themeOptions = (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetThemeOptions)
+        and ODD.UI.Dashboard:GetThemeOptions()
+        or {}
 
     local function UpdateThemeDisplay()
-        local curKey = (ODD.Database and ODD.Database:GetSetting("theme")) or "classic"
+        local curKey = (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActiveThemeKey)
+            and ODD.UI.Dashboard:GetActiveThemeKey()
+            or ((ODD.Database and ODD.Database:GetSetting("theme")) or "warrior")
         for _, opt in ipairs(themeOptions) do
             local b = themeButtons[opt.key]
             if b then
@@ -57,8 +53,8 @@ function SettingsTab:Create(parent)
 
     local prevThemeBtn = themeLabel
     for idx, opt in ipairs(themeOptions) do
-        local tb = ODD.UI.Components:CreateNativeButton(card1, opt.name, opt.w, 22, nil, { skipThemeTint = true })
-        tb:SetPoint("LEFT", prevThemeBtn, "RIGHT", (idx == 1) and 12 or 5, 0)
+        local tb = ODD.UI.Components:CreateNativeButton(card1, opt.name, opt.w, 22, "ODD_ThemeBtn_" .. opt.key, { skipThemeTint = true })
+        tb:SetPoint("LEFT", prevThemeBtn, "RIGHT", (idx == 1) and 10 or 4, 0)
         tb:SetScript("OnClick", function()
             if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.SetTheme then
                 ODD.UI.Dashboard:SetTheme(opt.key)
@@ -194,7 +190,7 @@ function SettingsTab:Create(parent)
     -- Columna Izquierda
     CreateCheck("Compartir presencia y versión de ODD",             "sharePresence",          16,  -32)
     CreateCheck("Compartir perfil de hermandad (nivel y título)",   "shareProfile",           16,  -56)
-    CreateCheck("Compartir estadísticas de combate declaradas",     "shareStats",             16,  -80)
+    CreateCheck("Compartir estadísticas de combate con la hermandad", "shareStats",             16,  -80)
     CreateCheck("Silenciar anuncios de hermandad (no enviar /g)",   "muteGuildAnnouncements", 16,  -104)
 
     -- Columna Derecha

@@ -43,6 +43,24 @@ function Profiles:SaveToGlobalProfiles()
     local gnomes = charDB.observations and charDB.observations.gnomes
     prof.gnomeKills = gnomes and gnomes.kills or 0
 
+    local nst = charDB.observations and charDB.observations.pvp and charDB.observations.pvp.nemesisStats
+    if nst then
+        prof.nemesisAvenged = (tonumber(nst.personalAvenged) or 0) + (tonumber(nst.guildAvenged) or 0)
+        prof.nemesisQuests = tonumber(nst.questsCompleted) or 0
+    end
+
+    if charDB.identity and charDB.identity.selectedTitleId and charDB.identity.selectedTitleId ~= "auto" then
+        prof.selectedTitleId = charDB.identity.selectedTitleId
+    else
+        prof.selectedTitleId = nil
+    end
+
+    if charDB.identity and charDB.identity.selectedFrameId and charDB.identity.selectedFrameId ~= "auto" then
+        prof.selectedFrameId = charDB.identity.selectedFrameId
+    else
+        prof.selectedFrameId = nil
+    end
+
     if ODD.Achievements and ODD.Achievements.Medals then
         prof.achievementPoints = ODD.Achievements.Medals:GetPlayerAchievementPoints()
     end

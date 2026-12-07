@@ -46,6 +46,11 @@ function ODD.Guild:OnPlayerLogin()
             local okNet, errNet = pcall(function()
                 ODD.Network.Sync:Initialize()
                 ODD.Network.Sync:BroadcastHello()
+                if ODD.Network.Sync.RequestGuildSync and C_Timer and C_Timer.After then
+                    C_Timer.After(2.5, function()
+                        ODD.Network.Sync:RequestGuildSync()
+                    end)
+                end
                 if ODD.Network.Sync.RequestMyQuestsSync then
                     ODD.Network.Sync:RequestMyQuestsSync(4)
                 end

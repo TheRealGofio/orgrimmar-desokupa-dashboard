@@ -23,7 +23,7 @@ Schema.DefaultGlobalDB = {
         showTargetTitle = true,         -- Mostrar insignia de título honorífico ODD en el marco de objetivo
         showHUD = false,                -- Mostrar el HUD compacto flotante en pantalla (estilo GRS)
         hudPos = nil,                   -- Posición guardada del HUD
-        theme = "classic",              -- Tema visual del marco: classic, molten, fel, frost, troll, druid, paladin
+        theme = "auto",                 -- Tema visual por clase WoW: auto (tu clase) o warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid
         uiScale = 1.0,                  -- Escala personalizada del Dashboard (0.7 a 1.2)
     },
     profiles = {},     -- perfiles conocidos de hermandad indexados por GUID/nombre

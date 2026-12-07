@@ -22,8 +22,8 @@ if GetLocale and GetLocale() == "enUS" then
     L["TAB_SETTINGS"] = "Settings"
 
     L["STATUS_NO_DATA"] = "No data available"
-    L["STATUS_LOCAL_OBSERVED"] = "Locally observed"
-    L["STATUS_DECLARED_BY"] = "Declared by %s (unverified)"
+    L["STATUS_LOCAL_OBSERVED"] = "Guild profile"
+    L["STATUS_DECLARED_BY"] = "Synced from %s"
     L["STATUS_UNAVAILABLE"] = "Capability unavailable in this client"
     L["STATUS_PHASE_PENDING"] = "Module scheduled for later phase (%s)"
 end

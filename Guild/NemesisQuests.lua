@@ -211,7 +211,7 @@ function NemesisQuests:CreateQuest(nemesisRecord, targetKills, rewardText, opts)
         completedBy = nil,
         completedAt = nil,
         status = "ACTIVE",
-        origin = opts.isTest and "Misión de prueba local" or "Observado localmente",
+        origin = opts.isTest and "Misión de prueba local" or "Registro propio",
         isTest = opts.isTest and true or nil,
     }
 
@@ -455,7 +455,7 @@ function NemesisQuests:IngestRemoteQuest(entry, senderName, isSync)
             completedBy = (inStatus == "COMPLETED") and (ODD.API.Forever:SanitizeText(entry.completedBy) or senderName) or nil,
             completedAt = (inStatus == "COMPLETED") and incomingUpdated or nil,
             status = inStatus,
-            origin = string.format("Declarado por %s", creator),
+            origin = string.format("Creada por %s", creator),
         }
 
         globalDB.guildQuests[entry.id] = newQuest

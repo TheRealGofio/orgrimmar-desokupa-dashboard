@@ -10,7 +10,20 @@ local medalCards = {}
 local statsSummaryLabel = nil
 local globalProgBar = nil
 local filterButtons = {}
-local currentFilter = "all" -- "all" | "done" | "pending"
+local currentFilter = "all" -- "all" | "done" | "pending" | "rewards"
+
+local function FormatRewardSummary(rewards)
+    if not rewards then return nil end
+    local parts = {}
+    for _, tDef in ipairs(rewards.titles or {}) do
+        table.insert(parts, string.format("|c%s<%s>|r", tDef.hex or "FFFFD100", tDef.name))
+    end
+    for _, fDef in ipairs(rewards.frames or {}) do
+        table.insert(parts, string.format("|c%s%s|r", fDef.hex or "FFFFD100", fDef.name))
+    end
+    if #parts == 0 then return nil end
+    return "|cFF00FFCCPremio:|r " .. table.concat(parts, " • ")
+end
 
 function MedalsTab:Refresh()
     if not medalsScrollChild or not ODD.Achievements or not ODD.Achievements.Medals then return end
@@ -19,6 +32,7 @@ function MedalsTab:Refresh()
         ODD.UI.Components:SetNativeButtonActive(btn, key == currentFilter, btn.rawText, "FFFFFFFF")
     end
 
+    local rankings = ODD.Achievements and ODD.Achievements.Rankings
     local allMedals = ODD.Achievements.Medals:GetPlayerMedals()
     local completedCount = 0
     local earnedPoints = 0
@@ -32,9 +46,14 @@ function MedalsTab:Refresh()
             completedCount = completedCount + 1
             earnedPoints = earnedPoints + pts
         end
+        local rewards = (rankings and rankings.GetRewardsForMedal) and rankings:GetRewardsForMedal(m.id) or { titles = {}, frames = {} }
+        m.rewards = rewards
+        local hasRewards = (#rewards.titles > 0 or #rewards.frames > 0)
+
         if currentFilter == "all"
             or (currentFilter == "done" and m.completed)
-            or (currentFilter == "pending" and not m.completed) then
+            or (currentFilter == "pending" and not m.completed)
+            or (currentFilter == "rewards" and hasRewards) then
             table.insert(filtered, m)
         end
     end
@@ -50,7 +69,7 @@ function MedalsTab:Refresh()
     for _, c in ipairs(medalCards) do c:Hide() end
 
     local cardW = 352
-    local cardH = 72
+    local cardH = 82
     local gapX = 12
     local gapY = 8
 
@@ -65,7 +84,7 @@ function MedalsTab:Refresh()
             })
 
             local iconBox = CreateFrame("Frame", nil, card)
-            iconBox:SetSize(44, 44)
+            iconBox:SetSize(46, 46)
             iconBox:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
             ODD.UI.Components:ApplyRoundedSurface(iconBox, 6, {
                 corner = 6,
@@ -81,11 +100,11 @@ function MedalsTab:Refresh()
             card.icon = icon
 
             local ptsFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            ptsFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -10)
+            ptsFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -9)
             card.ptsFs = ptsFs
 
             local title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            title:SetPoint("TOPLEFT", iconBox, "TOPRIGHT", 10, 0)
+            title:SetPoint("TOPLEFT", iconBox, "TOPRIGHT", 10, 1)
             title:SetPoint("RIGHT", ptsFs, "LEFT", -6, 0)
             title:SetJustifyH("LEFT")
             title:SetWordWrap(false)
@@ -98,8 +117,15 @@ function MedalsTab:Refresh()
             desc:SetWordWrap(false)
             card.desc = desc
 
-            local progBar = ODD.UI.Components:CreateProgressBar(card, 278, 15)
-            progBar:SetPoint("BOTTOMLEFT", iconBox, "BOTTOMRIGHT", 10, -2)
+            local rewardFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            rewardFs:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -2)
+            rewardFs:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+            rewardFs:SetJustifyH("LEFT")
+            rewardFs:SetWordWrap(false)
+            card.rewardFs = rewardFs
+
+            local progBar = ODD.UI.Components:CreateProgressBar(card, 276, 15)
+            progBar:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 66, 8)
             progBar:SetPoint("RIGHT", card, "RIGHT", -10, 0)
             card.progBar = progBar
 
@@ -112,12 +138,20 @@ function MedalsTab:Refresh()
                     GameTooltip:AddLine(md.name, 1, 0.82, 0)
                     GameTooltip:AddLine(md.desc, 1, 1, 1, true)
                     GameTooltip:AddLine(string.format("Puntos de Logro: %d pts", md.points or 10), 0, 1, 0.8)
+                    if md.rewards then
+                        for _, tDef in ipairs(md.rewards.titles or {}) do
+                            GameTooltip:AddLine(string.format("Título: |c%s<%s>|r", tDef.hex or "FFFFD100", tDef.name), 1, 1, 1)
+                        end
+                        for _, fDef in ipairs(md.rewards.frames or {}) do
+                            GameTooltip:AddLine(string.format("Marco: |c%s%s|r", fDef.hex or "FFFFD100", fDef.name), 1, 1, 1)
+                        end
+                    end
                     if md.completed then
                         GameTooltip:AddLine("|cFF00FF00Logro Completado|r")
                     else
                         GameTooltip:AddLine(string.format("|cFFFF8000En progreso: %d / %d (%.0f%%)|r", md.progress, md.maxReq, (md.maxReq > 0 and (md.progress / md.maxReq * 100) or 0)))
                     end
-                    GameTooltip:AddLine("Shift + Clic: Compartir en chat", 0.6, 0.6, 0.6)
+                    GameTooltip:AddLine("Clic: Ver detalles y preview  •  Shift + Clic: Compartir", 0.65, 0.65, 0.72)
                 end
                 GameTooltip:Show()
             end)
@@ -128,9 +162,12 @@ function MedalsTab:Refresh()
                 end
                 GameTooltip:Hide()
             end)
-            card:SetScript("OnMouseUp", function(self)
-                if IsShiftKeyDown() and self.medalData then
-                    local md = self.medalData
+            card:SetScript("OnMouseUp", function(self, button)
+                if button and button ~= "LeftButton" then return end
+                if not self.medalData then return end
+                local md = self.medalData
+
+                if IsShiftKeyDown() then
                     local myPoints = tonumber(md.points) or 10
                     local achId = tostring(md.id or md.key or "ACH")
                     local curProg = tonumber(md.progress) or 0
@@ -165,6 +202,8 @@ function MedalsTab:Refresh()
                             ChatFrame_OpenChat(shareText)
                         end
                     end
+                elseif ODD.UI and ODD.UI.AchievementModal and ODD.UI.AchievementModal.ShowFromMedal then
+                    ODD.UI.AchievementModal:ShowFromMedal(md)
                 end
             end)
 
@@ -180,6 +219,17 @@ function MedalsTab:Refresh()
         card.icon:SetTexture(m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         card.desc:SetText(m.desc or "")
         card.ptsFs:SetText(string.format("|cFFFFD100+%d pts|r", m.points or 10))
+
+        local rewardLine = FormatRewardSummary(m.rewards)
+        if rewardLine then
+            card.rewardFs:SetText(rewardLine)
+            card.rewardFs:Show()
+            card.desc:SetWordWrap(false)
+        else
+            card.rewardFs:SetText("")
+            card.rewardFs:Hide()
+            card.desc:SetWordWrap(true)
+        end
 
         local goal = (m.maxReq and m.maxReq > 0) and m.maxReq or 1
         local cur = m.progress or 0
@@ -227,9 +277,12 @@ function MedalsTab:Create(parent)
         filterButtons[key] = btn
     end
 
-    MakeFilter("pending", "En Curso",    76, frame, 0)
-    MakeFilter("done",    "Completados", 92, frame, -80)
-    MakeFilter("all",     "Todos",       58, frame, -176)
+    MakeFilter("pending", "En Curso",       76, frame, 0)
+    MakeFilter("done",    "Completados",    92, frame, -80)
+    MakeFilter("all",     "Todos",          58, frame, -176)
+    MakeFilter("rewards", "Con Recompensa", 112, frame, -238)
+    MedalsTab._filterButtons = filterButtons
+    MedalsTab._medalCards = medalCards
 
     statsSummaryLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     statsSummaryLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -28)
@@ -251,7 +304,7 @@ function MedalsTab:Create(parent)
 
     local hintFs = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hintFs:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-    hintFs:SetText("Shift + Clic en cualquier medalla para compartir tu progreso en el chat de hermandad.")
+    hintFs:SetText("Clic en cualquier logro para ver detalles y recompensas  •  Shift + Clic para compartir en hermandad.")
 
     frame:SetScript("OnShow", function()
         MedalsTab:Refresh()
