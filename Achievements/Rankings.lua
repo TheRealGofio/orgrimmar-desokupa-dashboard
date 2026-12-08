@@ -908,6 +908,13 @@ function Rankings:SetSelectedModelBgId(bgId)
     charDB.identity = charDB.identity or {}
     charDB.identity.selectedModelBg = stored
     _G["ODDCharacterDB"] = charDB
+    if ODD.UI and ODD.UI.Dashboard then
+        if ODD.UI.Dashboard.ApplyVisualTheme then
+            ODD.UI.Dashboard:ApplyVisualTheme()
+        elseif ODD.UI.Dashboard.RefreshWindowBackdrop then
+            ODD.UI.Dashboard:RefreshWindowBackdrop()
+        end
+    end
     return true
 end
 

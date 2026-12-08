@@ -32,29 +32,29 @@ local MEDAL_DEFS = {
 
     { id = "class_rogue_1", name = "Descubierto de las Sombras", desc = "Abate a un gnomo Pícaro.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_rogue_1.tga", reqClass = "ROGUE", reqClassCount = 1, points = 5 },
     { id = "class_rogue_5", name = "Sentidos Aguzados", desc = "Abate a 5 gnomos Pícaros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_rogue_5.tga", reqClass = "ROGUE", reqClassCount = 5, points = 10 },
-    { id = "class_rogue_10", name = "Ni Te Escondas", desc = "Abate a 10 gnomos Pícaros.", icon = "Interface\\Icons\\Ability_CheapShot", reqClass = "ROGUE", reqClassCount = 10, points = 15 },
-    { id = "class_rogue_25", name = "Luz de Bengala Permanente", desc = "Abate a 25 gnomos Pícaros.", icon = "Interface\\Icons\\Ability_Ambush", reqClass = "ROGUE", reqClassCount = 25, points = 25 },
+    { id = "class_rogue_10", name = "Ni Te Escondas", desc = "Abate a 10 gnomos Pícaros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_rogue_10.tga", reqClass = "ROGUE", reqClassCount = 10, points = 15 },
+    { id = "class_rogue_25", name = "Luz de Bengala Permanente", desc = "Abate a 25 gnomos Pícaros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_rogue_25.tga", reqClass = "ROGUE", reqClassCount = 25, points = 25 },
 
     { id = "class_warrior_1", name = "Mordisco al Tobillo Evitado", desc = "Abate a un gnomo Guerrero.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warrior_1.tga", reqClass = "WARRIOR", reqClassCount = 1, points = 5 },
-    { id = "class_warrior_5", name = "Escudo Roto", desc = "Abate a 5 gnomos Guerreros.", icon = "Interface\\Icons\\Ability_Warrior_ShieldBreak", reqClass = "WARRIOR", reqClassCount = 5, points = 10 },
-    { id = "class_warrior_10", name = "Peso Pluma Fuera de Combate", desc = "Abate a 10 gnomos Guerreros.", icon = "Interface\\Icons\\Ability_Warrior_Revenge", reqClass = "WARRIOR", reqClassCount = 10, points = 15 },
-    { id = "class_warrior_25", name = "Aplastador de Hojalata", desc = "Abate a 25 gnomos Guerreros.", icon = "Interface\\Icons\\Ability_Warrior_DecisiveStrike", reqClass = "WARRIOR", reqClassCount = 25, points = 25 },
+    { id = "class_warrior_5", name = "Escudo Roto", desc = "Abate a 5 gnomos Guerreros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warrior_5.tga", reqClass = "WARRIOR", reqClassCount = 5, points = 10 },
+    { id = "class_warrior_10", name = "Peso Pluma Fuera de Combate", desc = "Abate a 10 gnomos Guerreros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warrior_10.tga", reqClass = "WARRIOR", reqClassCount = 10, points = 15 },
+    { id = "class_warrior_25", name = "Aplastador de Hojalata", desc = "Abate a 25 gnomos Guerreros.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_warrior_25.tga", reqClass = "WARRIOR", reqClassCount = 25, points = 25 },
 
-    { id = "class_all", name = "Desalojo Interdisciplinar", desc = "Abate al menos a un gnomo de cada clase (Mago, Brujo, Pícaro y Guerrero).", icon = "Interface\\Icons\\INV_Misc_Book_09", reqAllClasses = true, points = 20 },
+    { id = "class_all", name = "Desalojo Interdisciplinar", desc = "Abate al menos a un gnomo de cada clase (Mago, Brujo, Pícaro y Guerrero).", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_all.tga", reqAllClasses = true, points = 20 },
 
     -- 3. Logros por Gnomos 'Gris' / Sin Experiencia (Sin Piedad)
     { id = "gnome_gray_1", name = "Sin Piedad", desc = "Abate a un gnomo de nivel gris (que no otorgue experiencia).", icon = "Interface\\Icons\\Ability_Poisons", reqGray = 1, points = 5 },
-    { id = "gnome_gray_10", name = "Bulería en Dun Morogh", desc = "Abate a 10 gnomos de nivel gris.", icon = "Interface\\Icons\\INV_Misc_Head_Gnome_01", reqGray = 10, points = 10 },
-    { id = "gnome_gray_25", name = "Abuso de Poder Desokupa", desc = "Abate a 25 gnomos de nivel gris.", icon = "Interface\\Icons\\Ability_Warrior_PunishingBlow", reqGray = 25, points = 15 },
+    { id = "gnome_gray_10", name = "Bulería en Dun Morogh", desc = "Abate a 10 gnomos de nivel gris.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_gray_10.tga", reqGray = 10, points = 10 },
+    { id = "gnome_gray_25", name = "Abuso de Poder Desokupa", desc = "Abate a 25 gnomos de nivel gris.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_gray_25.tga", reqGray = 25, points = 15 },
 
     -- 4. Hazañas de Nivel Alto
     { id = "gnome_high_level", name = "Peligro en Miniatura", desc = "Abate a un gnomo de nivel 50 o superior.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_high_level.tga", reqHighLevel = 50, points = 15 },
     { id = "gnome_skull", name = "David contra Goliat al Revés", desc = "Abate a un gnomo de nivel calavera (??) o de nivel 60.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_skull.tga", reqSkull = true, points = 25 },
 
     -- 5. Caza Territorial General
-    { id = "gnome_zones_3", name = "Desokupador Itinerante", desc = "Abate gnomos en al menos 3 zonas diferentes.", icon = "Interface\\Icons\\INV_Misc_Map02", reqZones = 3, points = 10 },
-    { id = "gnome_zones_5", name = "Limpieza Territorial", desc = "Abate gnomos en al menos 5 zonas diferentes.", icon = "Interface\\Icons\\INV_Misc_Map08", reqZones = 5, points = 15 },
-    { id = "gnome_zones_10", name = "Desokupa Global", desc = "Abate gnomos en al menos 10 zonas diferentes de Azeroth.", icon = "Interface\\Icons\\INV_Misc_Spyglass_02", reqZones = 10, points = 25 },
+    { id = "gnome_zones_3", name = "Desokupador Itinerante", desc = "Abate gnomos en al menos 3 zonas diferentes.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_zones_3.tga", reqZones = 3, points = 10 },
+    { id = "gnome_zones_5", name = "Limpieza Territorial", desc = "Abate gnomos en al menos 5 zonas diferentes.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_zones_5.tga", reqZones = 5, points = 15 },
+    { id = "gnome_zones_10", name = "Desokupa Global", desc = "Abate gnomos en al menos 10 zonas diferentes de Azeroth.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_zones_10.tga", reqZones = 10, points = 25 },
 
     -- Cadenas Progresivas por Zona (1, 5, 10, 25 bajas)
     -- A) Vega de Tuercespina / Stranglethorn Vale

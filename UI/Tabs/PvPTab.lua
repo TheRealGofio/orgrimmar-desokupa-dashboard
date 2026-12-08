@@ -119,8 +119,10 @@ function PvPTab:Refresh()
 
         local rowHeight = 56
         local currentY = 0
+        local maxShown = 50
 
         for i, item in ipairs(nemList) do
+            if i > maxShown then break end
             local row = nemesisRows[i]
             if not row then
                 row = CreateFrame("Frame", nil, nemesisScrollChild)
@@ -564,16 +566,20 @@ function PvPTab:Create(parent)
     -- ========================================================
     -- LISTA DE TARJETAS CON SCROLL (752x354)
     -- ========================================================
-    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 752, 354, false, 0.92)
+    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 752, 338, false, 0.92)
     nemContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -8)
 
     local scrollFrame = CreateFrame("ScrollFrame", "ODD_NemesisScrollFrame", nemContainer, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetSize(724, 340)
+    scrollFrame:SetSize(724, 324)
     scrollFrame:SetPoint("TOPLEFT", nemContainer, "TOPLEFT", 6, -7)
 
     nemesisScrollChild = CreateFrame("Frame", nil, scrollFrame)
     nemesisScrollChild:SetSize(716, 1)
     scrollFrame:SetScrollChild(nemesisScrollChild)
+
+    local hintFs = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hintFs:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    hintFs:SetText("Mostrando los últimos 50 registros (del más reciente al más antiguo).")
 
     frame:SetScript("OnShow", function()
         PvPTab:Refresh()

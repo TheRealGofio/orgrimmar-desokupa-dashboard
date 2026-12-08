@@ -250,9 +250,6 @@ local function FilterAndSortNemesis(nemTable, filter, preferUpdatedAt)
         if a.status ~= b.status then
             return a.status == "WANTED"
         end
-        if not preferUpdatedAt and (a.deathsTo or 0) ~= (b.deathsTo or 0) then
-            return (a.deathsTo or 0) > (b.deathsTo or 0)
-        end
         local tsA = preferUpdatedAt and (a.updatedAt or a.lastEncounter or 0) or (a.lastEncounter or a.updatedAt or 0)
         local tsB = preferUpdatedAt and (b.updatedAt or b.lastEncounter or 0) or (b.lastEncounter or b.updatedAt or 0)
         return tsA > tsB

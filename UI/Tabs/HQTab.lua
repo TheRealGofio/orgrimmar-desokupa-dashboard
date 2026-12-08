@@ -132,9 +132,34 @@ function HQTab:RefreshStats()
     end
 end
 
+local CONTRACT_BG_MEDIA = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\ContractBGs\\"
+local CONTRACT_BG_MAP = {
+    ZONE_HILLSBRAD     = CONTRACT_BG_MEDIA .. "cbg_hillsbrad.tga",
+    ZONE_STV           = CONTRACT_BG_MEDIA .. "cbg_stv.tga",
+    ZONE_ARATHI        = CONTRACT_BG_MEDIA .. "cbg_arathi.tga",
+    ZONE_ASHENVALE     = CONTRACT_BG_MEDIA .. "cbg_ashenvale.tga",
+    ZONE_TANARIS       = CONTRACT_BG_MEDIA .. "cbg_tanaris.tga",
+    ZONE_BARRENS       = CONTRACT_BG_MEDIA .. "cbg_barrens.tga",
+    ZONE_SEARING_GORGE = CONTRACT_BG_MEDIA .. "cbg_searing_gorge.tga",
+    CLASS_MAGE         = CONTRACT_BG_MEDIA .. "cbg_mage.tga",
+    CLASS_ROGUE        = CONTRACT_BG_MEDIA .. "cbg_rogue.tga",
+    CLASS_WARLOCK      = CONTRACT_BG_MEDIA .. "cbg_warlock.tga",
+    CLASS_WARRIOR      = CONTRACT_BG_MEDIA .. "cbg_warrior.tga",
+    CLASS_PRIEST       = CONTRACT_BG_MEDIA .. "cbg_priest.tga",
+}
+
 function HQTab:RefreshContracts()
     if not ODD.Guild or not ODD.Guild.Contracts then return end
     local progress = ODD.Guild.Contracts:GetProgress()
+
+    local palette = ODD.UI.Dashboard and ODD.UI.Dashboard.GetActivePalette and ODD.UI.Dashboard:GetActivePalette()
+    local accentHex = (palette and palette.accentHex) or "FFFFD100"
+    local hl = (palette and palette.highlight) or { 0.80, 0.62, 0.25 }
+    local lum = hl[1] * 0.299 + hl[2] * 0.587 + hl[3] * 0.114
+    local barScale = (lum > 0.72) and 0.56 or ((lum > 0.55) and 0.74 or 0.88)
+    local barR = math.max(0.08, hl[1] * barScale)
+    local barG = math.max(0.08, hl[2] * barScale)
+    local barB = math.max(0.08, hl[3] * barScale)
 
     if contractTimerLabel then
         contractTimerLabel:SetText(string.format("Reinicio: |cFFFFD100%s|r", progress.timeRemaining or "--"))
@@ -149,8 +174,18 @@ function HQTab:RefreshContracts()
         local c = it.card
         local d = it.data
         if c and d then
+            if c.bgTex then
+                local texPath = d.id and CONTRACT_BG_MAP[d.id]
+                if texPath then
+                    c.bgTex:SetTexture(texPath)
+                    c.bgTex:SetTexCoord(0, 1, 0, 102 / 128)
+                    c.bgTex:Show()
+                else
+                    c.bgTex:Hide()
+                end
+            end
             c.titleFs:SetText(string.format("|cFFFFFFFF%s|r", d.title or "Contrato"))
-            c.badgeFs:SetText(it.kind == "TERRITORIAL" and ("|cFF00FFCC[ZONA: " .. (d.zone or "") .. "]|r") or ("|cFFFF8000[CLASE: Gnomo " .. (d.className or "") .. "]|r"))
+            c.badgeFs:SetText(it.kind == "TERRITORIAL" and ("|c" .. accentHex .. "[ZONA: " .. (d.zone or "") .. "]|r") or ("|c" .. accentHex .. "[CLASE: Gnomo " .. (d.className or "") .. "]|r"))
 
             local cur = d.current or 0
             local target = d.target or 20
@@ -160,11 +195,7 @@ function HQTab:RefreshContracts()
             if d.isComplete then
                 c.progBar:SetProgress(target, target, "|cFF00FF66COMPLETADO (" .. pStr .. ")|r", 0.14, 0.65, 0.22)
             else
-                local fillR, fillG, fillB = 0.78, 0.44, 0.14
-                if it.kind == "TERRITORIAL" then
-                    fillR, fillG, fillB = 0.16, 0.62, 0.68
-                end
-                c.progBar:SetProgress(cur, target, "|cFFFFFFFF" .. pStr .. "|r", fillR, fillG, fillB)
+                c.progBar:SetProgress(cur, target, "|cFFFFFFFF" .. pStr .. "|r", barR, barG, barB)
             end
         end
     end
@@ -274,7 +305,7 @@ function HQTab:Create(parent)
     -- ========================================================
     -- COLUMNA IZQUIERDA (506px): PERFIL + SELECTORES + 4 KPI + CONTRATOS
     -- ========================================================
-    local profileBox = CreateCleanCard(frame, 506, 56, 0, 0, { 0.09, 0.08, 0.11, 0.94 })
+    local profileBox = CreateCleanCard(frame, 506, 56, 0, 0, { 0.08, 0.07, 0.10, 0.84 })
 
     pLabel = profileBox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     pLabel:SetPoint("TOPLEFT", profileBox, "TOPLEFT", 14, -7)
@@ -307,8 +338,17 @@ function HQTab:Create(parent)
     local cardH = 70
     local gap = 8
 
-    local function MakeKPI(title, idx, bgTint, borderTint, useLarge)
-        local card = CreateCleanCard(frame, cardW, cardH, (cardW + gap) * idx, -64, bgTint, borderTint)
+    local function MakeKPI(title, idx, bgTexture, useLarge)
+        local card = CreateCleanCard(frame, cardW, cardH, (cardW + gap) * idx, -64, { 0.08, 0.07, 0.10, 0.84 }, nil)
+
+        if bgTexture then
+            local bg = card:CreateTexture(nil, "BORDER", nil, -1)
+            bg:SetPoint("TOPLEFT", card, "TOPLEFT", 2, -2)
+            bg:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -2, 2)
+            bg:SetTexture(bgTexture)
+            bg:SetAlpha(0.85)
+        end
+
         local tFs = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         tFs:SetPoint("TOP", card, "TOP", 0, -9)
         tFs:SetText(title)
@@ -319,10 +359,10 @@ function HQTab:Create(parent)
         return vFs
     end
 
-    statPersonalTotal = MakeKPI("Tus Bajas",       0, { 0.10, 0.08, 0.09, 0.94 }, nil, false)
-    statGuildTotal    = MakeKPI("Hermandad",       1, { 0.06, 0.13, 0.16, 0.94 }, { 0.16, 0.42, 0.50, 0.92 }, false)
-    statAchievePoints = MakeKPI("Puntos de Logro", 2, { 0.11, 0.09, 0.06, 0.94 }, nil, false)
-    statTodayWeek     = MakeKPI("Hoy / Semana",    3, { 0.07, 0.12, 0.09, 0.94 }, { 0.18, 0.38, 0.22, 0.92 }, true)
+    statPersonalTotal = MakeKPI("Tus Bajas",       0, "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\KPIBGs\\kpi_kills.tga", false)
+    statGuildTotal    = MakeKPI("Hermandad",       1, "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\KPIBGs\\kpi_guild.tga", false)
+    statAchievePoints = MakeKPI("Puntos de Logro", 2, "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\KPIBGs\\kpi_points.tga", false)
+    statTodayWeek     = MakeKPI("Hoy / Semana",    3, "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\KPIBGs\\kpi_today.tga", true)
 
     -- Sección de Contratos Semanales
     ODD.UI.Components:CreateSectionHeader(frame, "Contratos Semanales", -144, 0)
@@ -333,7 +373,15 @@ function HQTab:Create(parent)
 
     for i = 1, 2 do
         local yPos = (i == 1) and -168 or -284
-        local cBox = CreateCleanCard(frame, 506, 106, 0, yPos, { 0.09, 0.08, 0.10, 0.94 })
+        local cBox = CreateCleanCard(frame, 506, 106, 0, yPos, { 0.08, 0.07, 0.10, 0.84 })
+
+        local bgTex = cBox:CreateTexture(nil, "BORDER", nil, -1)
+        bgTex:SetPoint("TOPLEFT", cBox, "TOPLEFT", 2, -2)
+        bgTex:SetPoint("BOTTOMRIGHT", cBox, "BOTTOMRIGHT", -2, 2)
+        bgTex:SetTexCoord(0, 1, 0, 102 / 128)
+        bgTex:SetAlpha(0.75)
+        bgTex:Hide()
+        cBox.bgTex = bgTex
 
         local badgeFs = cBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         badgeFs:SetPoint("TOPLEFT", cBox, "TOPLEFT", 14, -12)
@@ -694,8 +742,8 @@ function HQTab:Create(parent)
         local myClassLabel = CLASS_LABELS[cUpper] or rawClass
 
         local entries = {
-            { id = "auto", name = string.format("Automático (%s)", myClassLabel), hex = "FF00FFCC", desc = "Usa automáticamente el escenario temático correspondiente a tu clase.", unlocked = true },
-            { id = "none", name = "Sin fondo (Oscuro)", hex = "FFB8B8C4", desc = "Oculta la ilustración y deja el fondo oscuro minimalista.", unlocked = true },
+            { id = "auto", name = string.format("Automático (%s)", myClassLabel), hex = "FF00FFCC", desc = "Usa automáticamente la temática, colores e ilustración de tu clase.", unlocked = true },
+            { id = "none", name = "Sin fondo (Oscuro)", hex = "FFB8B8C4", desc = "Oculta las ilustraciones de fondo y conserva el color de tu clase.", unlocked = true },
         }
         for _, it in ipairs(list) do
             table.insert(entries, it)
@@ -767,6 +815,8 @@ function HQTab:Create(parent)
     HQTab._modelBgTex = modelBgTex
     HQTab._bgSelectBtn = bgSelectBtn
     HQTab._bgDropdown = bgDropdown
+    HQTab._contractCards = contractCards
+    HQTab._contractBgMap = CONTRACT_BG_MAP
     HQTab.Refresh = Refresh
     frame:SetScript("OnShow", Refresh)
     frame:SetScript("OnHide", CloseAllDropdowns)

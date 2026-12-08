@@ -35,12 +35,37 @@ function RosterTab:Refresh()
         members = ODD.Guild.Roster:Refresh()
     end
 
-    local onlineCount = 0
-    for _, m in ipairs(members) do
-        if m.online then onlineCount = onlineCount + 1 end
+    local globalDB = ODD.Database:GetGlobal()
+    local profiles = (globalDB and globalDB.profiles) or {}
+    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player")
+    local myShortName = UnitName("player") or myName
+    local isSameFn = ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer
+    local peers = ODD.Network and ODD.Network.Peers
+
+    local function HasAddon(memberName)
+        if not memberName or memberName == "" then return false end
+        if isSameFn and (isSameFn(ODD.API.Forever, memberName, myName) or isSameFn(ODD.API.Forever, memberName, myShortName)) then return true end
+        local mLower = memberName:lower()
+        if mLower == (myName or ""):lower() or mLower == (myShortName or ""):lower() then return true end
+        if profiles[memberName] then return true end
+        for pName, _ in pairs(profiles) do
+            if isSameFn and isSameFn(ODD.API.Forever, pName, memberName) then return true end
+            if pName:lower() == mLower then return true end
+        end
+        if peers and peers[memberName] then return true end
+        return false
     end
 
-    summaryLabel:SetText(string.format("Miembros: |cFFFFFFFF%d|r  •  En línea: |cFF00FF66%d|r", #members, onlineCount))
+    local addonMembers = {}
+    local onlineCount = 0
+    for _, m in ipairs(members) do
+        if HasAddon(m.name) then
+            table.insert(addonMembers, m)
+            if m.online then onlineCount = onlineCount + 1 end
+        end
+    end
+
+    summaryLabel:SetText(string.format("Con addon: |cFFFFFFFF%d|r  •  En línea: |cFF00FF66%d|r", #addonMembers, onlineCount))
 
     if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.UpdateHeaderOnline then
         ODD.UI.Dashboard:UpdateHeaderOnline()
@@ -52,7 +77,7 @@ function RosterTab:Refresh()
     local onlyOnline = onlyOnlineCheck and (onlyOnlineCheck:GetChecked() == true) or false
 
     local filtered = {}
-    for _, m in ipairs(members) do
+    for _, m in ipairs(addonMembers) do
         local matchesQuery = (query == "") or (m.name and m.name:lower():find(query, 1, true)) or (m.rankName and m.rankName:lower():find(query, 1, true))
         local matchesOnline = (not onlyOnline) or (m.online == true)
         if matchesQuery and matchesOnline then

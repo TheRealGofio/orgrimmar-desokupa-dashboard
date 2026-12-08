@@ -11,6 +11,7 @@ local statsSummaryLabel = nil
 local globalProgBar = nil
 local filterButtons = {}
 local currentFilter = "all" -- "all" | "done" | "pending" | "rewards"
+local searchQuery = ""
 
 local function FormatRewardSummary(rewards)
     if not rewards then return nil end
@@ -50,10 +51,20 @@ function MedalsTab:Refresh()
         m.rewards = rewards
         local hasRewards = (#rewards.titles > 0 or #rewards.frames > 0)
 
-        if currentFilter == "all"
+        local matchesFilter = (currentFilter == "all")
             or (currentFilter == "done" and m.completed)
             or (currentFilter == "pending" and not m.completed)
-            or (currentFilter == "rewards" and hasRewards) then
+            or (currentFilter == "rewards" and hasRewards)
+
+        local matchesSearch = true
+        if searchQuery ~= "" then
+            local q = string.lower(searchQuery)
+            local n = string.lower(m.name or "")
+            local d = string.lower(m.desc or "")
+            matchesSearch = (string.find(n, q, 1, true) ~= nil) or (string.find(d, q, 1, true) ~= nil)
+        end
+
+        if matchesFilter and matchesSearch then
             table.insert(filtered, m)
         end
     end
@@ -287,6 +298,54 @@ function MedalsTab:Create(parent)
     statsSummaryLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     statsSummaryLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -28)
     statsSummaryLabel:SetText("Cargando logros...")
+
+    local searchBox = CreateFrame("EditBox", "ODD_MedalsSearchBox", frame)
+    searchBox:SetSize(200, 20)
+    searchBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -24)
+    searchBox:SetAutoFocus(false)
+    searchBox:SetFontObject("GameFontHighlightSmall")
+    searchBox:SetTextInsets(8, 20, 0, 0)
+    ODD.UI.Components:ApplyRoundedSurface(searchBox, 5, {
+        bgColor = { 0.06, 0.06, 0.08, 0.92 },
+        borderColor = { 0.32, 0.30, 0.38, 0.70 },
+    })
+
+    local searchPh = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    searchPh:SetPoint("LEFT", searchBox, "LEFT", 8, 0)
+    searchPh:SetText("Buscar logro...")
+
+    local clearBtn = CreateFrame("Button", nil, searchBox)
+    clearBtn:SetSize(16, 16)
+    clearBtn:SetPoint("RIGHT", searchBox, "RIGHT", -3, 0)
+    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    clearFs:SetPoint("CENTER", 0, 0)
+    clearFs:SetText("x")
+    clearBtn:Hide()
+
+    clearBtn:SetScript("OnClick", function()
+        searchBox:SetText("")
+        searchBox:ClearFocus()
+    end)
+
+    searchBox:SetScript("OnTextChanged", function(self)
+        local txt = self:GetText() or ""
+        searchQuery = txt:match("^%s*(.-)%s*$") or ""
+        if txt == "" then
+            searchPh:Show()
+            clearBtn:Hide()
+        else
+            searchPh:Hide()
+            clearBtn:Show()
+        end
+        MedalsTab:Refresh()
+    end)
+    searchBox:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+    searchBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+    end)
 
     globalProgBar = ODD.UI.Components:CreateProgressBar(frame, 752, 11)
     globalProgBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -46)

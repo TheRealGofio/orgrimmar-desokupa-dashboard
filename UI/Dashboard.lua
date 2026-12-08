@@ -175,6 +175,21 @@ local function ResolveThemeKey(rawKey)
 end
 
 function Dashboard:GetActiveThemeKey()
+    local rankings = ODD.Achievements and ODD.Achievements.Rankings
+    local selId = rankings and rankings.GetSelectedModelBgId and rankings:GetSelectedModelBgId()
+    if selId and selId ~= "auto" and selId ~= "none" then
+        local lower = type(selId) == "string" and selId:lower() or nil
+        if lower and THEME_PALETTES[lower] then
+            return lower
+        end
+    end
+
+    local _, pClass = UnitClass("player")
+    local classKey = type(pClass) == "string" and pClass:lower() or nil
+    if classKey and THEME_PALETTES[classKey] then
+        return classKey
+    end
+
     local curKey = ODD.Database and ODD.Database:GetSetting("theme")
     return ResolveThemeKey(curKey)
 end
@@ -199,6 +214,52 @@ end
 
 function Dashboard:GetActivePalette()
     return THEME_PALETTES[self:GetActiveThemeKey()] or THEME_PALETTES.warrior
+end
+
+local WINDOW_BG_MEDIA = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\WindowBGs\\"
+local WINDOW_BG_ALPHA = 0.42
+
+function Dashboard:ResolveActiveWindowBg()
+    local rankings = ODD.Achievements and ODD.Achievements.Rankings
+    local selId = (rankings and rankings.GetSelectedModelBgId and rankings:GetSelectedModelBgId()) or "auto"
+    if selId == "none" then
+        return nil, "none", false
+    end
+
+    local isAuto = (selId == "auto")
+    local resolvedKey = nil
+    if isAuto then
+        local _, pClass = UnitClass("player")
+        local classKey = type(pClass) == "string" and pClass:lower() or "warrior"
+        resolvedKey = THEME_PALETTES[classKey] and classKey or "warrior"
+    else
+        local lower = type(selId) == "string" and selId:lower() or "warrior"
+        resolvedKey = THEME_PALETTES[lower] and lower or "warrior"
+    end
+
+    local pal = THEME_PALETTES[resolvedKey]
+    if not pal then
+        return nil, selId, isAuto
+    end
+    return {
+        key = resolvedKey,
+        name = pal.name,
+        hex = pal.accentHex or "FFFFD100",
+        border = pal.btnBorder,
+        texture = WINDOW_BG_MEDIA .. "wbg_" .. resolvedKey .. ".tga",
+    }, selId, isAuto
+end
+
+function Dashboard:RefreshWindowBackdrop()
+    if not mainFrame or not mainFrame._windowBgTex then return end
+    local bgInfo = self:ResolveActiveWindowBg()
+    if bgInfo and bgInfo.texture then
+        mainFrame._windowBgTex:SetTexture(bgInfo.texture)
+        mainFrame._windowBgTex:SetAlpha(WINDOW_BG_ALPHA)
+        mainFrame._windowBgTex:Show()
+    else
+        mainFrame._windowBgTex:Hide()
+    end
 end
 
 local function RefreshShellTheme(palette)
@@ -228,7 +289,8 @@ local function RefreshShellTheme(palette)
     if hudQuickBtn and ODD.UI.Components and ODD.UI.Components.TintNativeButton then
         local showHUD = ODD.Database and ODD.Database:GetSetting("showHUD") == true
         if showHUD then
-            ODD.UI.Components:TintNativeButton(hudQuickBtn, { 0.10, 0.36, 0.14, 0.96 }, { 0.24, 0.82, 0.32, 0.92 }, { 0.22, 1.0, 0.34 })
+            local fill = palette.tabActive or { 0.14, 0.24, 0.38, 0.96 }
+            ODD.UI.Components:TintNativeButton(hudQuickBtn, { fill[1], fill[2], fill[3], 0.96 }, { b[1], b[2], b[3], 0.95 }, hl)
             hudQuickBtn:SetText("|cFFFFFFFFHUD|r")
         else
             ODD.UI.Components:TintNativeButton(hudQuickBtn, { 0.16, 0.15, 0.19, 0.96 }, { 0.38, 0.36, 0.44, 0.72 }, hl)
@@ -351,9 +413,23 @@ function Dashboard:Create()
     mainFrame:SetScript("OnDragStart", mainFrame.StartMoving)
     mainFrame:SetScript("OnDragStop", mainFrame.StopMovingOrSizing)
     ODD.UI.Components:ApplyRoundedSurface(mainFrame, "12thick", {
-        bgColor = { 0.082, 0.075, 0.098, 0.97 },
+        bgColor = { 0.055, 0.050, 0.070, 1.0 },
         borderColor = { 0.62, 0.48, 0.24, 0.78 },
     })
+
+    -- Base totalmente opaca interior para evitar que el mundo 3D o barras de acción se transparenten
+    local solidBase = mainFrame:CreateTexture(nil, "BACKGROUND", nil, -6)
+    solidBase:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 6, -6)
+    solidBase:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -6, 6)
+    solidBase:SetColorTexture(0.055, 0.050, 0.070, 1.0)
+
+    local windowBgTex = mainFrame:CreateTexture(nil, "BACKGROUND", nil, -1)
+    windowBgTex:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 3, -3)
+    windowBgTex:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -3, 3)
+    windowBgTex:SetAlpha(WINDOW_BG_ALPHA)
+    mainFrame._windowBgTex = windowBgTex
+    Dashboard:RefreshWindowBackdrop()
+
     mainFrame:Hide()
 
     function Dashboard:ApplyScale(customScale)
@@ -578,26 +654,45 @@ function Dashboard:Create()
         RefreshShellTheme()
     end
 
-    function Dashboard:SetTheme(themeKey)
-        if ODD.Database then
-            ODD.Database:SetSetting("theme", themeKey)
-        end
-        local palette = Dashboard:GetActivePalette()
+    function Dashboard:ApplyVisualTheme()
+        self:RefreshWindowBackdrop()
+        local palette = self:GetActivePalette()
         RefreshShellTheme(palette)
 
         if ODD.UI and ODD.UI.Components and ODD.UI.Components.UpdateHeadersTheme then
             ODD.UI.Components:UpdateHeadersTheme(palette)
         end
         SwitchTab(activeTab)
-        if tabFrames[activeTab] and tabFrames[activeTab].Refresh then
-            tabFrames[activeTab]:Refresh()
-        end
-        if ODD.UI and ODD.UI.HQTab and ODD.UI.HQTab.UpdateCardColors then
-            ODD.UI.HQTab:UpdateCardColors()
+        if ODD.UI and ODD.UI.HQTab then
+            if ODD.UI.HQTab.UpdateCardColors then
+                ODD.UI.HQTab:UpdateCardColors()
+            end
+            if ODD.UI.HQTab.RefreshContracts then
+                ODD.UI.HQTab:RefreshContracts()
+            end
         end
         if ODD.UI and ODD.UI.HUD and ODD.UI.HUD.UpdateTheme then
             ODD.UI.HUD:UpdateTheme()
         end
+    end
+
+    function Dashboard:SetTheme(themeKey)
+        local rankings = ODD.Achievements and ODD.Achievements.Rankings
+        if rankings and rankings.SetSelectedModelBgId then
+            local target = (type(themeKey) == "string") and themeKey:upper() or "auto"
+            if target == "AUTO" or target == "NONE" then
+                target = target:lower()
+            end
+            rankings:SetSelectedModelBgId(target)
+            if ODD.UI and ODD.UI.HQTab and ODD.UI.HQTab.Refresh then
+                ODD.UI.HQTab:Refresh()
+            end
+            return
+        end
+        if ODD.Database then
+            ODD.Database:SetSetting("theme", themeKey)
+        end
+        self:ApplyVisualTheme()
     end
 
     RefreshShellTheme(Dashboard:GetActivePalette())

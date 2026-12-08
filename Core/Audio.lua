@@ -34,6 +34,11 @@ local GNOME_MALE_DEATH_SOUNDS = {
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_3.mp3",
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_4.mp3",
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_5.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_6.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_7.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_8.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_9.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_death_10.mp3",
 }
 
 local GNOME_FEMALE_DEATH_SOUNDS = {
@@ -42,6 +47,11 @@ local GNOME_FEMALE_DEATH_SOUNDS = {
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_3.mp3",
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_4.mp3",
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_5.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_6.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_7.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_8.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_9.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_10.mp3",
 }
 
 local GNOME_MALE_RAGEBAIT_SOUNDS = {

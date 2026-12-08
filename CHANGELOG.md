@@ -4,6 +4,28 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.1] - 2026-12-08
+
+### Español
+
+- **Tarjetas de estadísticas renovadas en Cuartel General:** Añadidos **4 fondos ilustrados personalizados** para *Tus Bajas*, *Hermandad*, *Puntos de Logro* y *Hoy / Semana*, unificados con el borde de la temática de clase activa.
+- **Buscador de logros:** Nueva barra de búsqueda en la pestaña **Logros** para filtrar medallas en tiempo real por nombre o descripción.
+- **11 nuevos iconos artesanales de logros:** Incorporadas nuevas ilustraciones para logros de Pícaro, Guerrero, *Desalojo Interdisciplinar*, gnomos de nivel gris y caza territorial.
+- **Filtro en Miembros:** La pestaña **Miembros** muestra ahora únicamente a los compañeros de hermandad que tienen el addon.
+- **Orden en Némesis:** La lista de Némesis se ordena ahora del más reciente al más antiguo (mostrando los últimos 50 registros).
+- **Nuevos sonidos de muerte:** Añadidos **10 nuevos audios** de muerte de gnomos (5 masculinos y 5 femeninos) a la rotación.
+
+### English
+
+- **Redesigned Headquarters stat cards:** Added **4 custom illustrated backgrounds** for *Your Kills*, *Guild*, *Achievement Points*, and *Today / Week*, unified with the active class theme border.
+- **Achievement search bar:** Added a real-time search box in the **Achievements** tab to filter medals by name or description.
+- **11 new custom achievement icons:** Added new artwork for Rogue, Warrior, *Interdisciplinary Eviction*, gray-level gnome, and territorial hunting achievements.
+- **Roster filtering:** The **Members** tab now displays only guildmates who have the addon installed.
+- **Nemesis ordering:** The Nemesis list is now sorted from most recent to oldest (displaying the latest 50 entries).
+- **New gnome death sounds:** Added **10 new gnome death audio clips** (5 male and 5 female) to the rotation.
+
+---
+
 ## [1.4.0] - 2026-12-07
 
 ### Español

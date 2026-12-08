@@ -6,7 +6,6 @@ local SettingsTab = {}
 ODD.UI.SettingsTab = SettingsTab
 
 local checkboxes = {}
-local themeButtons = {}
 
 function SettingsTab:Create(parent)
     local frame = CreateFrame("Frame", nil, parent)
@@ -15,61 +14,17 @@ function SettingsTab:Create(parent)
     ODD.UI.Components:CreateSectionHeader(frame, "Ajustes y Configuración", 0, 0)
 
     -- ========================================================
-    -- BLOQUE 1: PERSONALIZACIÓN VISUAL Y ESCALA (752x88)
+    -- BLOQUE 1: ESCALA DE INTERFAZ Y TEMÁTICA (752x62)
     -- ========================================================
-    local card1 = ODD.UI.Components:CreateSectionBox(frame, 752, 88, false, 0.92)
+    local card1 = ODD.UI.Components:CreateSectionBox(frame, 752, 62, false, 0.92)
     card1:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -24)
 
     local c1Title = card1:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     c1Title:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -8)
-    c1Title:SetText("Personalización Visual y Escala")
+    c1Title:SetText("Escala de Interfaz")
 
-    local themeLabel = card1:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    themeLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -32)
-    themeLabel:SetText("Color Clase:")
-
-    local themeOptions = (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetThemeOptions)
-        and ODD.UI.Dashboard:GetThemeOptions()
-        or {}
-
-    local function UpdateThemeDisplay()
-        local curKey = (ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.GetActiveThemeKey)
-            and ODD.UI.Dashboard:GetActiveThemeKey()
-            or ((ODD.Database and ODD.Database:GetSetting("theme")) or "warrior")
-        for _, opt in ipairs(themeOptions) do
-            local b = themeButtons[opt.key]
-            if b then
-                local isSel = (opt.key == curKey)
-                if isSel then
-                    ODD.UI.Components:TintNativeButton(b, opt.fill, { opt.border[1] * 1.15, opt.border[2] * 1.15, opt.border[3] * 1.15, 0.98 }, opt.hl)
-                    b:SetText("|cFFFFFFFF" .. opt.name .. "|r")
-                else
-                    ODD.UI.Components:TintNativeButton(b, { opt.fill[1] * 0.52, opt.fill[2] * 0.52, opt.fill[3] * 0.52, 0.92 }, { opt.border[1] * 0.55, opt.border[2] * 0.55, opt.border[3] * 0.55, 0.62 }, opt.hl)
-                    b:SetText("|cFFD0CCD8" .. opt.name .. "|r")
-                end
-            end
-        end
-    end
-
-    local prevThemeBtn = themeLabel
-    for idx, opt in ipairs(themeOptions) do
-        local tb = ODD.UI.Components:CreateNativeButton(card1, opt.name, opt.w, 22, "ODD_ThemeBtn_" .. opt.key, { skipThemeTint = true })
-        tb:SetPoint("LEFT", prevThemeBtn, "RIGHT", (idx == 1) and 10 or 4, 0)
-        tb:SetScript("OnClick", function()
-            if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.SetTheme then
-                ODD.UI.Dashboard:SetTheme(opt.key)
-            elseif ODD.Database then
-                ODD.Database:SetSetting("theme", opt.key)
-            end
-            UpdateThemeDisplay()
-        end)
-        themeButtons[opt.key] = tb
-        prevThemeBtn = tb
-    end
-
-    -- Fila 2: Tamaño / Zoom
     local scaleLabel = card1:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    scaleLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -58)
+    scaleLabel:SetPoint("TOPLEFT", card1, "TOPLEFT", 14, -32)
     scaleLabel:SetText("Tamaño / Zoom:")
 
     local minusBtn = ODD.UI.Components:CreateNativeButton(card1, "-", 28, 22, "ODD_ScaleMinusBtn")
@@ -89,6 +44,12 @@ function SettingsTab:Create(parent)
 
     local autoScaleBtn = ODD.UI.Components:CreateNativeButton(card1, "Auto-Ajustar", 104, 22, "ODD_AutoScaleBtn")
     autoScaleBtn:SetPoint("LEFT", resetScaleBtn, "RIGHT", 8, 0)
+
+    local themeHintFs = card1:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    themeHintFs:SetPoint("LEFT", autoScaleBtn, "RIGHT", 22, 0)
+    themeHintFs:SetPoint("RIGHT", card1, "RIGHT", -14, 0)
+    themeHintFs:SetJustifyH("RIGHT")
+    themeHintFs:SetText("Color y fondos de clase: selector en |cFFFFD100Cuartel General|r")
 
     local function UpdateScaleDisplay()
         local curScale = (ODD.Database and ODD.Database:GetSetting("uiScale")) or 1.0
@@ -289,7 +250,6 @@ function SettingsTab:Create(parent)
     end)
 
     local function RefreshSettings()
-        UpdateThemeDisplay()
         UpdateScaleDisplay()
         for _, btn in ipairs(checkboxes) do
             btn:SetChecked(ODD.Database:GetSetting(btn.settingKey) == true)
@@ -297,6 +257,7 @@ function SettingsTab:Create(parent)
         UpdateHUDButtonDisplay()
     end
 
+    SettingsTab.Refresh = RefreshSettings
     frame.Refresh = RefreshSettings
     frame:SetScript("OnShow", RefreshSettings)
     RefreshSettings()
