@@ -221,6 +221,16 @@ function UnitBadge:RefreshPlayerBadge()
     ApplyDragonOverlay(overlay, PlayerFrame, info)
 end
 
+function UnitBadge:PreviewFrame(frameId)
+    local overlay = EnsurePlayerDragonOverlay()
+    if not overlay then return end
+    local rankings = ODD.Achievements and ODD.Achievements.Rankings
+    local def = rankings and rankings.GetFrameById and rankings:GetFrameById(frameId)
+    if def and def.texture then
+        ApplyDragonOverlay(overlay, PlayerFrame, { framePath = def.texture })
+    end
+end
+
 function UnitBadge:RefreshTargetBadge()
     local badge = EnsureTargetBadgeFrame()
     local dragon = EnsureTargetDragonOverlay()

@@ -231,6 +231,26 @@ function Contracts:OnLocalKill(killRecord)
     end
 
     if updated then
+        store.completedIds = store.completedIds or {}
+        if zoneDef then
+            local zc = 0
+            for _ in pairs(store.zoneKills or {}) do zc = zc + 1 end
+            local zKey = tostring(weekID) .. "_zone"
+            if zc >= (zoneDef.target or 20) and not store.completedIds[zKey] then
+                store.completedIds[zKey] = true
+                store.totalCompleted = (store.totalCompleted or 0) + 1
+            end
+        end
+        if classDef then
+            local cc = 0
+            for _ in pairs(store.classKills or {}) do cc = cc + 1 end
+            local cKey = tostring(weekID) .. "_class"
+            if cc >= (classDef.target or 20) and not store.completedIds[cKey] then
+                store.completedIds[cKey] = true
+                store.totalCompleted = (store.totalCompleted or 0) + 1
+            end
+        end
+
         local gDB = ODD.Database:GetGlobal()
         if gDB then _G["ODDDB"] = gDB end
 

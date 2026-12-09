@@ -4,6 +4,28 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.2] - 2026-12-09
+
+### Español
+
+- **8 nuevos marcos de retrato de dragón:** Añadidos *Dragón Mercenario*, *Dragón Ejecutor* y *Dragón Gran Desokupador* (por completar 1, 3 y 5 Contratos Semanales), además de *Dragón Gurubashi*, *Dragón de Obsidiana*, *Dragón Cazarrecompensas*, *Dragón Interdisciplinar* y *Dragón Señor de la Guerra*, junto con un **Dragón Hispano** renovado y mejor ajustado al retrato.
+- **3 nuevos logros de Contratos Semanales:** Añadidos *Mercenario de la Horda*, *Ejecutor Semanal* y *Gran Desokupador* con seguimiento automático de contratos completados.
+- **8 nuevos iconos de logros:** Ilustraciones propias para *Sin Piedad*, *Turista en Tuercespina*, *Safari en Tuercespina*, *Trabalomas No se Negocia*, *Pesadilla de Molino Tarren* y los 3 logros de Contratos Semanales.
+- **Iconos personalizados en Eventos del Soundboard:** Nuevas ilustraciones para *Subida de Nivel*, *Victoria en Jefe*, *Muerte / Wipe* y *Botín Raro o Épico*.
+- **Avisos de recompensa al desbloquear logros:** Las notificaciones en pantalla y chat destacan ahora el Título o Marco desbloqueado.
+- **Ajustes simplificados y escalado libre hasta 200%:** Limpiadas las opciones redundantes en **Ajustes**, ampliado el zoom hasta el **200%** y añadido un tirador en la esquina inferior derecha del panel para redimensionarlo arrastrando.
+
+### English
+
+- **8 new Dragon Portrait Frames:** Added *Mercenary Dragon*, *Enforcer Dragon*, and *Grand Evictor Dragon* (for completing 1, 3, and 5 Weekly Contracts), plus *Gurubashi Dragon*, *Obsidian Dragon*, *Bounty Hunter Dragon*, *Interdisciplinary Dragon*, and *Warlord Dragon*, along with a refreshed and better-fitted *Spanish Dragon*.
+- **3 new Weekly Contract achievements:** Added *Horde Mercenary*, *Weekly Enforcer*, and *Grand Evictor* with automatic tracking of completed weekly contracts.
+- **8 new custom achievement icons:** Custom artwork for *No Mercy*, *Stranglethorn Tourist*, *Stranglethorn Safari*, *Hillsbrad Non-Negotiable*, *Tarren Mill Nightmare*, and the 3 Weekly Contract achievements.
+- **Custom Soundboard Event icons:** New artwork for *Level Up*, *Boss Kill*, *Death / Wipe*, and *Rare or Epic Loot*.
+- **Reward highlights on achievement unlock:** On-screen toasts and chat alerts now highlight the unlocked Title or Portrait Frame.
+- **Streamlined Settings & free scaling up to 200%:** Removed redundant toggles in **Settings**, increased max zoom to **200%**, and added a bottom-right drag handle to resize the dashboard freely.
+
+---
+
 ## [1.4.1] - 2026-12-08
 
 ### Español

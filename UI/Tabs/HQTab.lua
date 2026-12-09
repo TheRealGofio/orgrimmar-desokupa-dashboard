@@ -330,8 +330,29 @@ function HQTab:Create(parent)
     frameSelectLbl:SetPoint("TOPLEFT", profileBox, "TOPLEFT", 256, -33)
     frameSelectLbl:SetText("Marco:")
 
-    frameSelectBtn = CreateSelectorButton(profileBox, "ODD_HQFrameSelectBtn", 298, -28, 194, "Estándar (Auto)")
+    local isDevPreview = (ODD.debug == true)
+    frameSelectBtn = CreateSelectorButton(profileBox, "ODD_HQFrameSelectBtn", 298, -28, isDevPreview and 140 or 194, "Estándar (Auto)")
     frameDropdown = CreateSelectorDropdown(frame, "ODD_HQFrameDropdownFrame", "ODD_HQFrameDropdownScroll", frameSelectBtn, 276, 240, true)
+
+    if isDevPreview then
+        local testFrameBtn = ODD.UI.Components:CreateNativeButton(profileBox, "Probar", 50, 20)
+        testFrameBtn:SetPoint("LEFT", frameSelectBtn, "RIGHT", 4, 0)
+        local testIdx = 0
+        testFrameBtn:SetScript("OnClick", function()
+            local rankings = ODD.Achievements and ODD.Achievements.Rankings
+            local catalog = rankings and rankings.GetFrameCatalog and rankings:GetFrameCatalog()
+            if not catalog or #catalog == 0 then return end
+            testIdx = (testIdx % #catalog) + 1
+            local def = catalog[testIdx]
+            if frameSelectBtn.label then
+                frameSelectBtn.label:SetText(string.format("|c%s%s|r", def.hex or "FFFFFFFF", def.name))
+            end
+            if ODD.UI and ODD.UI.UnitBadge and ODD.UI.UnitBadge.PreviewFrame then
+                ODD.UI.UnitBadge:PreviewFrame(def.id)
+            end
+            ODD:Log("|cFFFFD100[Marco %d/%d]|r |c%s%s|r (%s)", testIdx, #catalog, def.hex or "FFFFFFFF", def.name, def.id)
+        end)
+    end
 
     -- Fila de 4 tarjetas KPI (4 x 120px + 3 x 8px = 504px)
     local cardW = 120

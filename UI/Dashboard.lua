@@ -447,13 +447,57 @@ function Dashboard:Create()
             end
         end
 
-        scale = math.max(0.65, math.min(1.25, scale))
+        scale = math.max(0.65, math.min(2.00, scale))
         mainFrame:SetScale(scale)
         if customScale and ODD.Database then
             ODD.Database:SetSetting("uiScale", scale)
         end
         return scale
     end
+
+    -- Tirador en la esquina inferior derecha para escalar arrastrando (65% - 200%)
+    local resizeGrip = CreateFrame("Button", "ODD_MainResizeGrip", mainFrame)
+    resizeGrip:SetSize(16, 16)
+    resizeGrip:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -4, 4)
+    resizeGrip:SetFrameLevel(mainFrame:GetFrameLevel() + 10)
+    resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    resizeGrip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+
+    local baseW = mainFrame:GetWidth() or 940
+    local isResizing = false
+    local startX, startScale = 0, 1.0
+
+    resizeGrip:SetScript("OnMouseDown", function(_, btn)
+        if btn ~= "LeftButton" then return end
+        isResizing = true
+        local cx = GetCursorPosition()
+        startX = cx / (UIParent and UIParent:GetEffectiveScale() or 1)
+        startScale = mainFrame:GetScale() or 1.0
+    end)
+
+    local function FinishResize()
+        if not isResizing then return end
+        isResizing = false
+        if ODD.UI and ODD.UI.HQTab and ODD.UI.HQTab.Refresh then
+            ODD.UI.HQTab:Refresh()
+        end
+    end
+
+    resizeGrip:SetScript("OnUpdate", function()
+        if not isResizing then return end
+        if not IsMouseButtonDown("LeftButton") then
+            FinishResize()
+            return
+        end
+        local cx = GetCursorPosition()
+        local curX = cx / (UIParent and UIParent:GetEffectiveScale() or 1)
+        local deltaX = curX - startX
+        local newScale = startScale + (deltaX / baseW)
+        Dashboard:ApplyScale(newScale)
+    end)
+
+    resizeGrip:SetScript("OnMouseUp", FinishResize)
 
     _G["ODD_MainDashboardFrame"] = mainFrame
     table.insert(UISpecialFrames, "ODD_MainDashboardFrame")

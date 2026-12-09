@@ -45,12 +45,6 @@ function SettingsTab:Create(parent)
     local autoScaleBtn = ODD.UI.Components:CreateNativeButton(card1, "Auto-Ajustar", 104, 22, "ODD_AutoScaleBtn")
     autoScaleBtn:SetPoint("LEFT", resetScaleBtn, "RIGHT", 8, 0)
 
-    local themeHintFs = card1:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    themeHintFs:SetPoint("LEFT", autoScaleBtn, "RIGHT", 22, 0)
-    themeHintFs:SetPoint("RIGHT", card1, "RIGHT", -14, 0)
-    themeHintFs:SetJustifyH("RIGHT")
-    themeHintFs:SetText("Color y fondos de clase: selector en |cFFFFD100Cuartel General|r")
-
     local function UpdateScaleDisplay()
         local curScale = (ODD.Database and ODD.Database:GetSetting("uiScale")) or 1.0
         local pct = math.floor(curScale * 100 + 0.5)
@@ -70,7 +64,7 @@ function SettingsTab:Create(parent)
 
     plusBtn:SetScript("OnClick", function()
         local curScale = (ODD.Database and ODD.Database:GetSetting("uiScale")) or 1.0
-        local newScale = math.min(1.25, curScale + 0.05)
+        local newScale = math.min(2.00, curScale + 0.05)
         if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.ApplyScale then
             ODD.UI.Dashboard:ApplyScale(newScale)
         elseif ODD.Database then
@@ -90,9 +84,8 @@ function SettingsTab:Create(parent)
 
     autoScaleBtn:SetScript("OnClick", function()
         if ODD.UI and ODD.UI.Dashboard and ODD.UI.Dashboard.ApplyScale then
-            local applied = ODD.UI.Dashboard:ApplyScale(0)
+            ODD.UI.Dashboard:ApplyScale(0)
             UpdateScaleDisplay()
-            ODD:Log("Escala auto-ajustada según pantalla: %d%%", math.floor(applied * 100))
         end
     end)
 
@@ -104,7 +97,7 @@ function SettingsTab:Create(parent)
 
     local c2Title = card2:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     c2Title:SetPoint("TOPLEFT", card2, "TOPLEFT", 14, -8)
-    c2Title:SetText("Privacidad, Red P2P y Alertas")
+    c2Title:SetText("Alertas y Opciones Visuales")
 
     checkboxes = {}
     local function CreateCheckOn(targetCard, label, settingKey, xOff, yOff, textWidth, onToggle)
@@ -149,16 +142,13 @@ function SettingsTab:Create(parent)
     end
 
     -- Columna Izquierda
-    CreateCheck("Compartir presencia y versión de ODD",             "sharePresence",          16,  -32)
-    CreateCheck("Compartir perfil de hermandad (nivel y título)",   "shareProfile",           16,  -56)
-    CreateCheck("Compartir estadísticas de combate con la hermandad", "shareStats",             16,  -80)
-    CreateCheck("Silenciar anuncios de hermandad (no enviar /g)",   "muteGuildAnnouncements", 16,  -104)
+    CreateCheck("Radar de Proximidad (gnomos y némesis)",           "enableGnomeRadar",       16,  -32)
+    CreateCheck("Silenciar anuncios de hermandad en chat",          "muteGuildAnnouncements", 16,  -56)
+    CreateCheck("Silenciar efectos de sonido (bajas y logros)",     "muteSounds",             16,  -80)
 
     -- Columna Derecha
-    CreateCheck("Silenciar efectos de sonido (bajas y logros)",     "muteSounds",             386, -32)
-    CreateCheck("Radar de Proximidad (gnomos y némesis)",           "enableGnomeRadar",       386, -56)
-    CreateCheck("Silenciar avisos técnicos de error en chat",       "muteErrors",             386, -80)
-    CreateCheck("Silenciar avisos en chat del Soundboard",          "muteSoundboardChat",     386, -104)
+    CreateCheck("Silenciar avisos técnicos de error en chat",       "muteErrors",             386, -32)
+    CreateCheck("Silenciar avisos en chat del Soundboard",          "muteSoundboardChat",     386, -56)
 
     -- ========================================================
     -- BLOQUE 3: HUD FLOTANTE E INSIGNIAS EN PANTALLA (752x62)

@@ -100,6 +100,5 @@ function Database:SetSetting(key, val)
     if self.global and self.global.settings then
         self.global.settings[key] = val
         _G["ODDDB"] = self.global
-        ODD:Log("Ajuste guardado: %s = %s", tostring(key), tostring(val))
     end
 end

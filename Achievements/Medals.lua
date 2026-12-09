@@ -43,7 +43,7 @@ local MEDAL_DEFS = {
     { id = "class_all", name = "Desalojo Interdisciplinar", desc = "Abate al menos a un gnomo de cada clase (Mago, Brujo, Pícaro y Guerrero).", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\class_all.tga", reqAllClasses = true, points = 20 },
 
     -- 3. Logros por Gnomos 'Gris' / Sin Experiencia (Sin Piedad)
-    { id = "gnome_gray_1", name = "Sin Piedad", desc = "Abate a un gnomo de nivel gris (que no otorgue experiencia).", icon = "Interface\\Icons\\Ability_Poisons", reqGray = 1, points = 5 },
+    { id = "gnome_gray_1", name = "Sin Piedad", desc = "Abate a un gnomo de nivel gris (que no otorgue experiencia).", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_gray_1.tga", reqGray = 1, points = 5 },
     { id = "gnome_gray_10", name = "Bulería en Dun Morogh", desc = "Abate a 10 gnomos de nivel gris.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_gray_10.tga", reqGray = 10, points = 10 },
     { id = "gnome_gray_25", name = "Abuso de Poder Desokupa", desc = "Abate a 25 gnomos de nivel gris.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_gray_25.tga", reqGray = 25, points = 15 },
 
@@ -58,15 +58,15 @@ local MEDAL_DEFS = {
 
     -- Cadenas Progresivas por Zona (1, 5, 10, 25 bajas)
     -- A) Vega de Tuercespina / Stranglethorn Vale
-    { id = "zone_stv_1", name = "Turista en Tuercespina", desc = "Abate a 1 gnomo en Vega de Tuercespina.", icon = "Interface\\Icons\\Ability_Hunter_Pet_Cat", reqZonePattern = "stv", reqZoneCount = 1, points = 5 },
-    { id = "zone_stv_5", name = "Safari en Tuercespina", desc = "Abate a 5 gnomos en Vega de Tuercespina.", icon = "Interface\\Icons\\Ability_TrueShot", reqZonePattern = "stv", reqZoneCount = 5, points = 10 },
+    { id = "zone_stv_1", name = "Turista en Tuercespina", desc = "Abate a 1 gnomo en Vega de Tuercespina.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_stv_1.tga", reqZonePattern = "stv", reqZoneCount = 1, points = 5 },
+    { id = "zone_stv_5", name = "Safari en Tuercespina", desc = "Abate a 5 gnomos en Vega de Tuercespina.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_stv_5.tga", reqZonePattern = "stv", reqZoneCount = 5, points = 10 },
     { id = "zone_stv_10", name = "Cazador de Bahía del Botín", desc = "Abate a 10 gnomos en Vega de Tuercespina.", icon = "Interface\\Icons\\Ability_Hunter_AimedShot", reqZonePattern = "stv", reqZoneCount = 10, points = 15 },
     { id = "zone_stv_25", name = "Señor de la Selva Desokupa", desc = "Abate a 25 gnomos en Vega de Tuercespina.", icon = "Interface\\Icons\\Ability_Hunter_BeastCall", reqZonePattern = "stv", reqZoneCount = 25, points = 25 },
 
     -- B) Laderas de Trabalomas / Hillsbrad Foothills
     { id = "zone_hillsbrad_1", name = "Espía en Costasur", desc = "Abate a 1 gnomo en Laderas de Trabalomas.", icon = "Interface\\Icons\\Spell_Shadow_DeathPact", reqZonePattern = "hillsbrad", reqZoneCount = 1, points = 5 },
-    { id = "zone_hillsbrad_5", name = "Trabalomas No se Negocia", desc = "Abate a 5 gnomos en Laderas de Trabalomas.", icon = "Interface\\Icons\\Ability_Warrior_Cleave", reqZonePattern = "hillsbrad", reqZoneCount = 5, points = 10 },
-    { id = "zone_hillsbrad_10", name = "Pesadilla de Molino Tarren", desc = "Abate a 10 gnomos en Laderas de Trabalomas.", icon = "Interface\\Icons\\Spell_Shadow_CurseOfMannoroth", reqZonePattern = "hillsbrad", reqZoneCount = 10, points = 15 },
+    { id = "zone_hillsbrad_5", name = "Trabalomas No se Negocia", desc = "Abate a 5 gnomos en Laderas de Trabalomas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_hillsbrad_5.tga", reqZonePattern = "hillsbrad", reqZoneCount = 5, points = 10 },
+    { id = "zone_hillsbrad_10", name = "Pesadilla de Molino Tarren", desc = "Abate a 10 gnomos en Laderas de Trabalomas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_hillsbrad_10.tga", reqZonePattern = "hillsbrad", reqZoneCount = 10, points = 15 },
     { id = "zone_hillsbrad_25", name = "Pacificador de Trabalomas", desc = "Abate a 25 gnomos en Laderas de Trabalomas.", icon = "Interface\\Icons\\INV_BannerPVP_01", reqZonePattern = "hillsbrad", reqZoneCount = 25, points = 25 },
 
     -- C) Los Baldíos / Barrens & Durotar
@@ -138,6 +138,11 @@ local MEDAL_DEFS = {
     { id = "nemesis_quest_complete_5", name = "Sicario de Orgrimmar", desc = "Remata 5 misiones de caza de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_complete_5.tga", nemStat = "questsCompleted", nemReq = 5, points = 30 },
     { id = "nemesis_quest_high_risk", name = "Contrato de Alto Riesgo", desc = "Completa una misión de caza con objetivo de 3 o más bajas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_high_risk.tga", nemStat = "highRiskQuest", nemReq = 1, points = 25 },
     { id = "nemesis_quest_paid", name = "Palabra de Orco", desc = "Cierra con pago confirmado una misión de caza creada por ti.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\nemesis_quest_paid.tga", nemStat = "paidQuestsAsCreator", nemReq = 1, points = 10 },
+
+    -- Contratos Semanales de Hermandad
+    { id = "contract_1", name = "Mercenario de la Horda", desc = "Completa 1 Contrato Semanal de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_1.tga", reqContracts = 1, points = 10 },
+    { id = "contract_3", name = "Ejecutor Semanal", desc = "Completa 3 Contratos Semanales de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_3.tga", reqContracts = 3, points = 20 },
+    { id = "contract_5", name = "Gran Desokupador", desc = "Completa 5 Contratos Semanales de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_5.tga", reqContracts = 5, points = 35 },
 }
 
 local RACE_ALIASES = {
@@ -447,6 +452,12 @@ function Medals:GetPlayerMedals()
             progress = grayKills
             maxReq = def.reqGray
             completed = (grayKills >= def.reqGray)
+        elseif def.reqContracts then
+            local gDB = ODD.Database and ODD.Database:GetGlobal()
+            local totalC = (gDB and gDB.contracts and gDB.contracts.totalCompleted) or 0
+            progress = math.min(totalC, def.reqContracts)
+            maxReq = def.reqContracts
+            completed = (totalC >= def.reqContracts)
         elseif def.reqHighLevel then
             progress = (maxVictimLevel >= def.reqHighLevel or hasSkull) and 1 or 0
             maxReq = 1
@@ -571,11 +582,27 @@ function Medals:CheckNewAchievements()
             charDB.unlockedMedals[m.id] = time()
             _G["ODDCharacterDB"] = charDB
 
+            local rewardText = ""
+            local rankings = ODD.Achievements and ODD.Achievements.Rankings
+            local rewards = (rankings and rankings.GetRewardsForMedal) and rankings:GetRewardsForMedal(m.id) or nil
+            if rewards then
+                local rParts = {}
+                for _, tDef in ipairs(rewards.titles or {}) do
+                    table.insert(rParts, string.format("|c%s<%s>|r", tDef.hex or "FFFFD100", tDef.name))
+                end
+                for _, fDef in ipairs(rewards.frames or {}) do
+                    table.insert(rParts, string.format("|c%sMarco: %s|r", fDef.hex or "FFFFD100", fDef.name))
+                end
+                if #rParts > 0 then
+                    rewardText = " |cFF00FFCC[Premio:|r " .. table.concat(rParts, " • ") .. "|cFF00FFCC]|r"
+                end
+            end
+
             -- Disparar Toast visual en pantalla con sonido
             if ODD.UI and ODD.UI.Toast then
-                ODD.UI.Toast:Show(m.name, m.desc, m.icon)
+                ODD.UI.Toast:Show(m.name, (m.desc or "") .. rewardText, m.icon)
             end
-            ODD:Log("|cFFFFD100¡Logro desbloqueado!|r %s - %s", m.name, m.desc)
+            ODD:Log("|cFFFFD100¡Logro desbloqueado!|r %s - %s%s", m.name, m.desc or "", rewardText)
 
             -- Anuncio silencioso por canal de Addon a los compañeros de hermandad
             if ODD.API.Forever:IsInGuild() and not ODD.Database:GetSetting("muteGuildAnnouncements") then

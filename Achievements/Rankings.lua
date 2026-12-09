@@ -303,6 +303,94 @@ local FRAME_CATALOG = {
             return (s.kills or 0) >= 1 or m["gnome_1"] == true
         end,
     },
+    {
+        id = "contract_5",
+        name = "Dragón Gran Desokupador",
+        hex = "FFFF4433",
+        texture = FRAME_BASE_PATH .. "frame_contract_5.tga",
+        desc = "Completa 5 Contratos Semanales de hermandad (Gran Desokupador).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["contract_5"] == true
+        end,
+    },
+    {
+        id = "contract_3",
+        name = "Dragón Ejecutor",
+        hex = "FFFF8822",
+        texture = FRAME_BASE_PATH .. "frame_contract_3.tga",
+        desc = "Completa 3 Contratos Semanales de hermandad (Ejecutor Semanal).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["contract_3"] == true
+        end,
+    },
+    {
+        id = "contract_1",
+        name = "Dragón Mercenario",
+        hex = "FFCD7F32",
+        texture = FRAME_BASE_PATH .. "frame_contract_1.tga",
+        desc = "Completa 1 Contrato Semanal de hermandad (Mercenario de la Horda).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["contract_1"] == true
+        end,
+    },
+    {
+        id = "jungle",
+        name = "Dragón Gurubashi",
+        hex = "FF2ECC71",
+        texture = FRAME_BASE_PATH .. "frame_jungle.tga",
+        desc = "Completa Señor de la Selva Desokupa (25 gnomos en Vega de Tuercespina).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["zone_stv_25"] == true
+        end,
+    },
+    {
+        id = "obsidian",
+        name = "Dragón de Obsidiana",
+        hex = "FFFF7733",
+        texture = FRAME_BASE_PATH .. "frame_obsidian.tga",
+        desc = "Completa Abuso de Poder Desokupa (25 gnomos de nivel gris).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["gnome_gray_25"] == true
+        end,
+    },
+    {
+        id = "bounty",
+        name = "Dragón Cazarrecompensas",
+        hex = "FFCC2233",
+        texture = FRAME_BASE_PATH .. "frame_bounty.tga",
+        desc = "Completa Sicario de Orgrimmar (5 misiones de caza de hermandad).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["nemesis_quest_complete_5"] == true
+        end,
+    },
+    {
+        id = "arcane_quad",
+        name = "Dragón Interdisciplinar",
+        hex = "FF33CCFF",
+        texture = FRAME_BASE_PATH .. "frame_arcane_quad.tga",
+        desc = "Completa Desalojo Interdisciplinar (1 gnomo de cada clase).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["class_all"] == true
+        end,
+    },
+    {
+        id = "warlord",
+        name = "Dragón Señor de la Guerra",
+        hex = "FFE02020",
+        texture = FRAME_BASE_PATH .. "frame_warlord.tga",
+        desc = "Completa 15 Venganzas de Hermandad (nemesis_guild_avenged_15).",
+        check = function(s)
+            local m = s.medals or {}
+            return m["nemesis_guild_avenged_15"] == true
+        end,
+    },
 }
 
 local FRAME_BY_ID = {}
@@ -816,6 +904,14 @@ local MEDAL_REWARDS = {
     nemesis_radar_eye      = { frames = { "storm" } },
     nemesis_quest_complete_1 = { titles = { "quest_1" } },
     nemesis_quest_paid     = { titles = { "quest_patron" } },
+    contract_1             = { frames = { "contract_1" } },
+    contract_3             = { frames = { "contract_3" } },
+    contract_5             = { frames = { "contract_5" } },
+    zone_stv_25            = { frames = { "jungle" } },
+    gnome_gray_25          = { frames = { "obsidian" } },
+    nemesis_quest_complete_5 = { frames = { "bounty" } },
+    class_all              = { frames = { "arcane_quad" } },
+    nemesis_guild_avenged_15 = { frames = { "warlord" } },
 }
 
 function Rankings:GetRewardsForMedal(medalId)
