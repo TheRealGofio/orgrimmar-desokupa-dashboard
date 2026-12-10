@@ -92,7 +92,7 @@ function SettingsTab:Create(parent)
     -- ========================================================
     -- BLOQUE 2: PRIVACIDAD, RED P2P Y ALERTAS EN 2 COLUMNAS (752x136)
     -- ========================================================
-    local card2 = ODD.UI.Components:CreateSectionBox(frame, 752, 136, false, 0.92)
+    local card2 = ODD.UI.Components:CreateSectionBox(frame, 752, 112, false, 0.92)
     card2:SetPoint("TOPLEFT", card1, "BOTTOMLEFT", 0, -8)
 
     local c2Title = card2:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -191,7 +191,7 @@ function SettingsTab:Create(parent)
     -- ========================================================
     -- BLOQUE 4: PRUEBA DE SONIDOS DE RADAR Y BAJAS (752x86)
     -- ========================================================
-    local card4 = ODD.UI.Components:CreateSectionBox(frame, 752, 86, false, 0.92)
+    local card4 = ODD.UI.Components:CreateSectionBox(frame, 752, 110, false, 0.92)
     card4:SetPoint("TOPLEFT", card3, "BOTTOMLEFT", 0, -8)
 
     local c4Title = card4:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -237,6 +237,20 @@ function SettingsTab:Create(parent)
     end)
     CreateTestSoundButton("ODD_SoundTest_deathGnomeFemale", "Chica", 82, 646, function()
         if ODD.Audio and ODD.Audio.PlayGnomeDeathSound then ODD.Audio:PlayGnomeDeathSound(3, true) end
+    end)
+
+    local lblGnomeKilledYou = card4:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lblGnomeKilledYou:SetPoint("TOPLEFT", card4, "TOPLEFT", 16, -78)
+    lblGnomeKilledYou:SetText("Te mata un Gnomo:")
+    local btnKYMale = ODD.UI.Components:CreateNativeButton(card4, "Chico", 70, 20, "ODD_SoundTest_killedYouMale")
+    btnKYMale:SetPoint("LEFT", lblGnomeKilledYou, "RIGHT", 10, 0)
+    btnKYMale:SetScript("OnClick", function()
+        if ODD.Audio and ODD.Audio.PlayGnomeKilledYouSound then ODD.Audio:PlayGnomeKilledYouSound(2, true) end
+    end)
+    local btnKYFemale = ODD.UI.Components:CreateNativeButton(card4, "Chica", 70, 20, "ODD_SoundTest_killedYouFemale")
+    btnKYFemale:SetPoint("LEFT", btnKYMale, "RIGHT", 6, 0)
+    btnKYFemale:SetScript("OnClick", function()
+        if ODD.Audio and ODD.Audio.PlayGnomeKilledYouSound then ODD.Audio:PlayGnomeKilledYouSound(3, true) end
     end)
 
     local function RefreshSettings()

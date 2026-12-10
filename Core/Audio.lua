@@ -54,6 +54,22 @@ local GNOME_FEMALE_DEATH_SOUNDS = {
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_death_10.mp3",
 }
 
+local GNOME_MALE_KILLED_YOU_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_killed_you_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_killed_you_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_killed_you_3.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_killed_you_4.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_male_killed_you_5.mp3",
+}
+
+local GNOME_FEMALE_KILLED_YOU_SOUNDS = {
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_killed_you_1.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_killed_you_2.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_killed_you_3.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_killed_you_4.mp3",
+    "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_female_killed_you_5.mp3",
+}
+
 local GNOME_MALE_RAGEBAIT_SOUNDS = {
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_male_1.mp3",
     "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Sounds\\gnome_ragebait_male_2.mp3",
@@ -167,6 +183,12 @@ end
 -- Sonido al abatir un gnomo
 function Audio:PlayKillSound(sex)
     return self:PlayGnomeDeathSound(sex, false)
+end
+
+-- Sonido cuando un gnomo te mata en mundo abierto
+function Audio:PlayGnomeKilledYouSound(sex, ignoreGlobalMute)
+    local pool = ResolveIsFemale(sex) and GNOME_FEMALE_KILLED_YOU_SOUNDS or GNOME_MALE_KILLED_YOU_SOUNDS
+    return PlayRandomPool(pool, nil, nil, ignoreGlobalMute)
 end
 
 -- Sonido al desbloquear un logro

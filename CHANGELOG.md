@@ -4,6 +4,22 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.3] - 2026-12-10
+
+### Español
+
+- **Nuevos sonidos al morir contra un gnomo:** Añadidos **10 nuevos audios** (5 masculinos y 5 femeninos) que se reproducen automáticamente cuando un gnomo te abate en mundo abierto, con botones de prueba **Chico / Chica** en **Ajustes**.
+- **Iconos en el Soundboard:** Cada clip del **Soundboard** muestra ahora un icono propio de Warcraft asignado de forma consistente para todos los jugadores.
+- **Ajustes más limpios:** Reorganizado el panel de **Prueba de Alertas y Sonidos** para dar cabida a los nuevos controles.
+
+### English
+
+- **New sounds when killed by a gnome:** Added **10 new audio clips** (5 male and 5 female) that play automatically when a gnome defeats you in the open world, along with **Male / Female** preview buttons in **Settings**.
+- **Soundboard clip icons:** Each **Soundboard** clip now displays a dedicated Warcraft icon assigned consistently for all players.
+- **Cleaner Settings layout:** Adjusted the **Alert & Sound Testing** section to neatly fit the new controls.
+
+---
+
 ## [1.4.2] - 2026-12-09
 
 ### Español

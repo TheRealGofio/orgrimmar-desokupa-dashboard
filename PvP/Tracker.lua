@@ -635,6 +635,15 @@ function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
             DEFAULT_CHAT_FRAME:AddMessage(string.format("|cFFFF8000[ODD]|r Se ha añadido a %s a tu lista de némesis. %s",
                 nameColored, noteLink))
         end
+
+        if enemyRace and (enemyRace == "Gnome" or enemyRace == "Gnomo") and ODD.Core and ODD.Core.Audio and ODD.Core.Audio.PlayGnomeKilledYouSound then
+            local enemySex = nil
+            if type(GetPlayerInfoByGUID) == "function" and killerGUID then
+                local okSex, _, _, _, _, s = pcall(GetPlayerInfoByGUID, killerGUID)
+                if okSex then enemySex = s end
+            end
+            ODD.Core.Audio:PlayGnomeKilledYouSound(enemySex)
+        end
     end
 end
 

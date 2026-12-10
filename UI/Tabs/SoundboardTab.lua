@@ -17,6 +17,51 @@ local filterAllBtn, filterFavBtn, filterTrigBtn = nil, nil, nil
 local scopeBtn = nil
 local muteBtn = nil
 local countLabel = nil
+local SOUNDBOARD_ICON_POOL = {
+    "Interface\\Icons\\INV_Misc_Horn_01",
+    "Interface\\Icons\\Ability_Warrior_BattleShout",
+    "Interface\\Icons\\Spell_Nature_BloodLust",
+    "Interface\\Icons\\Ability_Rogue_FeignDeath",
+    "Interface\\Icons\\INV_Misc_Bomb_02",
+    "Interface\\Icons\\Spell_Fire_Fireball02",
+    "Interface\\Icons\\Ability_Hunter_SniperShot",
+    "Interface\\Icons\\INV_Drink_05",
+    "Interface\\Icons\\Spell_Shadow_Possession",
+    "Interface\\Icons\\Ability_Druid_Bash",
+    "Interface\\Icons\\INV_Misc_Coin_01",
+    "Interface\\Icons\\Spell_Holy_PowerWordShield",
+    "Interface\\Icons\\Ability_Warrior_Charge",
+    "Interface\\Icons\\INV_Misc_Head_Gnome_01",
+    "Interface\\Icons\\Spell_Frost_FrostBolt02",
+    "Interface\\Icons\\Ability_CheapShot",
+    "Interface\\Icons\\INV_BannerPVP_01",
+    "Interface\\Icons\\Spell_Shadow_DeathCoil",
+    "Interface\\Icons\\Ability_BackStab",
+    "Interface\\Icons\\INV_Misc_Drum_01",
+    "Interface\\Icons\\Spell_Nature_Polymorph",
+    "Interface\\Icons\\Ability_Warrior_Cleave",
+    "Interface\\Icons\\INV_Misc_Food_15",
+    "Interface\\Icons\\Spell_Arcane_Blink",
+    "Interface\\Icons\\Ability_Gouge",
+    "Interface\\Icons\\INV_Misc_Bell_01",
+    "Interface\\Icons\\Spell_Shadow_CurseOfTounges",
+    "Interface\\Icons\\Ability_ThunderClap",
+    "Interface\\Icons\\INV_Misc_PocketWatch_01",
+    "Interface\\Icons\\Spell_Holy_Resurrection",
+}
+
+local function GetDeterministicSoundIcon(soundId, fallbackIdx)
+    local all = (ODD.Soundboard and ODD.Soundboard.Sounds) or {}
+    local idx = fallbackIdx or 1
+    for i, item in ipairs(all) do
+        if item.id == soundId then
+            idx = i
+            break
+        end
+    end
+    return SOUNDBOARD_ICON_POOL[((idx - 1) % #SOUNDBOARD_ICON_POOL) + 1]
+end
+
 local triggerContainer = nil
 local gridBox = nil
 
@@ -540,10 +585,9 @@ function SoundboardTab:Refresh()
         btn:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", posX, posY)
         btn.soundData = s
 
-        local color = GetBadgeColor(s.id)
-        btn.badge:SetColorTexture(color.r * 0.65, color.g * 0.65, color.b * 0.65, 0.95)
-        btn.badgeText:SetTextColor(1, 1, 1, 1)
-        btn.badgeText:SetText(GetSoundInitials(s.name))
+        btn.badge:SetTexture(GetDeterministicSoundIcon(s.id, i))
+        btn.badge:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        btn.badgeText:SetText("")
         btn.title:SetText(string.format("|cFFFFFFFF%s|r", s.name))
 
         local isFav = ODD.Soundboard:IsFavorite(s.id)
