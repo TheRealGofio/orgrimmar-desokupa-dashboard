@@ -8,6 +8,9 @@ ODD.UI.PvPTab = PvPTab
 local summaryLabel = nil
 local nemesisScrollChild = nil
 local nemesisRows = {}
+local nemContainer = nil
+local enemyGuildsContainer = nil
+local RefreshEnemyGuildsView = nil
 local currentNemesisMode = "personal" -- "personal" | "guild" | "quests"
 local currentNemesisFilter = "wanted" -- "wanted", "avenged", "all"
 local modeButtons = {}
@@ -89,6 +92,9 @@ function PvPTab:Refresh()
     end
     if modeButtons.quests then
         btnHelper:SetNativeButtonActive(modeButtons.quests, currentNemesisMode == "quests", string.format("Misiones (%d)", #activeQuests), "FFFFFFFF")
+        if modeButtons.enemyGuilds then
+            btnHelper:SetNativeButtonActive(modeButtons.enemyGuilds, currentNemesisMode == "enemyGuilds", "Rivales", "FFFFFFFF")
+        end
     end
 
     for key, btn in pairs(filterButtons) do
@@ -105,7 +111,18 @@ function PvPTab:Refresh()
         clearDoneBtn:SetText(currentNemesisMode == "quests" and "Limpiar Hechas" or "Limpiar Veng.")
     end
 
-    if nemesisScrollChild then
+    if nemContainer and enemyGuildsContainer then
+        if currentNemesisMode == "enemyGuilds" then
+            nemContainer:Hide()
+            enemyGuildsContainer:Show()
+            if RefreshEnemyGuildsView then RefreshEnemyGuildsView() end
+        else
+            enemyGuildsContainer:Hide()
+            nemContainer:Show()
+        end
+    end
+
+    if nemesisScrollChild and currentNemesisMode ~= "enemyGuilds" then
         for _, r in ipairs(nemesisRows) do r:Hide() end
 
         local nemList
@@ -482,7 +499,7 @@ function PvPTab:Create(parent)
     -- ========================================================
     -- SUB-PESTAÑAS Y FILTROS
     -- ========================================================
-    local modePersonalBtn = ODD.UI.Components:CreateNativeButton(frame, "Mis Némesis (0)", 106, 22)
+    local modePersonalBtn = ODD.UI.Components:CreateNativeButton(frame, "Mis Némesis (0)", 96, 22)
     modePersonalBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -32)
     modePersonalBtn:SetScript("OnClick", function()
         currentNemesisMode = "personal"
@@ -490,21 +507,29 @@ function PvPTab:Create(parent)
     end)
     modeButtons.personal = modePersonalBtn
 
-    local modeGuildBtn = ODD.UI.Components:CreateNativeButton(frame, "Hermandad (0)", 104, 22)
-    modeGuildBtn:SetPoint("LEFT", modePersonalBtn, "RIGHT", 4, 0)
+    local modeGuildBtn = ODD.UI.Components:CreateNativeButton(frame, "Hermandad (0)", 92, 22)
+    modeGuildBtn:SetPoint("LEFT", modePersonalBtn, "RIGHT", 3, 0)
     modeGuildBtn:SetScript("OnClick", function()
         currentNemesisMode = "guild"
         PvPTab:Refresh()
     end)
     modeButtons.guild = modeGuildBtn
 
-    local modeQuestsBtn = ODD.UI.Components:CreateNativeButton(frame, "Misiones (0)", 94, 22)
-    modeQuestsBtn:SetPoint("LEFT", modeGuildBtn, "RIGHT", 4, 0)
+    local modeQuestsBtn = ODD.UI.Components:CreateNativeButton(frame, "Misiones (0)", 84, 22)
+    modeQuestsBtn:SetPoint("LEFT", modeGuildBtn, "RIGHT", 3, 0)
     modeQuestsBtn:SetScript("OnClick", function()
         currentNemesisMode = "quests"
         PvPTab:Refresh()
     end)
     modeButtons.quests = modeQuestsBtn
+
+    local modeEnemyGuildsBtn = ODD.UI.Components:CreateNativeButton(frame, "Rivales", 62, 22)
+    modeEnemyGuildsBtn:SetPoint("LEFT", modeQuestsBtn, "RIGHT", 3, 0)
+    modeEnemyGuildsBtn:SetScript("OnClick", function()
+        currentNemesisMode = "enemyGuilds"
+        PvPTab:Refresh()
+    end)
+    modeButtons.enemyGuilds = modeEnemyGuildsBtn
 
     local filterBox = CreateFrame("Frame", nil, frame)
     filterBox:SetSize(374, 22)
@@ -566,7 +591,7 @@ function PvPTab:Create(parent)
     -- ========================================================
     -- LISTA DE TARJETAS CON SCROLL (752x354)
     -- ========================================================
-    local nemContainer = ODD.UI.Components:CreateSectionBox(frame, 752, 338, false, 0.92)
+    nemContainer = ODD.UI.Components:CreateSectionBox(frame, 752, 338, false, 0.92)
     nemContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -8)
 
     local scrollFrame = CreateFrame("ScrollFrame", "ODD_NemesisScrollFrame", nemContainer, "UIPanelScrollFrameTemplate")
@@ -580,6 +605,52 @@ function PvPTab:Create(parent)
     local hintFs = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hintFs:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
     hintFs:SetText("Mostrando los últimos 50 registros (del más reciente al más antiguo).")
+
+    -- Contenedor para Rivales Guild (Hermandades más cazadas y que más nos matan)
+    enemyGuildsContainer = CreateFrame("Frame", nil, frame)
+    enemyGuildsContainer:SetSize(752, 338)
+    enemyGuildsContainer:SetPoint("TOPLEFT", modePersonalBtn, "BOTTOMLEFT", 0, -8)
+    enemyGuildsContainer:Hide()
+
+    local leftBox = ODD.UI.Components:CreateSectionBox(enemyGuildsContainer, 370, 338, false, 0.92)
+    leftBox:SetPoint("TOPLEFT", enemyGuildsContainer, "TOPLEFT", 0, 0)
+    local leftTitle = leftBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    leftTitle:SetPoint("TOPLEFT", leftBox, "TOPLEFT", 12, -10)
+    leftTitle:SetText("|cFF00FF66Hermandades Más Cazadas|r")
+
+    local rightBox = ODD.UI.Components:CreateSectionBox(enemyGuildsContainer, 370, 338, false, 0.92)
+    rightBox:SetPoint("TOPRIGHT", enemyGuildsContainer, "TOPRIGHT", 0, 0)
+    local rightTitle = rightBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    rightTitle:SetPoint("TOPLEFT", rightBox, "TOPLEFT", 12, -10)
+    rightTitle:SetText("|cFFFF4444Hermandades que Más Nos Matan|r")
+
+    local leftBars, rightBars = {}, {}
+    local function RenderGuildColumn(box, bars, dataTable, r, g, b)
+        local list = {}
+        for gName, cnt in pairs(dataTable or {}) do
+            table.insert(list, { name = gName, count = tonumber(cnt) or 0 })
+        end
+        table.sort(list, function(a, b) return a.count > b.count end)
+        for _, bar in ipairs(bars) do bar:Hide() end
+        local maxVal = (#list > 0 and math.max(1, list[1].count)) or 1
+        for idx = 1, math.min(10, #list) do
+            local item = list[idx]
+            local row = bars[idx]
+            if not row then
+                row = ODD.UI.Components:CreateProgressBar(box, 344, 22)
+                row:SetPoint("TOPLEFT", box, "TOPLEFT", 13, -34 - (idx - 1) * 28)
+                bars[idx] = row
+            end
+            row:SetProgress(item.count, maxVal, string.format("|cFFFFFFFF%s|r  (%d)", item.name, item.count), r, g, b)
+            row:Show()
+        end
+    end
+
+    RefreshEnemyGuildsView = function()
+        local gDB = ODD.Database and ODD.Database:GetGlobal()
+        RenderGuildColumn(leftBox, leftBars, gDB and gDB.enemyGuildKills, 0.16, 0.65, 0.25)
+        RenderGuildColumn(rightBox, rightBars, gDB and gDB.enemyGuildDeaths, 0.78, 0.20, 0.20)
+    end
 
     frame:SetScript("OnShow", function()
         PvPTab:Refresh()

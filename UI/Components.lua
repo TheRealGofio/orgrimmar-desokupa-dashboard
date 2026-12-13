@@ -143,6 +143,12 @@ function Components:CreateSectionBox(parent, width, height, withFlourishes, bgAl
         borderColor = { 0.30, 0.28, 0.35, 0.52 },
     })
 
+    local smokeBg = box:CreateTexture(nil, "BORDER", nil, -2)
+    smokeBg:SetPoint("TOPLEFT", box, "TOPLEFT", 2, -2)
+    smokeBg:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -2, 2)
+    smokeBg:SetTexture("Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\UI_Panel_Smoke_BG.tga")
+    smokeBg:SetAlpha(0.38)
+
     table.insert(registeredThemedFrames, { frame = box, alpha = alpha })
     Components:ApplyThemeToFrame(box, nil, alpha)
     return box

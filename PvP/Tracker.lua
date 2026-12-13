@@ -644,6 +644,29 @@ function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
             end
             ODD.Core.Audio:PlayGnomeKilledYouSound(enemySex)
         end
+
+        if killerGUID and type(GetGuildInfo) == "function" then
+            local tok = nil
+            if type(UnitTokenFromGUID) == "function" then
+                local okT, t = pcall(UnitTokenFromGUID, killerGUID)
+                if okT and t and UnitExists(t) then tok = t end
+            end
+            if not tok and UnitExists("target") and ODD.API.Forever:SanitizeGUID(UnitGUID("target")) == killerGUID then
+                tok = "target"
+            end
+            if tok then
+                local okG, gName = pcall(GetGuildInfo, tok)
+                gName = ODD.API.Forever:SanitizeText(gName)
+                if okG and gName and gName ~= "" then
+                    local gDB = ODD.Database:GetGlobal()
+                    if gDB then
+                        gDB.enemyGuildDeaths = gDB.enemyGuildDeaths or {}
+                        gDB.enemyGuildDeaths[gName] = (gDB.enemyGuildDeaths[gName] or 0) + 1
+                        _G["ODDDB"] = gDB
+                    end
+                end
+            end
+        end
     end
 end
 
@@ -1296,6 +1319,19 @@ function PvP:Initialize()
             local locR, engR = UnitRace(srcTok)
             resolvedClass = ODD.API.Forever:SanitizeText(cls)
             resolvedRace = ODD.API.Forever:SanitizeText(engR) or ODD.API.Forever:SanitizeText(locR)
+
+            if UnitIsPlayer(srcTok) and type(GetGuildInfo) == "function" then
+                local okG, gName = pcall(GetGuildInfo, srcTok)
+                gName = ODD.API.Forever:SanitizeText(gName)
+                if okG and gName and gName ~= "" then
+                    local gDB = ODD.Database:GetGlobal()
+                    if gDB then
+                        gDB.enemyGuildKills = gDB.enemyGuildKills or {}
+                        gDB.enemyGuildKills[gName] = (gDB.enemyGuildKills[gName] or 0) + 1
+                        _G["ODDDB"] = gDB
+                    end
+                end
+            end
         end
         if safeT then
             PvP:CheckNemesisAvenged(safeT, resolvedName, resolvedClass, resolvedRace)

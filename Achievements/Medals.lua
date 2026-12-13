@@ -143,6 +143,13 @@ local MEDAL_DEFS = {
     { id = "contract_1", name = "Mercenario de la Horda", desc = "Completa 1 Contrato Semanal de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_1.tga", reqContracts = 1, points = 10 },
     { id = "contract_3", name = "Ejecutor Semanal", desc = "Completa 3 Contratos Semanales de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_3.tga", reqContracts = 3, points = 20 },
     { id = "contract_5", name = "Gran Desokupador", desc = "Completa 5 Contratos Semanales de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_5.tga", reqContracts = 5, points = 35 },
+
+    -- Duelos de Hermandad
+    { id = "duel_win_1", name = "Primer Duelo", desc = "Gana tu primer duelo contra otro jugador.", icon = "Interface\\Icons\\Ability_DualWield", duelField = "wins", duelReq = 1, points = 5 },
+    { id = "duel_win_10", name = "Duelista de Orgrimmar", desc = "Gana 10 duelos contra otros jugadores.", icon = "Interface\\Icons\\Ability_Warrior_Challange", duelField = "wins", duelReq = 10, points = 15 },
+    { id = "duel_win_25", name = "Señor de la Arena", desc = "Gana 25 duelos contra otros jugadores.", icon = "Interface\\Icons\\INV_Weapon_ShortBlade_15", duelField = "wins", duelReq = 25, points = 25 },
+    { id = "duel_streak_5", name = "Invicto en Durotar", desc = "Alcanza una racha de 5 duelos ganados seguidos.", icon = "Interface\\Icons\\Spell_Fire_FlameBlades", duelField = "bestStreak", duelReq = 5, points = 20 },
+    { id = "duel_loss_5", name = "Saco de Boxeo", desc = "Pierde 5 duelos (el honor también se forja cayendo).", icon = "Interface\\Icons\\Ability_Warrior_DefensiveStance", duelField = "losses", duelReq = 5, points = 5 },
 }
 
 local RACE_ALIASES = {
@@ -452,6 +459,21 @@ function Medals:GetPlayerMedals()
             progress = grayKills
             maxReq = def.reqGray
             completed = (grayKills >= def.reqGray)
+        elseif def.duelField and def.duelReq then
+            local gDB = ODD.Database and ODD.Database:GetGlobal()
+            local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or ""
+            local dStats = (gDB and gDB.duels and gDB.duels.stats) or {}
+            local st = dStats[myName]
+            if not st then
+                local mLow = myName:lower()
+                for k, v in pairs(dStats) do
+                    if k:lower() == mLow then st = v break end
+                end
+            end
+            local val = (st and tonumber(st[def.duelField])) or 0
+            progress = math.min(val, def.duelReq)
+            maxReq = def.duelReq
+            completed = (val >= def.duelReq)
         elseif def.reqContracts then
             local gDB = ODD.Database and ODD.Database:GetGlobal()
             local totalC = (gDB and gDB.contracts and gDB.contracts.totalCompleted) or 0

@@ -24,6 +24,7 @@ local TAB_DEFS = {
     { name = "Medals",     label = "Logros",          icon = ICON_MEDIA .. "UI_Icon_Medals.tga",     creator = function(p) return ODD.UI.MedalsTab:Create(p) end },
     { name = "Roster",     label = "Miembros",        icon = ICON_MEDIA .. "UI_Icon_Roster.tga",     creator = function(p) return ODD.UI.RosterTab:Create(p) end },
     { name = "Soundboard", label = "Soundboard",      icon = ICON_MEDIA .. "UI_Icon_Soundboard.tga", creator = function(p) return ODD.UI.SoundboardTab:Create(p) end },
+    { name = "Duels",      label = "Duelos",          icon = ICON_MEDIA .. "UI_Icon_PvP.tga",        creator = function(p) return ODD.UI.DuelsTab:Create(p) end },
     { name = "Settings",   label = "Ajustes",         icon = ICON_MEDIA .. "UI_Icon_Settings.tga",   creator = function(p) return ODD.UI.SettingsTab:Create(p) end },
 }
 

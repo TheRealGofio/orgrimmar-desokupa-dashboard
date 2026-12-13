@@ -120,6 +120,34 @@ local TITLE_CATALOG = {
         check = function(s) return (s.questsCreated or 0) >= 3 or (s.paidQuestsAsCreator or 0) >= 1 end,
     },
     {
+        id = "duel_10",
+        name = "Duelista de Orgrimmar",
+        hex = "FF3FC7EB",
+        desc = "Ganar 10 duelos (Duelista de Orgrimmar).",
+        check = function(s) return (s.medals or {})["duel_win_10"] == true end,
+    },
+    {
+        id = "duel_25",
+        name = "Señor de la Arena",
+        hex = "FFFFD100",
+        desc = "Ganar 25 duelos (Señor de la Arena).",
+        check = function(s) return (s.medals or {})["duel_win_25"] == true end,
+    },
+    {
+        id = "duel_streak",
+        name = "Invicto de Durotar",
+        hex = "FFFF8822",
+        desc = "Alcanzar una racha de 5 duelos ganados seguidos.",
+        check = function(s) return (s.medals or {})["duel_streak_5"] == true end,
+    },
+    {
+        id = "duel_loss",
+        name = "Saco de Boxeo",
+        hex = "FFAAAAAA",
+        desc = "Perder 5 duelos (Saco de Boxeo).",
+        check = function(s) return (s.medals or {})["duel_loss_5"] == true end,
+    },
+    {
         id = "pts_75",
         name = "Veterano Laureado",
         hex = "FF9370DB",
@@ -912,6 +940,10 @@ local MEDAL_REWARDS = {
     nemesis_quest_complete_5 = { frames = { "bounty" } },
     class_all              = { frames = { "arcane_quad" } },
     nemesis_guild_avenged_15 = { frames = { "warlord" } },
+    duel_win_10            = { titles = { "duel_10" } },
+    duel_win_25            = { titles = { "duel_25" } },
+    duel_streak_5          = { titles = { "duel_streak" } },
+    duel_loss_5            = { titles = { "duel_loss" } },
 }
 
 function Rankings:GetRewardsForMedal(medalId)

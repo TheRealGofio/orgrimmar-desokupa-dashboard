@@ -577,6 +577,29 @@ function Tracker:RecordVerifiedKill(targetGUID, victimName, victimClass, victimL
     -- Actualizar acumuladores persistentes de por vida (stats) para que ningún logro se pierda por límite de registros
     gnomes.stats = gnomes.stats or {}
     gnomes.stats.zones = gnomes.stats.zones or {}
+    local function GetSafePlayerCoords()
+        if type(C_Map) == "table" and type(C_Map.GetBestMapForUnit) == "function" and type(C_Map.GetPlayerMapPosition) == "function" then
+            local okMap, mapID = pcall(C_Map.GetBestMapForUnit, "player")
+            if okMap and mapID then
+                local okPos, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
+                if okPos and pos and pos.GetXY then
+                    local x, y = pos:GetXY()
+                    if x and y and (x > 0 or y > 0) then
+                        return mapID, math.floor(x * 1000 + 0.5) / 10, math.floor(y * 1000 + 0.5) / 10
+                    end
+                end
+            end
+        end
+        return nil, nil, nil
+    end
+
+    local cMapID, cX, cY = GetSafePlayerCoords()
+    if cMapID and cX and cY then
+        killRecord.mapID = cMapID
+        killRecord.x = cX
+        killRecord.y = cY
+    end
+
     local zName = killRecord.zone or "Desconocida"
     gnomes.stats.zones[zName] = (gnomes.stats.zones[zName] or 0) + 1
 

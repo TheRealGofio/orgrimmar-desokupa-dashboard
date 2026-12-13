@@ -4,6 +4,28 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.4] - 2026-12-13
+
+### Español
+
+- **Nueva pestaña Duelos de Hermandad:** Registro automático de duelos con tarjetas de *Victorias / Derrotas*, *Racha Actual* y *Campeón de Hermandad*, **Ranking de Duelistas**, historial de **Últimos Duelos** y fondos ilustrados propios.
+- **5 nuevos logros y 4 títulos de Duelos:** Añadidos *Primer Duelo*, *Duelista de Orgrimmar*, *Señor de la Arena*, *Invicto en Durotar* y *Saco de Boxeo* con sus respectivos títulos honoríficos.
+- **Seguimiento de Hermandades Rivales:** Nuevo apartado **Rivales** en **Némesis** con gráficas de las hermandades enemigas más cazadas y las que más nos abaten.
+- **Registro de coordenadas en mundo abierto:** Cada nueva baja de gnomo guarda su mapa y coordenadas `(x, y)` para estadísticas y exportación.
+- **Acabado visual unificado:** Añadido fondo ahumado sutil a todas las cajas de sección del panel.
+- **Exportación completa con `/odd export`:** Permite copiar en JSON los perfiles de hermandad (con clase y nivel), zonas, clases, hermandades rivales, Némesis de hermandad, misiones de caza, contratos semanales, historial y coordenadas.
+
+### English
+
+- **New Guild Duels tab:** Automatic duel tracking with *Wins / Losses*, *Current Streak*, and *Guild Champion* cards, **Duelist Ranking**, **Recent Duels** history, and custom illustrated backgrounds.
+- **5 new Duel achievements & 4 titles:** Added *First Duel*, *Orgrimmar Duelist*, *Arena Lord*, *Undefeated in Durotar*, and *Punching Bag* along with their unlockable titles.
+- **Rival Guilds tracking:** New **Rivals** view in **Nemesis** displaying charts of the most hunted enemy guilds and those that defeat us most.
+- **Open-world coordinates tracking:** Each new gnome kill records its map and `(x, y)` coordinates for stats and export.
+- **Unified panel finish:** Added a subtle smoky background texture across all dashboard section boxes.
+- **Full export via `/odd export`:** Copy a single JSON containing guild profiles (with class and level), zones, classes, rival guilds, guild Nemesis, bounty quests, weekly contracts, history, and coordinates.
+
+---
+
 ## [1.4.3] - 2026-12-10
 
 ### Español

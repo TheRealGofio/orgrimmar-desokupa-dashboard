@@ -259,6 +259,170 @@ SlashCmdList["ODD"] = function(msg)
                 ODD.UI.Dashboard:RefreshAll()
             end
             ReloadUI()
+        elseif cmd == "export" then
+            local function EscJson(s)
+                s = tostring(s or "")
+                s = s:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n'):gsub('\r', '')
+                return '"' .. s .. '"'
+            end
+
+            local globalDB = ODD.Database and ODD.Database:GetGlobal()
+            local charDB = ODD.Database and ODD.Database:GetChar()
+            local gnomes = (charDB and charDB.observations and charDB.observations.gnomes) or {}
+
+            local rosterByName = {}
+            if ODD.Guild and ODD.Guild.Roster and ODD.Guild.Roster.GetCachedMembers then
+                local cached = ODD.Guild.Roster:GetCachedMembers() or {}
+                if #cached == 0 and ODD.Guild.Roster.Refresh then
+                    cached = ODD.Guild.Roster:Refresh() or {}
+                end
+                for _, m in ipairs(cached) do
+                    if m.name then
+                        rosterByName[m.name:lower()] = m
+                    end
+                end
+            end
+
+            local profParts = {}
+            for name, p in pairs((globalDB and globalDB.profiles) or {}) do
+                local rm = rosterByName[name:lower()]
+                local pClass = (p.class and p.class ~= "" and p.class ~= "-") and p.class or (rm and (rm.classFile or rm.class or rm.className or rm.classToken or rm.englishClass)) or "-"
+                local pLevel = (tonumber(p.level) and tonumber(p.level) > 0) and tonumber(p.level) or (rm and tonumber(rm.level)) or 0
+                table.insert(profParts, string.format(
+                    '{"name":%s,"class":%s,"level":%d,"gnomeKills":%d,"achievementPoints":%d,"nemesisAvenged":%d}',
+                    EscJson(name), EscJson(pClass), pLevel,
+                    tonumber(p.gnomeKills) or 0, tonumber(p.achievementPoints) or 0, tonumber(p.nemesisAvenged) or 0
+                ))
+            end
+
+            local gnomeStats = gnomes.stats or {}
+            local zoneParts = {}
+            for z, c in pairs(gnomeStats.zones or gnomes.byZone or {}) do
+                table.insert(zoneParts, string.format('{"name":%s,"count":%d}', EscJson(z), tonumber(c) or 0))
+            end
+
+            local classParts = {}
+            for cl, c in pairs(gnomeStats.classes or gnomes.byClass or {}) do
+                table.insert(classParts, string.format('{"name":%s,"count":%d}', EscJson(cl), tonumber(c) or 0))
+            end
+
+            local guildNemParts = {}
+            for _, n in pairs((globalDB and globalDB.guildNemesis) or {}) do
+                table.insert(guildNemParts, string.format(
+                    '{"name":%s,"class":%s,"level":%d,"zone":%s,"deathsTo":%d,"status":%s,"reportedBy":%s}',
+                    EscJson(n.name or "?"), EscJson(n.class or "-"), tonumber(n.level) or 0,
+                    EscJson(n.zone or "-"), tonumber(n.deathsTo) or 0, EscJson(n.status or "WANTED"),
+                    EscJson(n.reportedBy or "-")
+                ))
+            end
+
+            local questParts = {}
+            for _, q in pairs((globalDB and (globalDB.guildQuests or globalDB.nemesisQuests)) or {}) do
+                table.insert(questParts, string.format(
+                    '{"target":%s,"class":%s,"creator":%s,"progress":%d,"goal":%d,"reward":%s,"status":%s}',
+                    EscJson(q.enemyName or q.targetName or q.name or "?"),
+                    EscJson(q.enemyClass or q.targetClass or "-"),
+                    EscJson(q.createdBy or q.creator or "-"),
+                    tonumber(q.currentKills or q.kills or q.progress) or 0,
+                    tonumber(q.targetKills or q.goal) or 1,
+                    EscJson(q.reward or "-"),
+                    EscJson(q.status or "ACTIVE")
+                ))
+            end
+
+            local cData = (globalDB and globalDB.contracts) or {}
+            local zc, cc = 0, 0
+            for _ in pairs(cData.zoneKills or {}) do zc = zc + 1 end
+            for _ in pairs(cData.classKills or {}) do cc = cc + 1 end
+            local contractsJson = string.format(
+                '{"weekID":%d,"totalCompleted":%d,"zoneKills":%d,"classKills":%d}',
+                tonumber(cData.weekID) or 0, tonumber(cData.totalCompleted) or 0, zc, cc
+            )
+
+            local histParts = {}
+            for i, h in ipairs((globalDB and globalDB.guildHistory) or {}) do
+                if i > 100 then break end
+                table.insert(histParts, string.format(
+                    '{"killer":%s,"victim":%s,"class":%s,"zone":%s,"ts":%d}',
+                    EscJson(h.killerName or "-"), EscJson(h.victimName or "Gnomo"),
+                    EscJson(h.victimClass or "-"), EscJson(h.zone or "-"), tonumber(h.timestamp) or 0
+                ))
+            end
+
+            local coordParts = {}
+            for _, r in ipairs(gnomes.records or {}) do
+                if r.mapID and r.x and r.y then
+                    table.insert(coordParts, string.format(
+                        '{"name":%s,"zone":%s,"mapID":%d,"x":%.1f,"y":%.1f,"ts":%d}',
+                        EscJson(r.victimName or r.name or "Gnomo"), EscJson(r.zone or "-"),
+                        tonumber(r.mapID) or 0, tonumber(r.x) or 0, tonumber(r.y) or 0, tonumber(r.timestamp) or 0
+                    ))
+                end
+            end
+
+            local eGuildKillParts = {}
+            for g, c in pairs((globalDB and globalDB.enemyGuildKills) or {}) do
+                table.insert(eGuildKillParts, string.format('{"name":%s,"count":%d}', EscJson(g), tonumber(c) or 0))
+            end
+
+            local eGuildDeathParts = {}
+            for g, c in pairs((globalDB and globalDB.enemyGuildDeaths) or {}) do
+                table.insert(eGuildDeathParts, string.format('{"name":%s,"count":%d}', EscJson(g), tonumber(c) or 0))
+            end
+
+            local jsonOut = string.format(
+                '{"version":%s,"kills":%d,"profiles":[%s],"byZone":[%s],"byClass":[%s],"guildNemesis":[%s],"nemesisQuests":[%s],"contracts":%s,"guildHistory":[%s],"coords":[%s],"enemyGuildKills":[%s],"enemyGuildDeaths":[%s]}',
+                EscJson(ODD.version or "1.4.3"),
+                tonumber(gnomes.kills) or 0,
+                table.concat(profParts, ","),
+                table.concat(zoneParts, ","),
+                table.concat(classParts, ","),
+                table.concat(guildNemParts, ","),
+                table.concat(questParts, ","),
+                contractsJson,
+                table.concat(histParts, ","),
+                table.concat(coordParts, ","),
+                table.concat(eGuildKillParts, ","),
+                table.concat(eGuildDeathParts, ",")
+            )
+
+            if not _G["ODD_ExportWebFrame"] then
+                local f = CreateFrame("Frame", "ODD_ExportWebFrame", UIParent, "BackdropTemplate")
+                f:SetSize(520, 320)
+                f:SetPoint("CENTER")
+                f:SetFrameStrata("DIALOG")
+                f:SetBackdrop({
+                    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+                    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+                    tile = true, tileSize = 32, edgeSize = 16,
+                    insets = { left = 4, right = 4, top = 4, bottom = 4 }
+                })
+                local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                t:SetPoint("TOPLEFT", 16, -14)
+                t:SetText("Exportar JSON para Web (Ctrl+C para copiar)")
+
+                local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+                closeBtn:SetPoint("TOPRIGHT", -4, -4)
+
+                local sf = CreateFrame("ScrollFrame", "ODD_ExportWebScroll", f, "UIPanelScrollFrameTemplate")
+                sf:SetPoint("TOPLEFT", 14, -38)
+                sf:SetPoint("BOTTOMRIGHT", -32, 14)
+
+                local eb = CreateFrame("EditBox", "ODD_ExportWebEditBox", sf)
+                eb:SetMultiLine(true)
+                eb:SetAutoFocus(true)
+                eb:SetFontObject("ChatFontNormal")
+                eb:SetWidth(465)
+                eb:SetScript("OnEscapePressed", function() f:Hide() end)
+                sf:SetScrollChild(eb)
+                f.eb = eb
+            end
+
+            local expFrame = _G["ODD_ExportWebFrame"]
+            expFrame:Show()
+            expFrame.eb:SetText(jsonOut)
+            expFrame.eb:HighlightText()
+            expFrame.eb:SetFocus()
         elseif cmd == "debug" or cmd == "testing" then
             local current = ODD.Database:GetSetting("showTestingTools")
             ODD.Database:SetSetting("showTestingTools", not current)
