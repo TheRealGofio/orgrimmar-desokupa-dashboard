@@ -149,6 +149,7 @@ function SettingsTab:Create(parent)
     -- Columna Derecha
     CreateCheck("Silenciar avisos técnicos de error en chat",       "muteErrors",             386, -32)
     CreateCheck("Silenciar avisos en chat del Soundboard",          "muteSoundboardChat",     386, -56)
+    CreateCheck("Silenciar alertas SOS de hermandad",               "muteSOSAlerts",          386, -80)
 
     -- ========================================================
     -- BLOQUE 3: HUD FLOTANTE E INSIGNIAS EN PANTALLA (752x62)

@@ -22,7 +22,7 @@ local function NormalizeName(name)
     return (name:gsub("^%s*(.-)%s*$", "%1"))
 end
 
-function Duels:RecordDuel(winner, loser)
+function Duels:RecordDuel(winner, loser, isSync)
     local store = EnsureStorage()
     if not store or not winner or not loser then return end
     winner = NormalizeName(winner)
@@ -30,9 +30,9 @@ function Duels:RecordDuel(winner, loser)
     if winner == "" or loser == "" or winner == loser then return end
 
     local now = time()
-    -- Evitar duplicados en una ventana de 5 segundos
+    -- Evitar duplicados en una ventana de 10 segundos (por si varios testigos reportan el mismo duelo)
     local last = store.records[1]
-    if last and last.winner == winner and last.loser == loser and (now - (last.ts or 0)) < 5 then
+    if last and last.winner == winner and last.loser == loser and (now - (last.ts or 0)) < 10 then
         return
     end
 
@@ -63,6 +63,10 @@ function Duels:RecordDuel(winner, loser)
 
     if ODD.UI and ODD.UI.DuelsTab and ODD.UI.DuelsTab.Refresh then
         ODD.UI.DuelsTab:Refresh()
+    end
+
+    if not isSync and ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastDuel then
+        ODD.Network.Sync:BroadcastDuel(winner, loser)
     end
 end
 

@@ -4,6 +4,24 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.5] - 2026-12-16
+
+### Español
+
+- **Sincronización P2P de Duelos:** Los resultados de duelos se comparten ahora automáticamente con el resto de miembros conectados de la hermandad.
+- **Botón rápido SOS en cabecera:** Envía al instante una alerta de auxilio a la hermandad con tu ubicación y coordenadas actuales, mostrando un aviso visual y sonoro en pantalla (con opción en **Ajustes** para silenciar alertas SOS).
+- **Filtro de razas en Últimos Desahucios:** Añadido el botón **Incluir resto de razas** en **Gnomómetro** y mostrada la raza de cada víctima entre paréntesis.
+- **27 nuevos iconos artesanales de logros:** Incorporadas nuevas ilustraciones para cadenas de zonas (*Tuercespina*, *Trabalomas*, *Los Baldíos*, *Arathi*, *Tanaris*), hazañas de gnomos (*Visita a Domicilio*, *Control Portuario*, comida, montura, rachas rápidas, sesión) y duelos.
+
+### English
+
+- **P2P Guild Duels Sync:** Duel results are now automatically shared with connected guildmates.
+- **Quick SOS Header Button:** Instantly broadcasts a distress alert to your guild with your current zone and coordinates, displaying an on-screen visual and audio alert (with a toggle in **Settings** to mute SOS alerts).
+- **Race filter in Recent Evictions:** Added the **Include other races** toggle in **Gnomometer** and displayed each victim's race in parentheses.
+- **27 new custom achievement icons:** Added custom artwork for zone chains (*Stranglethorn*, *Hillsbrad*, *Barrens*, *Arathi*, *Tanaris*), gnome feats (*Home Visit*, *Port Control*, eating, mounted, rapid kills, session), and duels.
+
+---
+
 ## [1.4.4] - 2026-12-13
 
 ### Español

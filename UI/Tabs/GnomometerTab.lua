@@ -16,6 +16,8 @@ local evictScrollChild = nil
 local evictRows = {}
 local evictFilterBtns = {}
 local currentEvictFilter = "all"
+local includeNonGnomes = false
+local nonGnomeBtn = nil
 
 local CLASS_COLORS = {
     ["WARRIOR"]     = "FFC79C6E",
@@ -161,11 +163,17 @@ function GnomometerTab:Refresh()
     if evictScrollChild and ODD.UI.HistoryTab and ODD.UI.HistoryTab.GetEvictionsList then
         local allEvictions = ODD.UI.HistoryTab:GetEvictionsList()
         local filtered = {}
+        if nonGnomeBtn then
+            ODD.UI.Components:SetNativeButtonActive(nonGnomeBtn, includeNonGnomes, "Incluir resto de razas", "FFFFFFFF")
+        end
+
         for _, ev in ipairs(allEvictions) do
             if #filtered >= 50 then break end
-            if currentEvictFilter == "all"
+            local matchOwner = currentEvictFilter == "all"
                 or (currentEvictFilter == "self" and ev.isSelf)
-                or (currentEvictFilter == "guild" and not ev.isSelf) then
+                or (currentEvictFilter == "guild" and not ev.isSelf)
+            local matchRace = includeNonGnomes or (ev.isGnome ~= false)
+            if matchOwner and matchRace then
                 table.insert(filtered, ev)
             end
         end
@@ -204,7 +212,7 @@ function GnomometerTab:Refresh()
                     local d = self.evData
                     if not d then return end
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(string.format("%s abatió a %s", d.killerName or "?", d.victimName or "Gnomo"), 1, 0.82, 0)
+                    GameTooltip:AddLine(string.format("%s abatió a %s (%s)", d.killerName or "?", d.victimName or "Gnomo", d.victimRace or "Gnome"), 1, 0.82, 0)
                     GameTooltip:AddLine(string.format("Zona: %s", d.zone or "Mundo Abierto"), 0.85, 0.85, 0.85)
                     GameTooltip:AddLine(date("%d/%m/%Y %H:%M", d.timestamp or 0), 0.6, 0.6, 0.6)
                     if d.wasEating then GameTooltip:AddLine("• Comiendo (Indefenso)", 1, 0.5, 0) end
@@ -229,8 +237,9 @@ function GnomometerTab:Refresh()
             local kCol = CLASS_COLORS[ev.killerClass] or "FFFFD100"
             local vCol = CLASS_COLORS[ev.victimClass] or "FFFFFFFF"
             local rel = FormatRelTime(ev.timestamp)
-            row.line1:SetText(string.format("|cFF888888%s|r • |c%s%s|r abatió a |c%s%s|r",
-                rel, kCol, Ambiguate(ev.killerName or "?", "none"), vCol, ev.victimName or "Gnomo"))
+            local raceLabel = ev.victimRace or ((ev.isGnome == false) and "Alianza" or "Gnome")
+            row.line1:SetText(string.format("|cFF888888%s|r • |c%s%s|r abatió a |c%s%s|r |cFFAAAAAA(%s)|r",
+                rel, kCol, Ambiguate(ev.killerName or "?", "none"), vCol, ev.victimName or "Gnomo", raceLabel))
             row.line2:SetText(string.format("Nv. %s  •  |cFF00FFCC%s|r", tostring(ev.victimLevel or "??"), ev.zone or "Desconocida"))
             row:Show()
         end
@@ -318,6 +327,13 @@ function GnomometerTab:Create(parent)
     eTitle:SetPoint("TOPLEFT", evictBox, "TOPLEFT", 12, -10)
     eTitle:SetText("Últimos Desahucios")
 
+    nonGnomeBtn = ODD.UI.Components:CreateNativeButton(evictBox, "Incluir resto de razas", 126, 19)
+    nonGnomeBtn:SetPoint("TOPRIGHT", evictBox, "TOPRIGHT", -10, -8)
+    nonGnomeBtn:SetScript("OnClick", function()
+        includeNonGnomes = not includeNonGnomes
+        GnomometerTab:Refresh()
+    end)
+
     local function MakeEvFilter(key, label, anchorTo, xOff)
         local btn = ODD.UI.Components:CreateNativeButton(evictBox, label, 46, 19)
         btn:SetPoint("TOPRIGHT", anchorTo, "TOPRIGHT", xOff, -8)
@@ -329,9 +345,7 @@ function GnomometerTab:Create(parent)
         evictFilterBtns[key] = btn
     end
 
-    MakeEvFilter("guild", "Guild", evictBox, -10)
-    MakeEvFilter("self",  "Míos",  evictBox, -60)
-    MakeEvFilter("all",   "Todos", evictBox, -110)
+    -- Filtros de Últimos Desahucios: solo toggle Incluir resto de razas
 
     local evScroll = CreateFrame("ScrollFrame", "ODD_EvictionsScrollFrame", evictBox, "UIPanelScrollFrameTemplate")
     evScroll:SetSize(336, 152)

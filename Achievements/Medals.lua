@@ -60,48 +60,48 @@ local MEDAL_DEFS = {
     -- A) Vega de Tuercespina / Stranglethorn Vale
     { id = "zone_stv_1", name = "Turista en Tuercespina", desc = "Abate a 1 gnomo en Vega de Tuercespina.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_stv_1.tga", reqZonePattern = "stv", reqZoneCount = 1, points = 5 },
     { id = "zone_stv_5", name = "Safari en Tuercespina", desc = "Abate a 5 gnomos en Vega de Tuercespina.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_stv_5.tga", reqZonePattern = "stv", reqZoneCount = 5, points = 10 },
-    { id = "zone_stv_10", name = "Cazador de Bahía del Botín", desc = "Abate a 10 gnomos en Vega de Tuercespina.", icon = "Interface\\Icons\\Ability_Hunter_AimedShot", reqZonePattern = "stv", reqZoneCount = 10, points = 15 },
-    { id = "zone_stv_25", name = "Señor de la Selva Desokupa", desc = "Abate a 25 gnomos en Vega de Tuercespina.", icon = "Interface\\Icons\\Ability_Hunter_BeastCall", reqZonePattern = "stv", reqZoneCount = 25, points = 25 },
+    { id = "zone_stv_10", name = "Cazador de Bahía del Botín", desc = "Abate a 10 gnomos en Vega de Tuercespina.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_stv_10.tga", reqZonePattern = "stv", reqZoneCount = 10, points = 15 },
+    { id = "zone_stv_25", name = "Señor de la Selva Desokupa", desc = "Abate a 25 gnomos en Vega de Tuercespina.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_stv_25.tga", reqZonePattern = "stv", reqZoneCount = 25, points = 25 },
 
     -- B) Laderas de Trabalomas / Hillsbrad Foothills
-    { id = "zone_hillsbrad_1", name = "Espía en Costasur", desc = "Abate a 1 gnomo en Laderas de Trabalomas.", icon = "Interface\\Icons\\Spell_Shadow_DeathPact", reqZonePattern = "hillsbrad", reqZoneCount = 1, points = 5 },
+    { id = "zone_hillsbrad_1", name = "Espía en Costasur", desc = "Abate a 1 gnomo en Laderas de Trabalomas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_hillsbrad_1.tga", reqZonePattern = "hillsbrad", reqZoneCount = 1, points = 5 },
     { id = "zone_hillsbrad_5", name = "Trabalomas No se Negocia", desc = "Abate a 5 gnomos en Laderas de Trabalomas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_hillsbrad_5.tga", reqZonePattern = "hillsbrad", reqZoneCount = 5, points = 10 },
     { id = "zone_hillsbrad_10", name = "Pesadilla de Molino Tarren", desc = "Abate a 10 gnomos en Laderas de Trabalomas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_hillsbrad_10.tga", reqZonePattern = "hillsbrad", reqZoneCount = 10, points = 15 },
-    { id = "zone_hillsbrad_25", name = "Pacificador de Trabalomas", desc = "Abate a 25 gnomos en Laderas de Trabalomas.", icon = "Interface\\Icons\\INV_BannerPVP_01", reqZonePattern = "hillsbrad", reqZoneCount = 25, points = 25 },
+    { id = "zone_hillsbrad_25", name = "Pacificador de Trabalomas", desc = "Abate a 25 gnomos en Laderas de Trabalomas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_hillsbrad_25.tga", reqZonePattern = "hillsbrad", reqZoneCount = 25, points = 25 },
 
     -- C) Los Baldíos / Barrens & Durotar
-    { id = "zone_barrens_1", name = "¡A mi casa no entras!", desc = "Abate a 1 gnomo en Los Baldíos o Durotar.", icon = "Interface\\Icons\\INV_BannerPVP_01", reqZonePattern = "barrens", reqZoneCount = 1, points = 5 },
-    { id = "zone_barrens_5", name = "Patrulla del Cruce", desc = "Abate a 5 gnomos en Los Baldíos o Durotar.", icon = "Interface\\Icons\\Ability_Warrior_Charge", reqZonePattern = "barrens", reqZoneCount = 5, points = 10 },
-    { id = "zone_barrens_10", name = "Guardián de los Baldíos", desc = "Abate a 10 gnomos en Los Baldíos o Durotar.", icon = "Interface\\Icons\\Ability_Warrior_ShieldWall", reqZonePattern = "barrens", reqZoneCount = 10, points = 15 },
-    { id = "zone_barrens_25", name = "Muralla Infranqueable", desc = "Abate a 25 gnomos en Los Baldíos o Durotar.", icon = "Interface\\Icons\\INV_Misc_Bone_08", reqZonePattern = "barrens", reqZoneCount = 25, points = 25 },
+    { id = "zone_barrens_1", name = "¡A mi casa no entras!", desc = "Abate a 1 gnomo en Los Baldíos o Durotar.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_barrens_1.tga", reqZonePattern = "barrens", reqZoneCount = 1, points = 5 },
+    { id = "zone_barrens_5", name = "Patrulla del Cruce", desc = "Abate a 5 gnomos en Los Baldíos o Durotar.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_barrens_5.tga", reqZonePattern = "barrens", reqZoneCount = 5, points = 10 },
+    { id = "zone_barrens_10", name = "Guardián de los Baldíos", desc = "Abate a 10 gnomos en Los Baldíos o Durotar.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_barrens_10.tga", reqZonePattern = "barrens", reqZoneCount = 10, points = 15 },
+    { id = "zone_barrens_25", name = "Muralla Infranqueable", desc = "Abate a 25 gnomos en Los Baldíos o Durotar.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_barrens_25.tga", reqZonePattern = "barrens", reqZoneCount = 25, points = 25 },
 
     -- D) Tierras Altas de Arathi / Arathi Highlands
-    { id = "zone_arathi_1", name = "Frontera de Arathi", desc = "Abate a 1 gnomo en Tierras Altas de Arathi.", icon = "Interface\\Icons\\INV_Spear_05", reqZonePattern = "arathi", reqZoneCount = 1, points = 5 },
-    { id = "zone_arathi_5", name = "Disputa en Sentinela", desc = "Abate a 5 gnomos en Tierras Altas de Arathi.", icon = "Interface\\Icons\\Ability_Warrior_BattleShout", reqZonePattern = "arathi", reqZoneCount = 5, points = 10 },
-    { id = "zone_arathi_10", name = "Control de Tierras Altas", desc = "Abate a 10 gnomos en Tierras Altas de Arathi.", icon = "Interface\\Icons\\INV_Sword_27", reqZonePattern = "arathi", reqZoneCount = 10, points = 15 },
-    { id = "zone_arathi_25", name = "Conquistador de Arathi", desc = "Abate a 25 gnomos en Tierras Altas de Arathi.", icon = "Interface\\Icons\\INV_BannerPVP_02", reqZonePattern = "arathi", reqZoneCount = 25, points = 25 },
+    { id = "zone_arathi_1", name = "Frontera de Arathi", desc = "Abate a 1 gnomo en Tierras Altas de Arathi.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_arathi_1.tga", reqZonePattern = "arathi", reqZoneCount = 1, points = 5 },
+    { id = "zone_arathi_5", name = "Disputa en Sentinela", desc = "Abate a 5 gnomos en Tierras Altas de Arathi.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_arathi_5.tga", reqZonePattern = "arathi", reqZoneCount = 5, points = 10 },
+    { id = "zone_arathi_10", name = "Control de Tierras Altas", desc = "Abate a 10 gnomos en Tierras Altas de Arathi.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_arathi_10.tga", reqZonePattern = "arathi", reqZoneCount = 10, points = 15 },
+    { id = "zone_arathi_25", name = "Conquistador de Arathi", desc = "Abate a 25 gnomos en Tierras Altas de Arathi.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_arathi_25.tga", reqZonePattern = "arathi", reqZoneCount = 25, points = 25 },
 
     -- E) Tanaris & Las Mil Agujas / Thousand Needles
-    { id = "zone_tanaris_1", name = "Espejismo en Gadgetzan", desc = "Abate a 1 gnomo en Tanaris o Las Mil Agujas.", icon = "Interface\\Icons\\Spell_Fire_Immolation", reqZonePattern = "tanaris", reqZoneCount = 1, points = 5 },
-    { id = "zone_tanaris_5", name = "Fiebre del Oro Negro", desc = "Abate a 5 gnomos en Tanaris o Las Mil Agujas.", icon = "Interface\\Icons\\INV_Pick_02", reqZonePattern = "tanaris", reqZoneCount = 5, points = 10 },
-    { id = "zone_tanaris_10", name = "Dunas Libres de Gnomos", desc = "Abate a 10 gnomos en Tanaris o Las Mil Agujas.", icon = "Interface\\Icons\\Spell_Nature_Earthquake", reqZonePattern = "tanaris", reqZoneCount = 10, points = 15 },
-    { id = "zone_tanaris_25", name = "Azote del Desierto", desc = "Abate a 25 gnomos en Tanaris o Las Mil Agujas.", icon = "Interface\\Icons\\INV_Weapon_ShortBlade_12", reqZonePattern = "tanaris", reqZoneCount = 25, points = 25 },
+    { id = "zone_tanaris_1", name = "Espejismo en Gadgetzan", desc = "Abate a 1 gnomo en Tanaris o Las Mil Agujas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_tanaris_1.tga", reqZonePattern = "tanaris", reqZoneCount = 1, points = 5 },
+    { id = "zone_tanaris_5", name = "Fiebre del Oro Negro", desc = "Abate a 5 gnomos en Tanaris o Las Mil Agujas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_tanaris_5.tga", reqZonePattern = "tanaris", reqZoneCount = 5, points = 10 },
+    { id = "zone_tanaris_10", name = "Dunas Libres de Gnomos", desc = "Abate a 10 gnomos en Tanaris o Las Mil Agujas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_tanaris_10.tga", reqZonePattern = "tanaris", reqZoneCount = 10, points = 15 },
+    { id = "zone_tanaris_25", name = "Azote del Desierto", desc = "Abate a 25 gnomos en Tanaris o Las Mil Agujas.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\zone_tanaris_25.tga", reqZonePattern = "tanaris", reqZoneCount = 25, points = 25 },
 
     -- Zonas Clásicas Especiales
-    { id = "gnome_home", name = "Visita a Domicilio", desc = "Abate a un gnomo en Dun Morogh o en las puertas de Gnomeregan.", icon = "Interface\\Icons\\Spell_Frost_FrostWard", reqHome = true, points = 20 },
-    { id = "gnome_ports", name = "Control Portuario", desc = "Abate a un gnomo en Bahía del Botín o Trinquete.", icon = "Interface\\Icons\\Spell_Frost_SummonWaterElemental", reqPorts = true, points = 15 },
+    { id = "gnome_home", name = "Visita a Domicilio", desc = "Abate a un gnomo en Dun Morogh o en las puertas de Gnomeregan.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_home.tga", reqHome = true, points = 20 },
+    { id = "gnome_ports", name = "Control Portuario", desc = "Abate a un gnomo en Bahía del Botín o Trinquete.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_ports.tga", reqPorts = true, points = 15 },
 
     -- 6. Situaciones Especiales y Racha
-    { id = "gnome_eating", name = "Pisotón Desprevenido", desc = "Abate a un gnomo mientras esté comiendo o bebiendo.", icon = "Interface\\Icons\\INV_Misc_Fork&Knife", reqEating = 1, points = 10 },
-    { id = "gnome_eating_5", name = "Corte de Suministros", desc = "Abate a 5 gnomos mientras estén comiendo o bebiendo.", icon = "Interface\\Icons\\INV_Drink_06", reqEating = 5, points = 20 },
+    { id = "gnome_eating", name = "Pisotón Desprevenido", desc = "Abate a un gnomo mientras esté comiendo o bebiendo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_eating.tga", reqEating = 1, points = 10 },
+    { id = "gnome_eating_5", name = "Corte de Suministros", desc = "Abate a 5 gnomos mientras estén comiendo o bebiendo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_eating_5.tga", reqEating = 5, points = 20 },
 
-    { id = "gnome_mounted", name = "Pisa-flores", desc = "Abate a un gnomo que se desplace en Mecazancudo.", icon = "Interface\\Icons\\Ability_Mount_MechaStrider", reqMounted = 1, points = 15 },
-    { id = "gnome_mounted_5", name = "Desmontando el Chiringuito", desc = "Abate a 5 gnomos montados en Mecazancudo.", icon = "Interface\\Icons\\INV_Misc_Gear_01", reqMounted = 5, points = 25 },
+    { id = "gnome_mounted", name = "Pisa-flores", desc = "Abate a un gnomo que se desplace en Mecazancudo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_mounted.tga", reqMounted = 1, points = 15 },
+    { id = "gnome_mounted_5", name = "Desmontando el Chiringuito", desc = "Abate a 5 gnomos montados en Mecazancudo.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_mounted_5.tga", reqMounted = 5, points = 25 },
 
-    { id = "gnome_quick_double", name = "Doble Desahucio", desc = "Abate a 2 gnomos con menos de 60 segundos de diferencia.", icon = "Interface\\Icons\\Ability_Rogue_Sprint", reqQuickDiff = 60, points = 20 },
-    { id = "gnome_quick_triple", name = "Desokupación Exprés", desc = "Abate a 3 gnomos en menos de 5 minutos.", icon = "Interface\\Icons\\Spell_Nature_BloodLust", reqTripleDiff = 300, points = 30 },
+    { id = "gnome_quick_double", name = "Doble Desahucio", desc = "Abate a 2 gnomos con menos de 60 segundos de diferencia.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_quick_double.tga", reqQuickDiff = 60, points = 20 },
+    { id = "gnome_quick_triple", name = "Desokupación Exprés", desc = "Abate a 3 gnomos en menos de 5 minutos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_quick_triple.tga", reqTripleDiff = 300, points = 30 },
     { id = "gnome_session_5", name = "Jornada Laboral Completa", desc = "Abate a 5 gnomos durante una misma sesión de juego.", icon = "Interface\\Icons\\INV_Misc_Coin_01", reqSessionKills = 5, points = 15 },
-    { id = "gnome_session_10", name = "Horas Extra Desokupa", desc = "Abate a 10 gnomos durante una misma sesión de juego.", icon = "Interface\\Icons\\INV_Misc_Coin_02", reqSessionKills = 10, points = 25 },
+    { id = "gnome_session_10", name = "Horas Extra Desokupa", desc = "Abate a 10 gnomos durante una misma sesión de juego.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_session_10.tga", reqSessionKills = 10, points = 25 },
 
     -- 7. Cooperación de Hermandad
     { id = "gnome_guild_group", name = "Cuadrilla de Desahucio", desc = "Abate a un gnomo estando en grupo con al menos un compañero de la hermandad.", icon = "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", reqGuildGroup = 1, points = 10 },
@@ -145,8 +145,8 @@ local MEDAL_DEFS = {
     { id = "contract_5", name = "Gran Desokupador", desc = "Completa 5 Contratos Semanales de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\contract_5.tga", reqContracts = 5, points = 35 },
 
     -- Duelos de Hermandad
-    { id = "duel_win_1", name = "Primer Duelo", desc = "Gana tu primer duelo contra otro jugador.", icon = "Interface\\Icons\\Ability_DualWield", duelField = "wins", duelReq = 1, points = 5 },
-    { id = "duel_win_10", name = "Duelista de Orgrimmar", desc = "Gana 10 duelos contra otros jugadores.", icon = "Interface\\Icons\\Ability_Warrior_Challange", duelField = "wins", duelReq = 10, points = 15 },
+    { id = "duel_win_1", name = "Primer Duelo", desc = "Gana tu primer duelo contra otro jugador.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_win_1.tga", duelField = "wins", duelReq = 1, points = 5 },
+    { id = "duel_win_10", name = "Duelista de Orgrimmar", desc = "Gana 10 duelos contra otros jugadores.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_win_10.tga", duelField = "wins", duelReq = 10, points = 15 },
     { id = "duel_win_25", name = "Señor de la Arena", desc = "Gana 25 duelos contra otros jugadores.", icon = "Interface\\Icons\\INV_Weapon_ShortBlade_15", duelField = "wins", duelReq = 25, points = 25 },
     { id = "duel_streak_5", name = "Invicto en Durotar", desc = "Alcanza una racha de 5 duelos ganados seguidos.", icon = "Interface\\Icons\\Spell_Fire_FlameBlades", duelField = "bestStreak", duelReq = 5, points = 20 },
     { id = "duel_loss_5", name = "Saco de Boxeo", desc = "Pierde 5 duelos (el honor también se forja cayendo).", icon = "Interface\\Icons\\Ability_Warrior_DefensiveStance", duelField = "losses", duelReq = 5, points = 5 },

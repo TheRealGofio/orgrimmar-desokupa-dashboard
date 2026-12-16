@@ -1320,16 +1320,38 @@ function PvP:Initialize()
             resolvedClass = ODD.API.Forever:SanitizeText(cls)
             resolvedRace = ODD.API.Forever:SanitizeText(engR) or ODD.API.Forever:SanitizeText(locR)
 
-            if UnitIsPlayer(srcTok) and type(GetGuildInfo) == "function" then
-                local okG, gName = pcall(GetGuildInfo, srcTok)
-                gName = ODD.API.Forever:SanitizeText(gName)
-                if okG and gName and gName ~= "" then
-                    local gDB = ODD.Database:GetGlobal()
-                    if gDB then
+            if UnitIsPlayer(srcTok) then
+                local gName = nil
+                if type(GetGuildInfo) == "function" then
+                    local okG, gn = pcall(GetGuildInfo, srcTok)
+                    gn = ODD.API.Forever:SanitizeText(gn)
+                    if okG and gn and gn ~= "" then gName = gn end
+                end
+                local gDB = ODD.Database:GetGlobal()
+                if gDB then
+                    if gName then
                         gDB.enemyGuildKills = gDB.enemyGuildKills or {}
                         gDB.enemyGuildKills[gName] = (gDB.enemyGuildKills[gName] or 0) + 1
-                        _G["ODDDB"] = gDB
                     end
+                    if resolvedRace ~= "Gnome" and resolvedRace ~= "Gnomo" then
+                        gDB.guildHistory = gDB.guildHistory or {}
+                        local pName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "Tú"
+                        local _, pClass = UnitClass("player")
+                        table.insert(gDB.guildHistory, 1, {
+                            killerName = pName,
+                            killerClass = pClass or "WARRIOR",
+                            victimName = resolvedName or "Enemigo",
+                            victimClass = resolvedClass or "WARRIOR",
+                            victimRace = resolvedRace or "Alianza",
+                            victimLevel = UnitLevel(srcTok) or 0,
+                            victimGuild = gName,
+                            zone = (GetRealZoneText and GetRealZoneText()) or "",
+                            timestamp = time(),
+                            isGnome = false,
+                        })
+                        while #gDB.guildHistory > 50 do table.remove(gDB.guildHistory) end
+                    end
+                    _G["ODDDB"] = gDB
                 end
             end
         end

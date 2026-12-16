@@ -6,7 +6,7 @@ addonTable.ODD = ODD
 _G["ODD"] = ODD
 
 ODD.addonName = addonName
-ODD.version = "1.4.4"
+ODD.version = "1.4.5"
 ODD.targetInterface = 16001
 
 -- Submódulos

@@ -578,6 +578,58 @@ function Dashboard:Create()
     -- Botón rápido HUD en cabecera (píldora 3D redondeada)
     hudQuickBtn = ODD.UI.Components:CreateNativeButton(headerBar, "HUD", 58, 24, "ODD_HeaderQuickHUDBtn", { skipThemeTint = true })
     hudQuickBtn:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
+
+    local SOS_MESSAGES = {
+        "¡Me están campeando! ¡Venid a desokupar esto!",
+        "¡Alerta de plaga Alianza! Necesito refuerzos urgentes.",
+        "¡Emboscada! ¡Traed hachas y tótems!",
+        "¡Me tienen rodeado! ¡Por la Horda, venid ya!",
+        "¡Hay trabajo de desahucio! ¡Se necesita apoyo!",
+    }
+    local lastSosSentAt = 0
+
+    local sosQuickBtn = ODD.UI.Components:CreateNativeButton(headerBar, "SOS", 48, 24, "ODD_HeaderSOSBtn", {
+        skipThemeTint = true,
+    })
+    if sosQuickBtn.SetRoundedColor then
+        sosQuickBtn:SetRoundedColor(0.55, 0.24, 0.04, 0.96)
+    end
+    if sosQuickBtn.SetRoundedBorderColor then
+        sosQuickBtn:SetRoundedBorderColor(1.0, 0.55, 0.10, 0.95)
+    end
+    if sosQuickBtn.label then
+        sosQuickBtn.label:SetTextColor(1.0, 0.90, 0.70)
+    end
+    sosQuickBtn:SetPoint("RIGHT", hudQuickBtn, "LEFT", -6, 0)
+    sosQuickBtn:SetScript("OnClick", function()
+        local now = time()
+        if (now - lastSosSentAt) < 5 then
+            ODD:Log("|cFFFF8822[SOS]|r Espera unos segundos antes de enviar otro aviso.")
+            return
+        end
+        lastSosSentAt = now
+
+        local zone = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or "Desconocida"
+        local cx, cy = 0, 0
+        if type(C_Map) == "table" and type(C_Map.GetBestMapForUnit) == "function" and type(C_Map.GetPlayerMapPosition) == "function" then
+            local okM, mID = pcall(C_Map.GetBestMapForUnit, "player")
+            if okM and mID then
+                local okP, pos = pcall(C_Map.GetPlayerMapPosition, mID, "player")
+                if okP and pos and pos.GetXY then
+                    local px, py = pos:GetXY()
+                    if px and py then
+                        cx = math.floor(px * 1000 + 0.5) / 10
+                        cy = math.floor(py * 1000 + 0.5) / 10
+                    end
+                end
+            end
+        end
+
+        local note = SOS_MESSAGES[math.random(1, #SOS_MESSAGES)]
+        if ODD.Network and ODD.Network.Sync and ODD.Network.Sync.BroadcastSOS then
+            ODD.Network.Sync:BroadcastSOS(zone, cx, cy, note)
+        end
+    end)
     hudQuickBtn:SetScript("OnClick", function()
         if ODD.UI and ODD.UI.HUD then
             ODD.UI.HUD:Toggle()
@@ -591,7 +643,7 @@ function Dashboard:Create()
     -- Pill redondeada de miembros en línea
     local onlinePill = CreateFrame("Frame", nil, headerBar)
     onlinePill:SetSize(112, 24)
-    onlinePill:SetPoint("RIGHT", hudQuickBtn, "LEFT", -8, 0)
+    onlinePill:SetPoint("RIGHT", sosQuickBtn, "LEFT", -8, 0)
     ODD.UI.Components:ApplyRoundedSurface(onlinePill, 6, {
         corner = 6,
         withGloss = true,

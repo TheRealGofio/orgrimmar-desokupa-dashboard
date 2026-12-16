@@ -466,6 +466,94 @@ function Sync:BroadcastKill(killRecord, totalKills)
 end
 
 -- Emite anuncio de logro desbloqueado a través del canal de addon silencioso
+local function ShowSOSAlert(sender, zone, x, y, note)
+    local alert = _G["ODD_SOSAlertFrame"]
+    if not alert then
+        alert = CreateFrame("Frame", "ODD_SOSAlertFrame", UIParent)
+        alert:SetSize(420, 102)
+        alert:SetPoint("TOP", UIParent, "TOP", 0, -110)
+        alert:SetFrameStrata("DIALOG")
+        if ODD.UI and ODD.UI.Components and ODD.UI.Components.ApplyRoundedSurface then
+            ODD.UI.Components:ApplyRoundedSurface(alert, 8, {
+                bgColor = { 0.09, 0.08, 0.12, 0.96 },
+                borderColor = { 1.0, 0.50, 0.10, 0.92 },
+            })
+        end
+
+        local title = alert:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        title:SetPoint("TOP", alert, "TOP", 0, -14)
+        title:SetWidth(360)
+        title:SetJustifyH("CENTER")
+        alert.title = title
+
+        local body = alert:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        body:SetPoint("TOP", title, "BOTTOM", 0, -10)
+        body:SetWidth(388)
+        body:SetJustifyH("CENTER")
+        if body.SetSpacing then body:SetSpacing(4) end
+        alert.body = body
+
+        local close = ODD.UI.Components:CreateNativeButton(alert, "X", 22, 22)
+        close:SetPoint("TOPRIGHT", alert, "TOPRIGHT", -8, -8)
+        if close.label then
+            close.label:ClearAllPoints()
+            close.label:SetPoint("CENTER", close, "CENTER", 0, 0)
+        end
+        close:SetScript("OnClick", function() alert:Hide() end)
+    end
+
+    local coordStr = (x and y and (x > 0 or y > 0)) and string.format(" (%.1f, %.1f)", x, y) or ""
+    alert.title:SetText(string.format("|cFFFF3333[SOS HERMANDAD]|r |cFFFFD100%s|r", sender or "Compañero"))
+    local msgText = string.format("Zona: |cFF00FFCC%s%s|r", zone or "Desconocida", coordStr)
+    if note and note ~= "" then
+        msgText = msgText .. "\n" .. note
+    end
+    alert.body:SetText(msgText)
+    alert:Show()
+
+    if ODD.Audio and ODD.Audio.PlayNemesisWarningSound then
+        ODD.Audio:PlayNemesisWarningSound(false)
+    elseif PlaySound then
+        pcall(PlaySound, 8959)
+    end
+
+    if C_Timer and C_Timer.After then
+        C_Timer.After(12, function()
+            if alert and alert:IsShown() then alert:Hide() end
+        end)
+    end
+end
+
+function Sync:BroadcastSOS(zone, x, y, note)
+    if not ODD.API.Forever:IsInGuild() then return end
+    local pInfo = ODD.API.Forever:GetPlayerInfo()
+    local myFullName = pInfo.name or (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "Compañero"
+    local data = {
+        p = myFullName,
+        z = zone or "Desconocida",
+        x = x or 0,
+        y = y or 0,
+        n = note or "",
+        t = time(),
+    }
+    local codec, encoded = ODD.Network.Codec:EncodeSimple(data)
+    local msgId = ODD.Network.Protocol:GenerateMsgId()
+    local line = ODD.Network.Protocol:FormatLine("SOS", msgId, "*", codec, encoded)
+    ODD.Network.Queue:Enqueue(line, "GUILD")
+    ShowSOSAlert(myFullName, data.z, data.x, data.y, data.n)
+    ODD:Log("|cFFFF3333[SOS enviado]|r %s (%.1f, %.1f) %s", data.z, data.x, data.y, data.n)
+end
+
+function Sync:BroadcastDuel(winner, loser)
+    if not ODD.API.Forever:IsInGuild() then return end
+    if not winner or not loser then return end
+    local data = { w = winner, l = loser, t = time() }
+    local codec, encoded = ODD.Network.Codec:EncodeSimple(data)
+    local msgId = ODD.Network.Protocol:GenerateMsgId()
+    local line = ODD.Network.Protocol:FormatLine("DUEL", msgId, "*", codec, encoded)
+    ODD.Network.Queue:Enqueue(line, "GUILD")
+end
+
 function Sync:BroadcastAchievement(achievementId, achievementName, points)
     if not ODD.API.Forever:IsInGuild() then return end
     if ODD.Database:GetSetting("muteGuildAnnouncements") then return end
@@ -842,6 +930,20 @@ function Sync:OnMessageReceived(text, channel, sender)
             if ODD.UI and ODD.UI.HistoryTab and ODD.UI.HistoryTab.OnRemoteKillReceived then
                 ODD.UI.HistoryTab:OnRemoteKillReceived(data, senderName)
             end
+        end
+    elseif parsed.type == "SOS" then
+        local data = ODD.Network.Codec:DecodeSimple(parsed.codec, parsed.payload)
+        if data and data.p then
+            if not ODD.Database:GetSetting("muteSOSAlerts") then
+                ShowSOSAlert(data.p, data.z, tonumber(data.x), tonumber(data.y), data.n)
+            end
+            ODD:Log("|cFFFF3333[SOS]|r |cFFFFD100%s|r pide ayuda en |cFF00FFCC%s (%.1f, %.1f)|r: %s",
+                data.p, data.z or "?", tonumber(data.x) or 0, tonumber(data.y) or 0, data.n or "")
+        end
+    elseif parsed.type == "DUEL" then
+        local data = ODD.Network.Codec:DecodeSimple(parsed.codec, parsed.payload)
+        if data and data.w and data.l and ODD.PvP and ODD.PvP.Duels and ODD.PvP.Duels.RecordDuel then
+            ODD.PvP.Duels:RecordDuel(data.w, data.l, true)
         end
     elseif parsed.type == "ACHIEVE" then
         local data = ODD.Network.Codec:Decode(parsed.codec, parsed.payload)
