@@ -450,33 +450,25 @@ function Tracker:OnKillEvent(attackerGUID, targetGUID, isDirectKill, preferredTo
     end
 
     if inGroup then
-        -- En grupo / raid: Si attackerGUID coincide con el jugador o su mascota, está autorizado.
-        -- Si attackerGUID vino secreto (nil) pero la baja viene de tracking directo o estaba activamente atacado por nuestra pet/target,
-        -- permitimos la autoría para evitar pérdida de bajas por secretos del cliente o mascotas.
+        -- En grupo / raid: exigir evidencia real de autoría (attackerGUID propio/mascota o daño reciente propio/mascota), nunca solo por tenerlo en target
         if not isAuthorized then
             local petRecentlyEngaged = petEngagedTargets[safeVictim] and (now - petEngagedTargets[safeVictim]) <= 15
-            local targetMatches = (ODD.API.Forever:SanitizeGUID(UnitGUID("target")) == safeVictim)
-                or (ODD.API.Forever:SanitizeGUID(UnitGUID("pettarget")) == safeVictim)
-            if isDirectKill and (safeAttacker == playerGUID or petRecentlyEngaged or targetMatches) then
-                isAuthorized = true
-            elseif not isDirectKill and not safeAttacker and (petRecentlyEngaged or targetMatches) then
+            local playerRecentlyEngaged = playerEngagedTargets[safeVictim] and (now - playerEngagedTargets[safeVictim]) <= 12
+            if not safeAttacker and (playerRecentlyEngaged or petRecentlyEngaged) then
                 isAuthorized = true
             else
                 return
             end
         end
     else
-        -- En solitario (sin grupo):
-        -- PARTY_KILL solo dispara para el jugador/su mascota; y si es UNIT_HEALTH, exige que player o pet lo estuviera enfrentando.
+        -- En solitario (sin grupo): exigir PARTY_KILL propio/mascota o daño reciente propio/mascota (nunca solo por target)
         if not isAuthorized then
-            if not isDirectKill then
+            if not isDirectKill and not safeAttacker then
                 isAuthorized = true
             else
-                local targetCurr = ODD.API.Forever:SanitizeGUID(UnitGUID("target"))
-                local petTargetCurr = ODD.API.Forever:SanitizeGUID(UnitGUID("pettarget"))
                 local petRecentlyEngaged = petEngagedTargets[safeVictim] and (now - petEngagedTargets[safeVictim]) <= 20
                 local playerRecentlyEngaged = playerEngagedTargets[safeVictim] and (now - playerEngagedTargets[safeVictim]) <= 12
-                if targetCurr == safeVictim or petTargetCurr == safeVictim or petRecentlyEngaged or playerRecentlyEngaged then
+                if petRecentlyEngaged or playerRecentlyEngaged then
                     isAuthorized = true
                 else
                     return

@@ -33,12 +33,12 @@ local function EnsureModalFrame()
 
     -- Icono del logro con marco sutil
     local iconBorder = modalFrame:CreateTexture(nil, "BORDER")
-    iconBorder:SetSize(54, 54)
+    iconBorder:SetSize(84, 84)
     iconBorder:SetPoint("TOPLEFT", modalFrame, "TOPLEFT", 15, -15)
     iconBorder:SetColorTexture(0.95, 0.78, 0.15, 0.45)
 
     local icon = modalFrame:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(52, 52)
+    icon:SetSize(80, 80)
     icon:SetPoint("CENTER", iconBorder, "CENTER", 0, 0)
     modalFrame.icon = icon
 

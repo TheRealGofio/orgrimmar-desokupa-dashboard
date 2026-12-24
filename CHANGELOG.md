@@ -4,6 +4,26 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.6] - 2026-12-24
+
+### Español
+
+- **100% de logros con icono propio:** Completados los **7 últimos iconos artesanales** (*Jornada Laboral Completa*, *Cuadrilla de Desahucio*, *Comité de Desahucio Masivo*, *Desahucio Sindical*, *Señor de la Arena*, *Invicto en Durotar* y *Saco de Boxeo*).
+- **Icono ampliado en ficha de logro:** Aumentado el tamaño del icono en el modal de **Logros** (`80×80`) para apreciar mejor las ilustraciones.
+- **Corrección en atribución de bajas en grupo y solitario:** Ya no se cuentan bajas de gnomos simplemente por tenerlos seleccionados en `target`; ahora exige evidencia real de autoría o combate reciente.
+- **Recuperación automática de bajas al cambiar de PC:** Si te conectas desde otro ordenador con menos bajas locales que las registradas en la hermandad, el addon recupera tu total automáticamente y te avisa en el chat.
+- **Mejoras en alertas SOS:** Añadido cooldown de `60` segundos al botón **SOS** y respaldo en el chat de hermandad (`/g`).
+
+### English
+
+- **100% custom achievement icons:** Completed the final **7 custom icons** (*Full Workday*, *Eviction Squad*, *Mass Eviction Committee*, *Union Eviction*, *Arena Lord*, *Undefeated in Durotar*, and *Punching Bag*).
+- **Larger icon in achievement modal:** Increased the icon size in the **Achievements** detail modal (`80×80`) to better showcase the artwork.
+- **Fixed group & solo kill attribution:** Gnome kills are no longer credited just for targeting a dying gnome; real kill or recent combat evidence is now required.
+- **Automatic kill recovery across PCs:** When logging in from another computer with fewer local kills than recorded by the guild, the addon automatically recovers your total and notifies you in chat.
+- **SOS alert improvements:** Added a `60`-second cooldown to the **SOS** button and guild chat (`/g`) fallback.
+
+---
+
 ## [1.4.5] - 2026-12-16
 
 ### Español

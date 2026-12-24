@@ -100,13 +100,13 @@ local MEDAL_DEFS = {
 
     { id = "gnome_quick_double", name = "Doble Desahucio", desc = "Abate a 2 gnomos con menos de 60 segundos de diferencia.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_quick_double.tga", reqQuickDiff = 60, points = 20 },
     { id = "gnome_quick_triple", name = "Desokupación Exprés", desc = "Abate a 3 gnomos en menos de 5 minutos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_quick_triple.tga", reqTripleDiff = 300, points = 30 },
-    { id = "gnome_session_5", name = "Jornada Laboral Completa", desc = "Abate a 5 gnomos durante una misma sesión de juego.", icon = "Interface\\Icons\\INV_Misc_Coin_01", reqSessionKills = 5, points = 15 },
+    { id = "gnome_session_5", name = "Jornada Laboral Completa", desc = "Abate a 5 gnomos durante una misma sesión de juego.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_session_5.tga", reqSessionKills = 5, points = 15 },
     { id = "gnome_session_10", name = "Horas Extra Desokupa", desc = "Abate a 10 gnomos durante una misma sesión de juego.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_session_10.tga", reqSessionKills = 10, points = 25 },
 
     -- 7. Cooperación de Hermandad
-    { id = "gnome_guild_group", name = "Cuadrilla de Desahucio", desc = "Abate a un gnomo estando en grupo con al menos un compañero de la hermandad.", icon = "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", reqGuildGroup = 1, points = 10 },
-    { id = "gnome_guild_group_10", name = "Comité de Desahucio Masivo", desc = "Abate a 10 gnomos estando en grupo con compañeros de hermandad.", icon = "Interface\\Icons\\INV_BannerPVP_03", reqGuildGroup = 10, points = 25 },
-    { id = "gnome_guild_group_25", name = "Desahucio Sindical", desc = "Abate a 25 gnomos en grupo de hermandad.", icon = "Interface\\Icons\\INV_Banner_03", reqGuildGroup = 25, points = 35 },
+    { id = "gnome_guild_group", name = "Cuadrilla de Desahucio", desc = "Abate a un gnomo estando en grupo con al menos un compañero de la hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_guild_group.tga", reqGuildGroup = 1, points = 10 },
+    { id = "gnome_guild_group_10", name = "Comité de Desahucio Masivo", desc = "Abate a 10 gnomos estando en grupo con compañeros de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_guild_group_10.tga", reqGuildGroup = 10, points = 25 },
+    { id = "gnome_guild_group_25", name = "Desahucio Sindical", desc = "Abate a 25 gnomos en grupo de hermandad.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\gnome_guild_group_25.tga", reqGuildGroup = 25, points = 35 },
 
     -- 8. Partidas PvP
     { id = "bg_10", name = "Veterano de Batalla", desc = "Participa en 10 Campos de Batalla observados.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\bg_10.tga", reqBG = 10, points = 15 },
@@ -147,9 +147,9 @@ local MEDAL_DEFS = {
     -- Duelos de Hermandad
     { id = "duel_win_1", name = "Primer Duelo", desc = "Gana tu primer duelo contra otro jugador.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_win_1.tga", duelField = "wins", duelReq = 1, points = 5 },
     { id = "duel_win_10", name = "Duelista de Orgrimmar", desc = "Gana 10 duelos contra otros jugadores.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_win_10.tga", duelField = "wins", duelReq = 10, points = 15 },
-    { id = "duel_win_25", name = "Señor de la Arena", desc = "Gana 25 duelos contra otros jugadores.", icon = "Interface\\Icons\\INV_Weapon_ShortBlade_15", duelField = "wins", duelReq = 25, points = 25 },
-    { id = "duel_streak_5", name = "Invicto en Durotar", desc = "Alcanza una racha de 5 duelos ganados seguidos.", icon = "Interface\\Icons\\Spell_Fire_FlameBlades", duelField = "bestStreak", duelReq = 5, points = 20 },
-    { id = "duel_loss_5", name = "Saco de Boxeo", desc = "Pierde 5 duelos (el honor también se forja cayendo).", icon = "Interface\\Icons\\Ability_Warrior_DefensiveStance", duelField = "losses", duelReq = 5, points = 5 },
+    { id = "duel_win_25", name = "Señor de la Arena", desc = "Gana 25 duelos contra otros jugadores.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_win_25.tga", duelField = "wins", duelReq = 25, points = 25 },
+    { id = "duel_streak_5", name = "Invicto en Durotar", desc = "Alcanza una racha de 5 duelos ganados seguidos.", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_streak_5.tga", duelField = "bestStreak", duelReq = 5, points = 20 },
+    { id = "duel_loss_5", name = "Saco de Boxeo", desc = "Pierde 5 duelos (el honor también se forja cayendo).", icon = "Interface\\AddOns\\OrgrimmarDesokupaDashboard\\Media\\Achievements\\duel_loss_5.tga", duelField = "losses", duelReq = 5, points = 5 },
 }
 
 local RACE_ALIASES = {

@@ -603,8 +603,9 @@ function Dashboard:Create()
     sosQuickBtn:SetPoint("RIGHT", hudQuickBtn, "LEFT", -6, 0)
     sosQuickBtn:SetScript("OnClick", function()
         local now = time()
-        if (now - lastSosSentAt) < 5 then
-            ODD:Log("|cFFFF8822[SOS]|r Espera unos segundos antes de enviar otro aviso.")
+        if (now - lastSosSentAt) < 60 then
+            local rem = 60 - (now - lastSosSentAt)
+            ODD:Log("|cFFFF8822[SOS]|r Cooldown activo: espera %ds antes de enviar otro aviso.", rem)
             return
         end
         lastSosSentAt = now

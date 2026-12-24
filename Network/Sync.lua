@@ -541,6 +541,11 @@ function Sync:BroadcastSOS(zone, x, y, note)
     local line = ODD.Network.Protocol:FormatLine("SOS", msgId, "*", codec, encoded)
     ODD.Network.Queue:Enqueue(line, "GUILD")
     ShowSOSAlert(myFullName, data.z, data.x, data.y, data.n)
+    if type(SendChatMessage) == "function" then
+        local coordStr = (data.x > 0 or data.y > 0) and string.format(" (%.1f, %.1f)", data.x, data.y) or ""
+        local chatMsg = string.format("[SOS ODD] %s%s: %s", data.z, coordStr, data.n)
+        pcall(SendChatMessage, chatMsg, "GUILD")
+    end
     ODD:Log("|cFFFF3333[SOS enviado]|r %s (%.1f, %.1f) %s", data.z, data.x, data.y, data.n)
 end
 
@@ -893,6 +898,22 @@ function Sync:OnMessageReceived(text, channel, sender)
                         prof.achievementPoints = math.max(prof.achievementPoints or 0, mPts)
                         prof.updatedAt = math.max(prof.updatedAt or 0, mUpd, time())
                         hasChanges = true
+                    end
+
+                    local myName = (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or ""
+                    local isMe = (ODD.API and ODD.API.Forever and ODD.API.Forever.IsSamePlayer and ODD.API.Forever:IsSamePlayer(mName, myName)) or (mName:lower() == myName:lower())
+                    if isMe and mKills > 0 then
+                        local charDB = ODD.Database and ODD.Database:GetChar()
+                        local gnomes = charDB and charDB.observations and charDB.observations.gnomes
+                        local localKills = (gnomes and tonumber(gnomes.kills)) or 0
+                        if mKills > localKills and gnomes then
+                            gnomes.kills = mKills
+                            _G["ODDCharacterDB"] = charDB
+                            ODD:Log("|cFF00FFCC[Sincronización]|r Se ha detectado que tu copia local tenía menos bajas (%d) que las registradas en la hermandad (%d). ¡Recuperadas automáticamente!", localKills, mKills)
+                            if ODD.Achievements and ODD.Achievements.Medals and ODD.Achievements.Medals.CheckNewAchievements then
+                                ODD.Achievements.Medals:CheckNewAchievements()
+                            end
+                        end
                     end
                 end
             end
