@@ -4,6 +4,24 @@ Todas las versiones notables y cambios de este proyecto están documentados aqu�
 
 ---
 
+## [1.4.7] - 2026-12-26
+
+### Español
+
+- **Rachas PvP en mundo abierto:** Nuevo seguimiento de rachas de bajas contra jugadores enemigos (desactivado en campos de batalla para evitar spam), con avisos a la hermandad en hitos (`3`, `5`, `8`, `10+`), aviso de caída al perder una racha de `3` o más y contador **Racha** integrado en el HUD.
+- **Entrega fiable de alertas y sincronización P2P:** Corregida la recepción y el envío de avisos de **SOS**, **Duelos**, bajas y logros; ahora los datos se sincronizan siempre con la hermandad incluso si tienes silenciados los anuncios locales.
+- **Recuperación automática entre ordenadores:** Corregido el flujo de sincronización para que, al entrar desde otro equipo con menos bajas locales, se restaure automáticamente el total registrado en la hermandad.
+- **Mayor estabilidad de red:** Protegidos los perfiles contra sobrescrituras a `0`, mejorado el manejo de nombres compartidos o con prefijos similares, caracteres especiales, mensajes largos y reintentos automáticos ante el límite de mensajes del juego.
+
+### English
+
+- **Open-world PvP killstreaks:** New tracking for enemy player killstreaks (disabled in battlegrounds to avoid spam), with guild announcements at milestones (`3`, `5`, `8`, `10+`), shutdown alerts when dying on a streak of `3` or more, and a **Streak** counter built into the HUD.
+- **Reliable P2P alerts & sync delivery:** Fixed sending and receiving of **SOS**, **Duels**, kills, and achievement messages; guild data now always syncs even when local announcements are muted.
+- **Automatic cross-PC kill recovery:** Fixed the sync flow so logging in from another computer with fewer local kills properly restores your guild-recorded total.
+- **Improved network stability:** Protected guild profiles from being overwritten to `0`, improved handling of shared first names or name prefixes, special characters, long messages, and automatic retries on Blizzard message throttling.
+
+---
+
 ## [1.4.6] - 2026-12-24
 
 ### Español

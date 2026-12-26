@@ -2,7 +2,7 @@
 ## Title: |cffff8000Orgrimmar Desokupa Dashboard|r (ODD)
 ## Notes: Dashboard y analiticas para hermandades de la Horda en WoW Forever.
 ## Author: Orgrimmar Desokupa Team
-## Version: 1.4.6
+## Version: 1.4.7
 ## IconTexture: Interface\Icons\INV_Misc_Head_Gnome_01
 ## X-Category: Guild, PvP, Combat
 ## X-Website: https://github.com/TheRealGofio/orgrimmar-desokupa-dashboard
@@ -44,6 +44,7 @@ Achievements\Medals.lua
 # PvP Fase 4
 PvP\Tracker.lua
 PvP\Duels.lua
+PvP\Killstreaks.lua
 
 # Red y Transporte Fase 2
 Network\Codec.lua

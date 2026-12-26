@@ -33,6 +33,14 @@ local function ProcessQueue()
         local sendFunc = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G["SendAddonMessage"]
         if sendFunc then
             local result = sendFunc(ODD.Network.Protocol.PREFIX, item.text, item.channel, item.target)
+            local throttleVal = (Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Throttle) or nil
+            if throttleVal and result == throttleVal and (item.retries or 0) < 3 then
+                item.retries = (item.retries or 0) + 1
+                table.insert(pendingQueue, 1, item)
+                currentTokens = 0
+                lastRefill = GetTime()
+                break
+            end
             ODD:Debug("Mensaje addon enviado (%s) -> Resultado: %s", item.text:sub(1, 30), tostring(result))
         end
     end

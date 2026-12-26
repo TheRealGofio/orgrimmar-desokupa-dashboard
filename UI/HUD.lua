@@ -19,7 +19,7 @@ function HUD:Create()
 
     -- Tarjeta flotante compacta redondeada a juego con el rediseño obsidiana
     hudFrame = CreateFrame("Frame", "ODD_HUDFrame", UIParent)
-    hudFrame:SetSize(384, 34)
+    hudFrame:SetSize(454, 34)
     hudFrame:SetFrameStrata("MEDIUM")
     hudFrame:SetClampedToScreen(true)
     hudFrame:SetMovable(true)
@@ -64,7 +64,7 @@ function HUD:Create()
     summaryFs:SetPoint("LEFT", hudFrame, "LEFT", 12, 0)
     summaryFs:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
     summaryFs:SetJustifyH("CENTER")
-    summaryFs:SetText("Hoy: |cFF00FF660|r  |  Semana: |cFFFF80000|r  |  Tuyos: |cFFFFD1000|r  |  Guild: |cFF00FFCC0|r")
+    summaryFs:SetText("Hoy: |cFF00FF660|r  |  Semana: |cFFFF80000|r  |  Tuyos: |cFFFFD1000|r  |  Guild: |cFF00FFCC0|r  |  Racha: |cFFFF44440|r")
     hudFrame.summaryFs = summaryFs
 
     hudFrame:SetScript("OnMouseUp", function(self, button)
@@ -109,9 +109,10 @@ function HUD:Refresh()
     }
 
     if hudFrame.summaryFs then
+        local curStreak = (ODD.PvP and ODD.PvP.Killstreaks and ODD.PvP.Killstreaks.GetCurrentStreak and ODD.PvP.Killstreaks:GetCurrentStreak()) or 0
         hudFrame.summaryFs:SetText(string.format(
-            "Hoy: |cFF00FF66%d|r  |  Semana: |cFFFF8000%d|r  |  Tuyos: |cFFFFD100%d|r  |  Guild: |cFF00FFCC%d|r",
-            stats.todayCount or 0, stats.weekCount or 0, stats.personalTotal or 0, stats.guildTotal or 0
+            "Hoy: |cFF00FF66%d|r  |  Semana: |cFFFF8000%d|r  |  Tuyos: |cFFFFD100%d|r  |  Guild: |cFF00FFCC%d|r  |  Racha: |cFFFF4444%d|r",
+            stats.todayCount or 0, stats.weekCount or 0, stats.personalTotal or 0, stats.guildTotal or 0, curStreak
         ))
     end
 end

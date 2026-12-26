@@ -86,3 +86,7 @@ function Codec:Decode(codecType, payload)
 
     return nil
 end
+
+function Codec:DecodeSimple(codecType, payload)
+    return self:Decode(codecType, payload)
+end

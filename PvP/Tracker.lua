@@ -645,6 +645,10 @@ function PvP:RecordNemesisKillOnPlayer(killerGUID, killerName)
             ODD.Core.Audio:PlayGnomeKilledYouSound(enemySex)
         end
 
+        if ODD.PvP and ODD.PvP.Killstreaks and ODD.PvP.Killstreaks.OnPlayerDeath then
+            ODD.PvP.Killstreaks:OnPlayerDeath(enemyName)
+        end
+
         if killerGUID and type(GetGuildInfo) == "function" then
             local tok = nil
             if type(UnitTokenFromGUID) == "function" then
@@ -1352,6 +1356,9 @@ function PvP:Initialize()
                         while #gDB.guildHistory > 50 do table.remove(gDB.guildHistory) end
                     end
                     _G["ODDDB"] = gDB
+                end
+                if ODD.PvP and ODD.PvP.Killstreaks and ODD.PvP.Killstreaks.OnPlayerKill then
+                    ODD.PvP.Killstreaks:OnPlayerKill(safeT, resolvedName)
                 end
             end
         end

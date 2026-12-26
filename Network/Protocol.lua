@@ -13,8 +13,9 @@ local msgCounter = 0
 function Protocol:GenerateMsgId()
     msgCounter = (msgCounter + 1) % 100000
     local pInfo = ODD.API.Forever:GetPlayerInfo()
-    local prefix = (pInfo.name or "ODD"):sub(1, 3)
-    return string.format("%s%d%d", prefix, time() % 10000, msgCounter)
+    local raw = (pInfo and pInfo.name or "ODD"):gsub("[^%w]", "")
+    local prefix = (raw ~= "" and raw or "ODD"):sub(1, 3)
+    return string.format("%s%d%d", prefix, time() % 100000, msgCounter)
 end
 
 -- Empaqueta mensaje de línea según el cable format:

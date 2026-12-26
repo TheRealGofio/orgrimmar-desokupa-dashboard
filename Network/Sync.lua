@@ -313,7 +313,7 @@ function Sync:BroadcastGuildNemesisCache(targetRequester)
     for i = 1, #list do
         local item = list[i]
         if item.status == "WANTED" or (now - (item.updatedAt or 0)) < 86400 then
-            self:BroadcastNemesis(item, true, targetRequester or "*")
+            self:BroadcastNemesis(item, true, "*")
             sent = sent + 1
             if sent >= 8 then break end
         end
@@ -385,7 +385,7 @@ function Sync:BroadcastGuildQuestsCache(targetRequester)
     for i = 1, #list do
         local q = list[i]
         if q.status == "ACTIVE" or (now - (q.updatedAt or 0)) < 86400 then
-            self:BroadcastGuildQuest(q, true, targetRequester or "*")
+            self:BroadcastGuildQuest(q, true, "*")
             sent = sent + 1
             if sent >= 6 then break end
         end
@@ -440,7 +440,6 @@ end
 -- Emite anuncio de baja mortal a través del canal de addon silencioso
 function Sync:BroadcastKill(killRecord, totalKills)
     if not ODD.API.Forever:IsInGuild() then return end
-    if ODD.Database:GetSetting("muteGuildAnnouncements") then return end
 
     local pInfo = ODD.API.Forever:GetPlayerInfo()
     local myClass = pInfo.classFile or select(2, UnitClass("player")) or "WARRIOR"
@@ -459,10 +458,18 @@ function Sync:BroadcastKill(killRecord, totalKills)
     local codec, encoded = ODD.Network.Codec:EncodeSimple(data)
     local msgId = ODD.Network.Protocol:GenerateMsgId()
     local line = ODD.Network.Protocol:FormatLine("KILL", msgId, "*", codec, encoded)
+    if #line > ODD.Network.Protocol.MAX_WIRE_BYTES then
+        data.z = TrimUTF8Bytes(data.z, 24)
+        data.v = TrimUTF8Bytes(data.v, 24)
+        codec, encoded = ODD.Network.Codec:EncodeSimple(data)
+        line = ODD.Network.Protocol:FormatLine("KILL", msgId, "*", codec, encoded)
+    end
     ODD.Network.Queue:Enqueue(line, "GUILD")
 
-    -- Imprimir también en el chat local propio para confirmación visual inmediata
-    self:DisplayKillInChat(data.k, data.kc, data.v, data.vc, data.vl, data.z, data.tk, true)
+    -- Imprimir también en el chat local propio si no tiene anuncios silenciados
+    if not ODD.Database:GetSetting("muteGuildAnnouncements") then
+        self:DisplayKillInChat(data.k, data.kc, data.v, data.vc, data.vl, data.z, data.tk, true)
+    end
 end
 
 -- Emite anuncio de logro desbloqueado a través del canal de addon silencioso
@@ -539,6 +546,12 @@ function Sync:BroadcastSOS(zone, x, y, note)
     local codec, encoded = ODD.Network.Codec:EncodeSimple(data)
     local msgId = ODD.Network.Protocol:GenerateMsgId()
     local line = ODD.Network.Protocol:FormatLine("SOS", msgId, "*", codec, encoded)
+    if #line > ODD.Network.Protocol.MAX_WIRE_BYTES then
+        data.n = TrimUTF8Bytes(data.n, 48)
+        data.z = TrimUTF8Bytes(data.z, 28)
+        codec, encoded = ODD.Network.Codec:EncodeSimple(data)
+        line = ODD.Network.Protocol:FormatLine("SOS", msgId, "*", codec, encoded)
+    end
     ODD.Network.Queue:Enqueue(line, "GUILD")
     ShowSOSAlert(myFullName, data.z, data.x, data.y, data.n)
     if type(SendChatMessage) == "function" then
@@ -559,9 +572,30 @@ function Sync:BroadcastDuel(winner, loser)
     ODD.Network.Queue:Enqueue(line, "GUILD")
 end
 
-function Sync:BroadcastAchievement(achievementId, achievementName, points)
+function Sync:BroadcastKillstreak(mode, streak, killerName)
     if not ODD.API.Forever:IsInGuild() then return end
     if ODD.Database:GetSetting("muteGuildAnnouncements") then return end
+    local s = tonumber(streak) or 0
+    if s < 3 then return end
+    local pInfo = ODD.API.Forever:GetPlayerInfo()
+    local myFullName = pInfo.name or (ODD.API and ODD.API.Forever and ODD.API.Forever:GetFullName("player")) or UnitName("player") or "Compañero"
+    local myClass = pInfo.classFile or select(2, UnitClass("player")) or "WARRIOR"
+    local data = {
+        p = myFullName,
+        c = myClass,
+        m = mode or "UP",
+        s = s,
+        k = killerName or "",
+        t = time(),
+    }
+    local codec, encoded = ODD.Network.Codec:EncodeSimple(data)
+    local msgId = ODD.Network.Protocol:GenerateMsgId()
+    local line = ODD.Network.Protocol:FormatLine("STREAK", msgId, "*", codec, encoded)
+    ODD.Network.Queue:Enqueue(line, "GUILD")
+end
+
+function Sync:BroadcastAchievement(achievementId, achievementName, points)
+    if not ODD.API.Forever:IsInGuild() then return end
 
     local pInfo = ODD.API.Forever:GetPlayerInfo()
     local myClass = pInfo.classFile or select(2, UnitClass("player")) or "WARRIOR"
@@ -579,10 +613,17 @@ function Sync:BroadcastAchievement(achievementId, achievementName, points)
     local codec, encoded = ODD.Network.Codec:EncodeSimple(data)
     local msgId = ODD.Network.Protocol:GenerateMsgId()
     local line = ODD.Network.Protocol:FormatLine("ACHIEVE", msgId, "*", codec, encoded)
+    if #line > ODD.Network.Protocol.MAX_WIRE_BYTES then
+        data.an = TrimUTF8Bytes(data.an, 28)
+        codec, encoded = ODD.Network.Codec:EncodeSimple(data)
+        line = ODD.Network.Protocol:FormatLine("ACHIEVE", msgId, "*", codec, encoded)
+    end
     ODD.Network.Queue:Enqueue(line, "GUILD")
 
-    -- Imprimir en el chat local propio con enlace interactivo
-    self:DisplayAchievementInChat(data.p, data.pc, data.aid, data.an, data.pts, data.t, true)
+    -- Imprimir en el chat local propio con enlace interactivo si no está silenciado
+    if not ODD.Database:GetSetting("muteGuildAnnouncements") then
+        self:DisplayAchievementInChat(data.p, data.pc, data.aid, data.an, data.pts, data.t, true)
+    end
 end
 
 local CLASS_COLORS = {
@@ -723,7 +764,7 @@ function Sync:OnMessageReceived(text, channel, sender)
         local cName = Ambiguate(name, "none"):lower()
         local cMyName = Ambiguate(myName, "none"):lower()
         local cComb = myCombinedName:lower()
-        return (cName == cMyName) or (name:lower() == cComb) or (name:lower():find("^" .. cMyName)) or (cMyName:find("^" .. cName))
+        return (cName == cMyName) or (name:lower() == cComb)
     end
 
     if IsMe(senderName) or IsMe(sender) then return end -- Ignorar mensajes propios reflejados por el canal de hermandad
@@ -734,18 +775,25 @@ function Sync:OnMessageReceived(text, channel, sender)
         return
     end
 
-    -- Deduplicación
+    -- Deduplicación con limpieza periódica (TTL 180s)
+    local nowGt = GetTime()
+    if not Sync._lastSeenPrune or (nowGt - Sync._lastSeenPrune) > 60 then
+        Sync._lastSeenPrune = nowGt
+        for k, ts in pairs(seenMessages) do
+            if (nowGt - ts) > 180 then
+                seenMessages[k] = nil
+            end
+        end
+    end
     local dedupeKey = senderName .. ":" .. parsed.msgId
     if seenMessages[dedupeKey] then return end
-    seenMessages[dedupeKey] = GetTime()
+    seenMessages[dedupeKey] = nowGt
 
-    -- Comprobación de destinatario: aceptar broadcasts "*" y mensajes dirigidos por nombre completo o de pila
+    -- Comprobación de destinatario: aceptar broadcasts "*" y mensajes dirigidos por nombre completo exacto
     if parsed.target ~= "*" and parsed.target ~= myName and parsed.target ~= senderName then
         local shortTarget = Ambiguate(parsed.target, "none"):lower()
         local shortMy = Ambiguate(myName, "none"):lower()
-        local firstTarget = shortTarget:match("^(%S+)") or shortTarget
-        local firstMy = shortMy:match("^(%S+)") or shortMy
-        if shortTarget ~= shortMy and firstTarget ~= firstMy then
+        if shortTarget ~= shortMy then
             return
         end
     end
@@ -788,16 +836,21 @@ function Sync:OnMessageReceived(text, channel, sender)
                 prof.selectedFrameId = (type(data.fid) == "string" and data.fid ~= "") and data.fid or nil
 
                 if data.gk or data.ap or data.na or data.nq then
-                    presenceList[senderName].gnomeKills = tonumber(data.gk) or 0
-                    presenceList[senderName].achievementPoints = tonumber(data.ap) or 0
-                    presenceList[senderName].nemesisAvenged = tonumber(data.na) or 0
-                    presenceList[senderName].nemesisQuests = tonumber(data.nq) or 0
+                    local inGk = tonumber(data.gk) or 0
+                    local inAp = tonumber(data.ap) or 0
+                    local inNa = tonumber(data.na) or 0
+                    local inNq = tonumber(data.nq) or 0
+
+                    presenceList[senderName].gnomeKills = math.max(prof.gnomeKills or 0, inGk)
+                    presenceList[senderName].achievementPoints = math.max(prof.achievementPoints or 0, inAp)
+                    presenceList[senderName].nemesisAvenged = math.max(prof.nemesisAvenged or 0, inNa)
+                    presenceList[senderName].nemesisQuests = math.max(prof.nemesisQuests or 0, inNq)
                     presenceList[senderName].topZones = data.tz
 
-                    if data.gk ~= nil then prof.gnomeKills = tonumber(data.gk) or 0 end
-                    if data.ap ~= nil then prof.achievementPoints = tonumber(data.ap) or 0 end
-                    if data.na ~= nil then prof.nemesisAvenged = tonumber(data.na) or 0 end
-                    if data.nq ~= nil then prof.nemesisQuests = tonumber(data.nq) or 0 end
+                    if data.gk ~= nil then prof.gnomeKills = math.max(prof.gnomeKills or 0, inGk) end
+                    if data.ap ~= nil then prof.achievementPoints = math.max(prof.achievementPoints or 0, inAp) end
+                    if data.na ~= nil then prof.nemesisAvenged = math.max(prof.nemesisAvenged or 0, inNa) end
+                    if data.nq ~= nil then prof.nemesisQuests = math.max(prof.nemesisQuests or 0, inNq) end
                     if data.tz then
                         prof.topZones = data.tz
                     end
@@ -881,7 +934,7 @@ function Sync:OnMessageReceived(text, channel, sender)
             for entry in string.gmatch(parsed.payload, "([^#]+)") do
                 -- Formato: Nombre=Clase,Bajas,Puntos,UpdatedAt
                 local mName, mRest = entry:match("^([^=]+)=(.*)$")
-                if mName and mRest and not IsMe(mName) then
+                if mName and mRest then
                     local mCls, mKills, mPts, mUpd = mRest:match("^([^,]+),(%d+),(%d+),(%d+)$")
                     mKills = tonumber(mKills) or 0
                     mPts = tonumber(mPts) or 0
@@ -953,7 +1006,7 @@ function Sync:OnMessageReceived(text, channel, sender)
             end
         end
     elseif parsed.type == "SOS" then
-        local data = ODD.Network.Codec:DecodeSimple(parsed.codec, parsed.payload)
+        local data = ODD.Network.Codec:Decode(parsed.codec, parsed.payload)
         if data and data.p then
             if not ODD.Database:GetSetting("muteSOSAlerts") then
                 ShowSOSAlert(data.p, data.z, tonumber(data.x), tonumber(data.y), data.n)
@@ -961,8 +1014,13 @@ function Sync:OnMessageReceived(text, channel, sender)
             ODD:Log("|cFFFF3333[SOS]|r |cFFFFD100%s|r pide ayuda en |cFF00FFCC%s (%.1f, %.1f)|r: %s",
                 data.p, data.z or "?", tonumber(data.x) or 0, tonumber(data.y) or 0, data.n or "")
         end
+    elseif parsed.type == "STREAK" then
+        local data = ODD.Network.Codec:Decode(parsed.codec, parsed.payload)
+        if data and data.p and data.s and ODD.PvP and ODD.PvP.Killstreaks and ODD.PvP.Killstreaks.DisplayInChat then
+            ODD.PvP.Killstreaks:DisplayInChat(data.p, data.c, data.m, tonumber(data.s), data.k, false)
+        end
     elseif parsed.type == "DUEL" then
-        local data = ODD.Network.Codec:DecodeSimple(parsed.codec, parsed.payload)
+        local data = ODD.Network.Codec:Decode(parsed.codec, parsed.payload)
         if data and data.w and data.l and ODD.PvP and ODD.PvP.Duels and ODD.PvP.Duels.RecordDuel then
             ODD.PvP.Duels:RecordDuel(data.w, data.l, true)
         end

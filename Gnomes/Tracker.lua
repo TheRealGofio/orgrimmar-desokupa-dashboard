@@ -624,6 +624,10 @@ function Tracker:RecordVerifiedKill(targetGUID, victimName, victimClass, victimL
     -- Guardado persistente
     _G["ODDCharacterDB"] = charDB
 
+    if ODD.PvP and ODD.PvP.Killstreaks and ODD.PvP.Killstreaks.OnPlayerKill then
+        ODD.PvP.Killstreaks:OnPlayerKill(safeVictim, killRecord.victimName)
+    end
+
     -- Guardar también en el historial global compartido de hermandad (para que perdure entre sesiones)
     local globalDB = ODD.Database:GetGlobal()
     if globalDB then
